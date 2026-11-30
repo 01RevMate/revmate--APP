@@ -2626,6 +2626,7 @@ export type Database = {
           mot_expiry: string | null
           mpg: number | null
           open_to_offers: boolean
+          open_to_swaps: boolean
           part_category: string | null
           photos: string[]
           postage_available: boolean
@@ -2644,6 +2645,7 @@ export type Database = {
           show_car_stats: boolean
           start_price: number | null
           status: string
+          swap_wanted: string | null
           title: string
           transmission: string | null
           type: Database["public"]["Enums"]["listing_type"]
@@ -2688,6 +2690,7 @@ export type Database = {
           mot_expiry?: string | null
           mpg?: number | null
           open_to_offers?: boolean
+          open_to_swaps?: boolean
           part_category?: string | null
           photos?: string[]
           postage_available?: boolean
@@ -2706,6 +2709,7 @@ export type Database = {
           show_car_stats?: boolean
           start_price?: number | null
           status?: string
+          swap_wanted?: string | null
           title: string
           transmission?: string | null
           type?: Database["public"]["Enums"]["listing_type"]
@@ -2750,6 +2754,7 @@ export type Database = {
           mot_expiry?: string | null
           mpg?: number | null
           open_to_offers?: boolean
+          open_to_swaps?: boolean
           part_category?: string | null
           photos?: string[]
           postage_available?: boolean
@@ -2768,6 +2773,7 @@ export type Database = {
           show_car_stats?: boolean
           start_price?: number | null
           status?: string
+          swap_wanted?: string | null
           title?: string
           transmission?: string | null
           type?: Database["public"]["Enums"]["listing_type"]

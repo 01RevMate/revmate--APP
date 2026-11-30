@@ -43,6 +43,8 @@ import { fetchGarageFill, mergeEmpty } from "@/lib/garageAutofill";
 import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
+import { SwapFields } from "@/components/SwapBits";
+import { EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 
 /** Starts the advert's location from the member's private area (they can change it). */
 function usePrefillPlace(
@@ -250,6 +252,7 @@ function SellCarForm({
   usePrefillPlace(place, setPlace, area, setArea);
   const [costs, setCosts] = useState<RunningCosts>(EMPTY_RUNNING_COSTS);
   const [openToOffers, setOpenToOffers] = useState(true);
+  const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
@@ -363,6 +366,11 @@ function SellCarForm({
       toast.error("The reserve must be at least the starting price.");
       return;
     }
+    const swapResult = swapFields(swap);
+    if (!swapResult.ok) {
+      toast.error(swapResult.error);
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     try {
@@ -381,7 +389,9 @@ function SellCarForm({
         headline: headline.trim() || null,
         locationArea: market ? area : null,
         specs: detailsOn ? specs : undefined,
-        extras: upgrade
+        extras: {
+          ...swapResult.fields,
+          ...(upgrade
           ? {
               ...costs,
               open_to_offers: openToOffers,
@@ -389,7 +399,8 @@ function SellCarForm({
               location_lat: place?.lat ?? null,
               location_lng: place?.lng ?? null,
             }
-          : undefined,
+          : {}),
+        },
       });
       if (asAuction && auctionChoice.reserve) {
         await setReserve(listingId, Number(auctionChoice.reserve)).catch(() =>
@@ -640,6 +651,7 @@ function SellCarForm({
               Let buyers make offers
             </label>
           )}
+          <SwapFields value={swap} onChange={setSwap} />
 
           <ListingQualityMeter
             {...listingQuality({
@@ -720,6 +732,7 @@ function SellSomethingElseForm({
   usePrefillPlace(place, setPlace, area, setArea);
   const [details, setDetails] = useState<PartDetails>(EMPTY_PART_DETAILS);
   const [openToOffers, setOpenToOffers] = useState(true);
+  const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
@@ -764,6 +777,11 @@ function SellSomethingElseForm({
       toast.error("The reserve must be at least the starting price.");
       return;
     }
+    const swapResult = swapFields(swap);
+    if (!swapResult.ok) {
+      toast.error(swapResult.error);
+      return;
+    }
     setSaving(true);
     try {
       const partListingId = await createListing({
@@ -777,7 +795,9 @@ function SellSomethingElseForm({
         photos,
         auction: asAuction ? auctionInsert(auctionChoice, Number(price)) : undefined,
         locationArea: market ? area : null,
-        extras: upgrade
+        extras: {
+          ...swapResult.fields,
+          ...(upgrade
           ? {
               ...details,
               open_to_offers: openToOffers,
@@ -785,7 +805,8 @@ function SellSomethingElseForm({
               location_lat: place?.lat ?? null,
               location_lng: place?.lng ?? null,
             }
-          : undefined,
+          : {}),
+        },
       });
       if (asAuction && auctionChoice.reserve) {
         await setReserve(partListingId, Number(auctionChoice.reserve)).catch(() =>
@@ -904,6 +925,7 @@ function SellSomethingElseForm({
             Let buyers make offers
           </label>
         )}
+        <SwapFields value={swap} onChange={setSwap} />
         <ListingQualityMeter
           {...listingQuality({
             isCar: false,

@@ -1,3 +1,4 @@
+import { SwapPanel } from "@/components/SwapBits";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -553,6 +554,10 @@ function ListingDetailPage() {
             {listing.description}
           </p>
         </section>
+      )}
+
+      {listing.open_to_swaps && listing.swap_wanted && (
+        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} /></div>
       )}
 
       {upgrade && listing.type === "part" && <PartDetailsCard listing={listing} />}

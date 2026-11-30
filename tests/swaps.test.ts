@@ -1,0 +1,24 @@
+import { describe, expect, it } from "bun:test";
+import { compareSwap, swapFields } from "../src/lib/swaps";
+
+describe("swap adverts", () => {
+  it("clears swap wishes when an advert is not open to swaps", () => {
+    expect(swapFields({ open_to_swaps: false, swap_wanted: "Golf R" })).toEqual({ ok: true, fields: { open_to_swaps: false, swap_wanted: null } });
+  });
+  it("requires sellers open to swaps to say what they want", () => {
+    expect(swapFields({ open_to_swaps: true, swap_wanted: " " })).toEqual({ ok: false, error: "Say what you’d swap for." });
+  });
+  it("limits swap wishes to 600 characters", () => {
+    expect(swapFields({ open_to_swaps: true, swap_wanted: "a".repeat(600) }).ok).toBe(true);
+    expect(swapFields({ open_to_swaps: true, swap_wanted: "a".repeat(601) }).ok).toBe(false);
+  });
+  it("compares parts in the advert with parts the seller wants", () => {
+    expect(compareSwap("Coilovers, alloys, Recaro seats and a full exhaust", "Want wheels, a turbo and a remap")).toEqual({
+      offered: ["Wheels", "Coilovers", "Exhaust", "Seats"],
+      wanted: ["Wheels", "Turbo", "ECU or remap"],
+      shared: ["Wheels"],
+      offeredOnly: ["Coilovers", "Exhaust", "Seats"],
+      wantedOnly: ["Turbo", "ECU or remap"],
+    });
+  });
+});

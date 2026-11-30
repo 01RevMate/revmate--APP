@@ -582,6 +582,13 @@
       "when": 1795362417821,
       "tag": "0082_fault_quote_deal_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796067582547,
+      "tag": "0083_listing_swaps",
+      "breakpoints": true
     }
   ]
 }

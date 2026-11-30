@@ -1,3 +1,5 @@
+import { SwapFields } from "@/components/SwapBits";
+import { EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -72,6 +74,7 @@ function EditListingPage() {
   const [details, setDetails] = useState<PartDetails>(EMPTY_PART_DETAILS);
   const [place, setPlace] = useState<PlaceFix | null>(null);
   const [openToOffers, setOpenToOffers] = useState(true);
+  const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(0);
 
@@ -89,6 +92,7 @@ function EditListingPage() {
     setCosts(pick(row, EMPTY_RUNNING_COSTS));
     setDetails(pick(row, EMPTY_PART_DETAILS));
     setOpenToOffers(listing.open_to_offers ?? true);
+    setSwap({ open_to_swaps: listing.open_to_swaps, swap_wanted: listing.swap_wanted ?? "" });
     if (listing.location_district && listing.location_lat != null && listing.location_lng != null) {
       setPlace({
         district: listing.location_district,
@@ -140,6 +144,11 @@ function EditListingPage() {
       toast.error("Choose collection, postage or both.");
       return;
     }
+    const swapResult = swapFields(swap);
+    if (!swapResult.ok) {
+      toast.error(swapResult.error);
+      return;
+    }
     setSaving(true);
     try {
       await updateListing(listing.id, user.id, {
@@ -150,6 +159,7 @@ function EditListingPage() {
         mileage:
           isCar && mileage.trim() ? Math.round(Number(mileage)) : isCar ? null : listing.mileage,
         photos,
+        ...swapResult.fields,
         ...(market ? { location_area: area.trim() || null } : {}),
         ...(isCar && detailsOn ? specs : {}),
         ...(upgrade
@@ -300,6 +310,7 @@ function EditListingPage() {
             Let buyers make offers
           </label>
         )}
+        <SwapFields value={swap} onChange={setSwap} />
 
         <div className="sticky bottom-20 flex gap-2 rounded-lg border border-border bg-background/95 p-2 backdrop-blur md:bottom-4">
           <button

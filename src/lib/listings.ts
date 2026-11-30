@@ -19,6 +19,8 @@ export type ListingExtras = Partial<
     | "mpg"
     | "insurance_group"
     | "open_to_offers"
+    | "open_to_swaps"
+    | "swap_wanted"
   >
 >;
 export type ListingWithCar = Listing & {

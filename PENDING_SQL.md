@@ -164,3 +164,5 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   as 0038–0040 and added 0041 (tighter car and fault submission rules).
 - 2026-09-27: removal reason (0030/0034), social features (0031), engagement
   (0033) and the existing-profiles update — `sql-to-run/applied/01`–`04`.
+
+- Applied: `drizzle/migrations/0083_listing_swaps.sql` (swap adverts).
