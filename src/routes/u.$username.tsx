@@ -29,6 +29,7 @@ import {
 } from "@/lib/garage";
 import { fetchMyLikedPostIds, fetchPostsByUser } from "@/lib/posts";
 import { fetchActiveListingsByUser } from "@/lib/listings";
+import { swapValueLabel } from "@/lib/swapAdvert";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "@/components/Avatar";
 import { GarageCarTile } from "@/components/GarageCarTile";
@@ -378,6 +379,12 @@ function GarageProfilePage() {
                     username={profile.username}
                     car={car}
                     forSale={forSaleGarageCarIds.has(car.id)}
+                    advertLabel={(() => {
+                      const adverts = (activeListings ?? []).filter((listing) => listing.garage_car_id === car.id);
+                      const hasSwap = adverts.some((listing) => listing.open_to_swaps);
+                      const hasSale = adverts.some((listing) => !listing.open_to_swaps);
+                      return hasSwap ? hasSale ? "Sale or swap" : "For swap" : "For sale";
+                    })()}
                   />
                 ))}
               </div>
@@ -413,12 +420,11 @@ function GarageProfilePage() {
                 />
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  <Button
                     onClick={() => setAdding(true)}
-                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                   >
                     + Add a car
-                  </button>
+                  </Button>
                   {currentGarageCars.length > 0 && (
                     <PostingIdentitySwitcher
                       userId={user!.id}
@@ -434,25 +440,36 @@ function GarageProfilePage() {
         </Section>
 
         {(activeListings?.length ?? 0) > 0 && (
-          <Section title={isOwner ? "Selling" : `${profile.username} is selling`}>
+          <Section title="Sale & swap adverts">
             <div className="grid gap-3 sm:grid-cols-2">
               {activeListings?.map((listing) => (
                 <Link
                   key={listing.id}
-                  to="/marketplace"
-                  className="overflow-hidden rounded-lg border border-border bg-card hover:border-primary"
+                  to="/marketplace/$listingId"
+                  params={{ listingId: listing.id }}
+                  className="min-w-0 overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-primary"
                 >
-                  {listing.photos?.[0] && (
-                    <img
-                      src={listing.photos[0]}
-                      alt=""
-                      className="aspect-video w-full object-cover"
-                    />
-                  )}
-                  <div className="p-3">
-                    <p className="font-medium">{listing.title}</p>
-                    <p className="text-sm font-semibold">
-                      {listing.price != null ? `£${listing.price}` : "POA"}
+                  <div className="aspect-video overflow-hidden bg-muted">
+                    {listing.photos?.[0] && (
+                      <img
+                        src={listing.photos[0]}
+                        alt={listing.title}
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-1 p-3">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {listing.open_to_swaps ? "For swap" : "For sale"}
+                    </p>
+                    <p className="break-words font-medium">{listing.title}</p>
+                    <p className="break-words text-sm font-semibold">
+                      {listing.open_to_swaps
+                        ? swapValueLabel(listing.price)
+                        : listing.price != null
+                          ? `£${listing.price.toLocaleString("en-GB")}`
+                          : "Price on request"}
                     </p>
                   </div>
                 </Link>

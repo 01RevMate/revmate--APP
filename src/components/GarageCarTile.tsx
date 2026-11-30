@@ -9,23 +9,25 @@ export function GarageCarTile({
   car,
   rank,
   forSale,
+  advertLabel,
 }: {
   username: string;
   car: GarageCar;
   rank?: number | null;
   forSale?: boolean;
+  advertLabel?: string;
 }) {
   const isPrevious = car.ownership_status === "previous";
   return (
     <Link
       to="/u/$username/cars/$carId"
       params={{ username, carId: car.id }}
-      className={`group relative flex flex-col items-center gap-2 overflow-hidden rounded-lg border bg-card pb-4 pt-6 text-center transition-colors hover:bg-accent ${isPrevious ? "border-border opacity-75" : forSale ? "border-blue-500 ring-1 ring-blue-500" : "border-border"}`}
+      className={`group relative flex flex-col items-center gap-2 overflow-hidden rounded-lg border bg-card pb-4 pt-6 text-center transition-colors hover:bg-accent ${isPrevious ? "border-border opacity-75" : forSale ? "border-primary ring-1 ring-primary" : "border-border"}`}
     >
       {forSale && (
-        <span className="absolute left-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full bg-blue-500 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+        <span className="absolute left-1.5 top-1.5 z-10 flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-semibold text-primary-foreground">
           <Tag className="size-2.5" />
-          For sale
+          {advertLabel ?? "For sale"}
         </span>
       )}
       {rank && (
