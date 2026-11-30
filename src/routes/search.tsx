@@ -8,6 +8,7 @@ import { CarLogo } from "@/components/CarLogo";
 import { PostCard } from "@/components/PostCard";
 import { fetchMyLikedPostIds } from "@/lib/posts";
 import { formatPrice } from "@/lib/marketplace";
+import { swapValueLabel } from "@/lib/swapAdvert";
 import { searchEverything } from "@/lib/search";
 import type { SEARCH_TOOLS } from "@/lib/searchPolicy";
 import { displayUsername, displayUsernameWithoutAt } from "@/lib/usernames";
@@ -236,7 +237,7 @@ function SearchPage() {
                       />
                     )}
                   </div>
-                  <p className="px-2 pt-1 text-sm font-extrabold">{formatPrice(l.price)}</p>
+                  <p className="break-words px-2 pt-1 text-sm font-extrabold">{l.type === "car" && l.open_to_swaps ? swapValueLabel(l.price) : formatPrice(l.price)}</p>
                   <p className="truncate px-2 pb-2 text-xs text-muted-foreground">{l.title}</p>
                 </Link>
               ))}

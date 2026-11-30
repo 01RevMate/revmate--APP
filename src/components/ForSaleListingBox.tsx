@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { PostWithAuthor } from "@/lib/posts";
+import { swapValueLabel } from "@/lib/swapAdvert";
 
 /**
  * The price/headline/"view full listing" block for a `for_sale` post.
@@ -33,7 +34,7 @@ export function ForSaleListingBox({
             </p>
           )}
           <p className="text-2xl font-bold text-foreground">
-            {post.listings.price != null ? `£${post.listings.price.toLocaleString("en-GB")}` : "POA"}
+            {post.listings.open_to_swaps ? swapValueLabel(post.listings.price) : post.listings.price != null ? `£${post.listings.price.toLocaleString("en-GB")}` : "POA"}
           </p>
           {post.listings.open_to_swaps && <p className="mt-1 text-sm font-medium text-primary">Car swap · {post.listings.swap_wanted}</p>}
         </div>

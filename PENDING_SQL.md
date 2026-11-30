@@ -102,6 +102,10 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Applied
 
+- 2026-11-30: `drizzle/migrations/0087_swap_saved_listing_photo.sql` applied; offering an existing car advert copies its first photo correctly for either database photo-array format. Ownership and all existing proposal checks unchanged. Exact copy: `sql-to-run/applied/41_swap_saved_listing_photo.sql`.
+
+- 2026-11-30: `drizzle/migrations/0086_swap_invitation_photo.sql` applied; private swap invitations can include a member-owned uploaded photo through the existing proposal checks. Verified function presence and authenticated-only execution. Exact copy: `sql-to-run/applied/40_swap_invitation_photo.sql`.
+
 - 2026-11-30: `drizzle/migrations/0085_private_swap_ratings.sql` applied; swap rating reads restricted to author/recipient, anonymous SELECT revoked, no data changed. Verified live policy and grants. Exact copy: `sql-to-run/applied/39_private_swap_ratings.sql`.
 
 - 2026-10-20: member business management (0071) applied; owners can create unverified business profiles and manage public contact names and logos without changing ownership, verification, suspension or promotion.

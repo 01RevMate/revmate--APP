@@ -97,11 +97,13 @@ function SwapsPage() {
               <ShareListingButton listingId={listing.id} title={listing.title} isSwap />
             </div>
             <MarketListingCard listing={listing} isNewSinceVisit={false} watched={false} canWatch={false} onToggleWatch={() => {}} isMine={listing.user_id === user?.id} />
-            <p className="mt-3 text-xs font-semibold uppercase text-muted-foreground">Would swap for</p>
-            <p className="mt-1 whitespace-pre-line break-words text-sm font-medium">{listing.swap_wanted}</p>
-            {listing.description && <p className="mt-2 line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{listing.description}</p>}
-            <div className="mt-2 flex flex-wrap gap-1">{swapTags(`${listing.description ?? ""} ${listing.swap_wanted ?? ""}`).map((value) => <Button key={value} variant="ghost" size="sm" onClick={() => setTag(value)}>#{value}</Button>)}</div>
-            <Button asChild variant="outline" className="mt-2 w-full"><Link to="/marketplace/$listingId" params={{ listingId: listing.id }}>{listing.user_id === user?.id ? "View your swap advert" : "View car & propose a swap"}<ArrowRight /></Link></Button>
+            <div className="mt-2 rounded-md bg-muted p-4">
+              <p className="text-xs font-semibold uppercase text-muted-foreground">Would swap for</p>
+              <p className="mt-1 whitespace-pre-line break-words text-sm font-medium">{listing.swap_wanted}</p>
+              {listing.description && <p className="mt-2 line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{listing.description}</p>}
+              <div className="mt-2 flex flex-wrap gap-1">{swapTags(`${listing.description ?? ""} ${listing.swap_wanted ?? ""}`).map((value) => <Button key={value} variant="ghost" size="sm" onClick={() => setTag(value)}>#{value}</Button>)}</div>
+              <Button asChild variant="outline" className="mt-3 w-full whitespace-normal"><Link to="/marketplace/$listingId" params={{ listingId: listing.id }}>{listing.user_id === user?.id ? "View your swap advert" : "View car & send invitation"}<ArrowRight className="shrink-0" /></Link></Button>
+            </div>
           </article>
         ))}</div>}
       </section>

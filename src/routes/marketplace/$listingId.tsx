@@ -836,7 +836,7 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
       noindex: true,
     });
   }
-  const price = listing.price != null ? formatPrice(listing.price) : null;
+  const price = listing.price != null && !listing.open_to_swaps ? formatPrice(listing.price) : null;
   const car = listing.car;
   const facts = [
     car?.year,
@@ -848,7 +848,7 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
   const description = [
     listing.headline || listing.description,
     facts.length ? `${facts.join(" · ")}.` : null,
-    `For sale on RevMate${listing.seller ? ` by ${displayUsername(listing.seller)}` : ""}.`,
+    `${listing.open_to_swaps ? "Open to car swaps" : "For sale"} on RevMate${listing.seller ? ` by ${displayUsername(listing.seller)}` : ""}.`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -873,7 +873,7 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
           },
         }
       : {}),
-    ...(listing.price != null
+    ...(listing.price != null && !listing.open_to_swaps
       ? {
           offers: {
             "@type": "Offer",
@@ -897,7 +897,7 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
     imageAlt: listing.title,
     type: "product",
     extraMeta:
-      listing.price != null
+      listing.price != null && !listing.open_to_swaps
         ? [
             { property: "product:price:amount", content: String(Number(listing.price)) },
             { property: "product:price:currency", content: "GBP" },

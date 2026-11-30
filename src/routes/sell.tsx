@@ -44,6 +44,7 @@ import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
 import { SwapFields } from "@/components/SwapBits";
+import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 
 /** Starts the advert's location from the member's private area (they can change it). */
@@ -153,6 +154,8 @@ function SellPage() {
   }
 
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.selling} feature="Selling" />;
+
+  if (search.swap) return <SwapAdvertWizard userId={user.id} presetGarageCarId={search.garageCarId} />;
 
   if (mode === "choose" && !search.garageCarId) {
     return (

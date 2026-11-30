@@ -56,7 +56,7 @@ export async function searchEverything(query: string, memberId: string | null = 
     safe("Adverts", () => {
       let request = supabase
         .from("listings")
-        .select("id, title, price, photos, type")
+        .select("id, title, price, photos, type, open_to_swaps")
         .eq("status", "active");
       for (const word of q.split(" ")) request = request.or(`title.ilike.%${word}%,description.ilike.%${word}%`);
       return request.limit(8);
@@ -105,6 +105,7 @@ export async function searchEverything(query: string, memberId: string | null = 
       price: number | null;
       photos: string[];
       type: string;
+      open_to_swaps: boolean;
     }[],
     groups: groups as {
       id: string;

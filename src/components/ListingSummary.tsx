@@ -7,6 +7,7 @@ import { auctionEnded, timeLeft, type AuctionFields } from "@/lib/auctions";
 import { CONDITION_LABELS, fetchSellerStats } from "@/lib/marketDeals";
 import { formatPrice } from "@/lib/marketplace";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
+import { swapValueLabel } from "@/lib/swapAdvert";
 
 type SummaryListing = Omit<AuctionFields, "sale_format"> & {
   sale_format?: string;
@@ -24,6 +25,7 @@ type SummaryListing = Omit<AuctionFields, "sale_format"> & {
   postage_available?: boolean;
   postage_price?: number | string | null;
   open_to_offers?: boolean;
+  open_to_swaps?: boolean;
   profiles: { username: string; avatar_url: string | null } | null;
 };
 
@@ -69,7 +71,7 @@ export function ListingSummary({
 
   const price = auction
     ? formatPrice(listing.current_bid ?? listing.start_price ?? listing.price)
-    : formatPrice(listing.price);
+    : listing.type === "car" && listing.open_to_swaps ? swapValueLabel(listing.price == null ? null : Number(listing.price)) : formatPrice(listing.price);
   const area = listing.location_district || listing.location_area;
   const collection = [
     listing.collection_available !== false && area ? `Collection from ${area}` : null,
@@ -148,7 +150,7 @@ export function ListingSummary({
             <Gavel className="size-3.5" /> {ended ? "Auction ended" : "Live auction"}
           </p>
         )}
-        <p className="text-4xl font-extrabold tabular-nums tracking-tight">{price}</p>
+        <p className={`break-words font-extrabold tabular-nums ${listing.open_to_swaps && !auction ? "text-xl" : "text-4xl"}`}>{price}</p>
         {auction ? (
           <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
             <span className="rounded-full bg-background px-2.5 py-1 font-semibold">

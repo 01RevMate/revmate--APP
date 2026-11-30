@@ -14,7 +14,7 @@ export function cashLabel(cash: number, proposerName: string, ownerName: string)
 }
 
 export const STATUS_LABEL: Record<string, string> = {
-  pending: "Waiting for owner",
+  pending: "Swap invitation",
   countered: "Counter offer",
   accepted: "Agree the terms",
   agreed: "Agreed — arrange handover",
@@ -53,13 +53,14 @@ export function parseCash(raw: string): number | null {
   return Math.abs(n) > 1_000_000 ? null : n;
 }
 
-export async function proposeSwap(args: { listingId: string; title: string; details: string; cash: number; note: string; offeredListing?: string | null; offeredCar?: string | null }) {
-  const { data, error } = await supabase.rpc("propose_swap", {
+export async function proposeSwap(args: { listingId: string; title: string; details: string; cash: number; note: string; photo?: string | null; offeredListing?: string | null; offeredCar?: string | null }) {
+  const { data, error } = await supabase.rpc("propose_swap_with_photo", {
     target_listing: args.listingId,
     offered_title: args.title,
     offered_details: args.details,
     cash: args.cash,
     swap_note: args.note,
+    ...(args.photo ? { offered_photo_url: args.photo } : {}),
     ...(args.offeredListing ? { offered_listing: args.offeredListing } : {}),
     ...(args.offeredCar ? { offered_car: args.offeredCar } : {}),
   });
@@ -82,7 +83,7 @@ export async function rateSwap(dealId: string, stars: number, review: string) {
   if (error) throw new Error(error.message);
 }
 
-const DEAL_SELECT = "*, listing:listings!swap_deals_listing_id_fkey(id, title, photos, price, mileage, year, make, model), owner:profiles!swap_deals_owner_id_fkey(user_id, username, avatar_url), proposer:profiles!swap_deals_proposer_id_fkey(user_id, username, avatar_url)";
+const DEAL_SELECT = "*, listing:listings!swap_deals_listing_id_fkey(id, title, description, photos, price, mileage, year, make, model), owner:profiles!swap_deals_owner_id_fkey(user_id, username, avatar_url), proposer:profiles!swap_deals_proposer_id_fkey(user_id, username, avatar_url)";
 
 export async function fetchMyDeals(userId: string) {
   const { data, error } = await supabase.from("swap_deals").select(DEAL_SELECT)
@@ -106,8 +107,10 @@ export async function fetchDealRatings(id: string) {
 export async function fetchMySwapCars(userId: string) {
   const [g, l] = await Promise.all([
     supabase.from("garage_cars").select("id, make, model, year, nickname, mileage, photo_url").eq("user_id", userId).eq("ownership_status", "current"),
-    supabase.from("listings").select("id, title, mileage, photos").eq("user_id", userId).eq("type", "car").eq("status", "active"),
+    supabase.from("listings").select("id, title, make, model, year, mileage, description, photos").eq("user_id", userId).eq("type", "car").eq("status", "active"),
   ]);
+  if (g.error) throw g.error;
+  if (l.error) throw l.error;
   return { garage: g.data ?? [], listings: l.data ?? [] };
 }
 

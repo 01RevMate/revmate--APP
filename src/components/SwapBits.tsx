@@ -16,8 +16,7 @@ export function SwapFields({ value, onChange }: { value: SwapDetails; onChange: 
             onChange={(e) => onChange({ ...value, swap_wanted: e.target.value })}
             maxLength={MAX_SWAP_WANTED}
             rows={3}
-            required
-            placeholder="E.g. a drift-ready E46, coilovers, wheels or cash either way"
+            placeholder="E.g. a drift-ready E46, a manual Golf, or open to ideas"
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
           <span className="block text-xs text-muted-foreground">Swaps are arranged between members. RevMate isn’t involved and doesn’t check or guarantee them.</span>

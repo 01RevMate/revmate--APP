@@ -610,6 +610,13 @@
       "when": 1796071352401,
       "tag": "0086_swap_invitation_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796071952107,
+      "tag": "0087_swap_saved_listing_photo",
+      "breakpoints": true
     }
   ]
 }

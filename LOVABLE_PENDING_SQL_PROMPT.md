@@ -14,6 +14,10 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ## Swap rating privacy — applied
 
+Step 40 applied on 30 November 2026. Swap invitations accept member-owned uploaded car photos through the existing guarded proposal flow. Exact SQL: `sql-to-run/applied/40_swap_invitation_photo.sql`. No further run is needed.
+
+Step 41 applied on 30 November 2026. Existing advertised cars can be offered in a swap with their saved photo. Exact SQL: `sql-to-run/applied/41_swap_saved_listing_photo.sql`. All existing checks are preserved. No further run is needed.
+
 Step 39 applied on 30 November 2026. Detailed swap ratings are private to the author and recipient; no ratings were changed. Exact SQL: `sql-to-run/applied/39_private_swap_ratings.sql`. No further run is needed.
 
 ---

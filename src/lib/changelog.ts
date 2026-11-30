@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Car swaps from proposal to handshake",
     status: "live",
     highlights: [
+      "Post a car swap in five steps: your car, photos, swap wishes, details and tags, then review. Use your garage or enter a car, leave the value open or add a guide, and optionally share to Community.",
+      "Send a swap invitation with your car details and photo. Owners can approve, decline or discuss in Messages with a link back to the swap.",
       "Car swaps has its own page and photo feed, searchable swap tags, Post a swap and direct links to proposals and agreements. Swap adverts are labelled Car swap in the community feed too.",
       "Propose a swap on any car marked Open to swaps: pick one of your cars, add cash either way and a note.",
       "Owners can accept, decline or counter the cash; each step sends a notification.",
@@ -39,7 +41,7 @@ export const RELEASES: Release[] = [
       "The top search bar has evenly spaced text and icons, without an extra inset box around the words.",
       "Detailed swap ratings and comments are private to the member writing the rating and the member being rated.",
     ],
-    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql"],
+    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql", "drizzle/migrations/0086_swap_invitation_photo.sql", "drizzle/migrations/0087_swap_saved_listing_photo.sql"],
   },
   {
     version: "1.35.0",

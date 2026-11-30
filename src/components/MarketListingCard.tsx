@@ -14,6 +14,7 @@ import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { SkeletonImage } from "@/components/SkeletonImage";
 import { roughMiles } from "@/lib/myArea";
 import { auctionEnded, isAuction, timeLeft } from "@/lib/auctions";
+import { swapValueLabel } from "@/lib/swapAdvert";
 
 /**
  * A marketplace tile built to be scanned fast: photo first, price as the
@@ -151,7 +152,7 @@ export function MarketListingCard({
         <div className="flex flex-1 flex-col p-2.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">
-              {formatPrice(listing.price)}
+              {listing.type === "car" && listing.open_to_swaps ? swapValueLabel(listing.price) : formatPrice(listing.price)}
             </span>
             {drop && (
               <span className="text-xs text-muted-foreground line-through">

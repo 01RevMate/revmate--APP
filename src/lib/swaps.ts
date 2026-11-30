@@ -23,7 +23,7 @@ export function appendSwapTags(description: string, tags: string): string {
 export function swapFields(value: SwapDetails, listingType: string = "car"): { ok: true; fields: { open_to_swaps: boolean; swap_wanted: string | null } } | { ok: false; error: string } {
   const wanted = value.swap_wanted.trim();
   if (!value.open_to_swaps || listingType !== "car") return { ok: true, fields: { open_to_swaps: false, swap_wanted: null } };
-  if (wanted.length < 2) return { ok: false, error: "Say what you’d swap for." };
+  if (wanted.length < 2) return { ok: true, fields: { open_to_swaps: true, swap_wanted: "Open to ideas — show me what you’d swap." } };
   if (wanted.length > MAX_SWAP_WANTED) return { ok: false, error: `Keep swap details under ${MAX_SWAP_WANTED} characters.` };
   return { ok: true, fields: { open_to_swaps: true, swap_wanted: wanted } };
 }

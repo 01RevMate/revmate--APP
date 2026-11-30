@@ -238,12 +238,12 @@ function EditListingPage() {
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Price (£)</span>
+            <span className="text-sm font-medium">{isCar && swap.open_to_swaps ? "Guide value (£, optional)" : "Price (£)"}</span>
             <input
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               inputMode="numeric"
-              placeholder="Blank = POA"
+              placeholder={isCar && swap.open_to_swaps ? "Blank = open to ideas" : "Blank = POA"}
               className={input}
             />
           </label>

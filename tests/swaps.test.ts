@@ -5,8 +5,8 @@ describe("swap adverts", () => {
   it("clears swap wishes when an advert is not open to swaps", () => {
     expect(swapFields({ open_to_swaps: false, swap_wanted: "Golf R" })).toEqual({ ok: true, fields: { open_to_swaps: false, swap_wanted: null } });
   });
-  it("requires sellers open to swaps to say what they want", () => {
-    expect(swapFields({ open_to_swaps: true, swap_wanted: " " })).toEqual({ ok: false, error: "Say what you’d swap for." });
+  it("lets car owners see swap ideas without choosing a target car", () => {
+    expect(swapFields({ open_to_swaps: true, swap_wanted: " " })).toEqual({ ok: true, fields: { open_to_swaps: true, swap_wanted: "Open to ideas — show me what you’d swap." } });
   });
   it("limits swap wishes to 600 characters", () => {
     expect(swapFields({ open_to_swaps: true, swap_wanted: "a".repeat(600) }).ok).toBe(true);

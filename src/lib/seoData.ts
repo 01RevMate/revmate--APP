@@ -27,6 +27,7 @@ export type ListingSeo = {
   description: string | null;
   headline: string | null;
   price: number | null;
+  open_to_swaps: boolean;
   photos: string[];
   type: string;
   mileage: number | null;
@@ -62,6 +63,7 @@ export function fetchListingSeo(id: string) {
       description: row.description,
       headline: row.headline,
       price: row.price,
+      open_to_swaps: row.open_to_swaps,
       photos: row.photos ?? [],
       type: row.type,
       mileage: row.mileage,

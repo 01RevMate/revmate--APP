@@ -50,7 +50,7 @@ export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string
     setChoosing(true);
     try {
       const existing = await fetchCarPhotos(id);
-      if (selection.current === current) setPhotos([...new Set([picked.photo_url, ...existing.map((p) => p.url)].filter((url): url is string => Boolean(url)))].slice(0, MAX_CAR_LISTING_PHOTOS));
+      if (selection.current === current) setPhotos([...new Set([picked.photo_url, ...existing.map((p) => p.photo_url)].filter((url): url is string => Boolean(url)))].slice(0, MAX_CAR_LISTING_PHOTOS));
     } catch { toast.warning("Couldn’t load extra garage photos. You can add them yourself."); }
     finally { if (selection.current === current) setChoosing(false); }
   }

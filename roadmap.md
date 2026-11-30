@@ -9,9 +9,9 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
-- [ ] Simplify swap adverts into five steps with photo placeholders, optional value guidance, tags and review; simplify invitations with car details and approve/decline/discuss, and verify the member journey.
+- [x] Simplify swap adverts into five steps with photo placeholders, optional value guidance, tags and review; invitations include car details/photo with approve/decline/discuss. Verified posting and read-back for open/guide-value adverts, invitations, Messages, approval and decline with two temporary test members.
 - [x] Give car swaps a dedicated public feed, swap tags, posting entry and navigation using existing adverts and private deals; phone/desktop browsing and sign-in gates verified, 19 tests pass.
-- [ ] Verify posting a swap and viewing its tags in the new feed with a member account; no matching self session is available, and no test account was created.
+- [x] Verify posting a swap and viewing its tags in the new feed with a member account; five-step posting, uploaded photo and tags read back using a temporary test member.
 - [x] Add Buy & Sell swaps with swap wishes, parts comparison and a filter; signed-out filter checked, posting a swap needs a signed-in check.
 - [ ] Add a visible top search for adverts, businesses, cars, people, groups, hashtags and charging tools; signed-out phone flow verified. Signed-in result check awaits a member session after the temporary test account was declined.
 - [x] Permanently removed the six confirmed demo accounts, their 27 posts, demo businesses/activity and 23 uploaded files; all four real members and their seven posts preserved.

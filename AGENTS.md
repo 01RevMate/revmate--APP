@@ -59,3 +59,5 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 
 - App-wide search uses ordinary member/visitor access and settles each result type independently so a denied or missing source cannot break other results.
 - The public car-swap feed reads active car listings marked open_to_swaps through the ordinary client; tags stay in descriptions and proposals/agreements keep their existing private deal flow, avoiding duplicate adverts or permissions.
+- Swap advert creation uses the five-step wizard on `/sell?swap=true`; null prices mean open swap ideas and non-null prices are guide values across swap summaries, so no-price cars are never advertised as free.
+- New swap invitations reuse `propose_swap` through `propose_swap_with_photo`, validating any uploaded photo against the caller’s storage path while keeping the existing ownership, age, block and rate-limit checks.
