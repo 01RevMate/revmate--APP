@@ -126,16 +126,19 @@ function Home() {
     queryKey: ["feed", user?.id, scope, category, filterCarId],
     queryFn: ({ pageParam }) =>
       scope === "for_you"
-        ? fetchForYouFeed(category, pageParam)
-        : fetchFeed(scope, filterCarId, category, pageParam),
+        ? fetchForYouFeed(category === "swaps" ? "for_sale" : category, pageParam)
+        : fetchFeed(scope, filterCarId, category === "swaps" ? "for_sale" : category, pageParam),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
       lastPage.length === 30 ? allPages.length * 30 : undefined,
     refetchInterval: 240000,
   });
   const filteredPosts = useMemo(
-    () => [...new Map((pages?.pages.flat() ?? []).map((post) => [post.id, post])).values()],
-    [pages],
+    () =>
+      [...new Map((pages?.pages.flat() ?? []).map((post) => [post.id, post])).values()].filter(
+        (post) => category !== "swaps" || Boolean(post.listings?.open_to_swaps),
+      ),
+    [pages, category],
   );
   const { data: likedIds } = useQuery({
     queryKey: ["feed", "liked", user?.id, filteredPosts.map((p) => p.id)],

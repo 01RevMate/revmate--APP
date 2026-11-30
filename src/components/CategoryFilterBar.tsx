@@ -11,9 +11,10 @@ import {
   Sparkles,
   Tag,
   Eye,
+  ArrowLeftRight,
 } from "lucide-react";
 
-export type CategoryFilter = Post["category"] | "all";
+export type CategoryFilter = Post["category"] | "all" | "swaps";
 
 const CATEGORY_ICONS = {
   discussion: MessagesSquare,
@@ -71,6 +72,18 @@ export function CategoryFilterBar({
                 </button>
               );
             })}
+          <button
+            ref={registerRef("swaps")}
+            onClick={() => onCategoryChange("swaps")}
+            className={`relative z-10 flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              category === "swaps"
+                ? "border-transparent text-background"
+                : "border-border bg-card text-foreground hover:border-foreground/40"
+            }`}
+          >
+            <ArrowLeftRight className="size-3" />
+            Swaps
+          </button>
         </>
       )}
     </SlidingTabBar>
