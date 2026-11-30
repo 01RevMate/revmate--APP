@@ -16,6 +16,7 @@ import { Route as AskRouteImport } from './routes/ask'
 import { Route as BasketRouteImport } from './routes/basket'
 import { Route as BattlesRouteImport } from './routes/battles'
 import { Route as CommunityStandardsRouteImport } from './routes/community-standards'
+import { Route as DealsRouteImport } from './routes/deals'
 import { Route as DiagnoseRouteImport } from './routes/diagnose'
 import { Route as EssentialsRouteImport } from './routes/essentials'
 import { Route as EvChargersRouteImport } from './routes/ev-chargers'
@@ -44,6 +45,7 @@ import { Route as BusinessesIndexRouteImport } from './routes/businesses/index'
 import { Route as BusinessesBusinessIdRouteImport } from './routes/businesses/$businessId'
 import { Route as BusinessesManageRouteImport } from './routes/businesses/manage'
 import { Route as CarsIndexRouteImport } from './routes/cars/index'
+import { Route as DealsDealIdRouteImport } from './routes/deals.$dealId'
 import { Route as EvChargersCommunityRouteImport } from './routes/ev-chargers_.community'
 import { Route as EvChargersHomeRouteImport } from './routes/ev-chargers_.home'
 import { Route as GoCampaignRouteImport } from './routes/go.$campaign'
@@ -108,6 +110,11 @@ const BattlesRoute = BattlesRouteImport.update({
 const CommunityStandardsRoute = CommunityStandardsRouteImport.update({
   id: '/community-standards',
   path: '/community-standards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DealsRoute = DealsRouteImport.update({
+  id: '/deals',
+  path: '/deals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnoseRoute = DiagnoseRouteImport.update({
@@ -250,6 +257,11 @@ const CarsIndexRoute = CarsIndexRouteImport.update({
   id: '/cars/',
   path: '/cars/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DealsDealIdRoute = DealsDealIdRouteImport.update({
+  id: '/$dealId',
+  path: '/$dealId',
+  getParentRoute: () => DealsRoute,
 } as any)
 const EvChargersCommunityRoute = EvChargersCommunityRouteImport.update({
   id: '/ev-chargers_/community',
@@ -412,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/basket': typeof BasketRoute
   '/battles': typeof BattlesRoute
   '/community-standards': typeof CommunityStandardsRoute
+  '/deals': typeof DealsRouteWithChildren
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
@@ -438,6 +451,7 @@ export interface FileRoutesByFullPath {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers/community': typeof EvChargersCommunityRoute
   '/ev-chargers/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
@@ -479,6 +493,7 @@ export interface FileRoutesByTo {
   '/basket': typeof BasketRoute
   '/battles': typeof BattlesRoute
   '/community-standards': typeof CommunityStandardsRoute
+  '/deals': typeof DealsRouteWithChildren
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
@@ -505,6 +520,7 @@ export interface FileRoutesByTo {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers/community': typeof EvChargersCommunityRoute
   '/ev-chargers/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
@@ -547,6 +563,7 @@ export interface FileRoutesById {
   '/basket': typeof BasketRoute
   '/battles': typeof BattlesRoute
   '/community-standards': typeof CommunityStandardsRoute
+  '/deals': typeof DealsRouteWithChildren
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
@@ -573,6 +590,7 @@ export interface FileRoutesById {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers_/community': typeof EvChargersCommunityRoute
   '/ev-chargers_/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
@@ -616,6 +634,7 @@ export interface FileRouteTypes {
     | '/basket'
     | '/battles'
     | '/community-standards'
+    | '/deals'
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
@@ -642,6 +661,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/deals/$dealId'
     | '/ev-chargers/community'
     | '/ev-chargers/home'
     | '/go/$campaign'
@@ -683,6 +703,7 @@ export interface FileRouteTypes {
     | '/basket'
     | '/battles'
     | '/community-standards'
+    | '/deals'
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
@@ -709,6 +730,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/deals/$dealId'
     | '/ev-chargers/community'
     | '/ev-chargers/home'
     | '/go/$campaign'
@@ -750,6 +772,7 @@ export interface FileRouteTypes {
     | '/basket'
     | '/battles'
     | '/community-standards'
+    | '/deals'
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
@@ -776,6 +799,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/deals/$dealId'
     | '/ev-chargers_/community'
     | '/ev-chargers_/home'
     | '/go/$campaign'
@@ -818,6 +842,7 @@ export interface RootRouteChildren {
   BasketRoute: typeof BasketRoute
   BattlesRoute: typeof BattlesRoute
   CommunityStandardsRoute: typeof CommunityStandardsRoute
+  DealsRoute: typeof DealsRouteWithChildren
   DiagnoseRoute: typeof DiagnoseRoute
   EssentialsRoute: typeof EssentialsRoute
   EvChargersRoute: typeof EvChargersRoute
@@ -926,6 +951,13 @@ declare module '@tanstack/react-router' {
       path: '/community-standards'
       fullPath: '/community-standards'
       preLoaderRoute: typeof CommunityStandardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deals': {
+      id: '/deals'
+      path: '/deals'
+      fullPath: '/deals'
+      preLoaderRoute: typeof DealsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnose': {
@@ -1123,6 +1155,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/cars/'
       preLoaderRoute: typeof CarsIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/deals/$dealId': {
+      id: '/deals/$dealId'
+      path: '/$dealId'
+      fullPath: '/deals/$dealId'
+      preLoaderRoute: typeof DealsDealIdRouteImport
+      parentRoute: typeof DealsRoute
     }
     '/ev-chargers_/community': {
       id: '/ev-chargers_/community'
@@ -1337,6 +1376,16 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DealsRouteChildren {
+  DealsDealIdRoute: typeof DealsDealIdRoute
+}
+
+const DealsRouteChildren: DealsRouteChildren = {
+  DealsDealIdRoute: DealsDealIdRoute,
+}
+
+const DealsRouteWithChildren = DealsRoute._addFileChildren(DealsRouteChildren)
+
 interface MessagesRouteChildren {
   MessagesUsernameRoute: typeof MessagesUsernameRoute
 }
@@ -1357,6 +1406,7 @@ const rootRouteChildren: RootRouteChildren = {
   BasketRoute: BasketRoute,
   BattlesRoute: BattlesRoute,
   CommunityStandardsRoute: CommunityStandardsRoute,
+  DealsRoute: DealsRouteWithChildren,
   DiagnoseRoute: DiagnoseRoute,
   EssentialsRoute: EssentialsRoute,
   EvChargersRoute: EvChargersRoute,

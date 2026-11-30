@@ -24,6 +24,18 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.36.0",
+    date: "2026-11-30",
+    title: "Car swaps from proposal to handshake",
+    status: "live",
+    highlights: [
+      "Propose a swap on any car marked Open to swaps: pick one of your cars, add cash either way and a note.",
+      "Owners can accept, decline or counter the cash; each step sends a notification.",
+      "Accepted swaps get a simple agreement with a handover date and checklist that both members agree to, then both confirm when it’s done.",
+      "Rate each other after a swap. All your swaps live under My swaps.",
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-11-22",
     title: "Faster, findable fault pages",

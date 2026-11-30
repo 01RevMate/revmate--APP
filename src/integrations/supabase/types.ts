@@ -4702,6 +4702,160 @@ export type Database = {
         }
         Relationships: []
       }
+      swap_deals: {
+        Row: {
+          cash_amount: number
+          created_at: string
+          id: string
+          listing_id: string
+          meet_date: string | null
+          note: string
+          offered_details: string
+          offered_garage_car_id: string | null
+          offered_listing_id: string | null
+          offered_photo: string | null
+          offered_title: string
+          owner_agreed_at: string | null
+          owner_done_at: string | null
+          owner_id: string
+          proposer_agreed_at: string | null
+          proposer_done_at: string | null
+          proposer_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cash_amount?: number
+          created_at?: string
+          id?: string
+          listing_id: string
+          meet_date?: string | null
+          note?: string
+          offered_details?: string
+          offered_garage_car_id?: string | null
+          offered_listing_id?: string | null
+          offered_photo?: string | null
+          offered_title: string
+          owner_agreed_at?: string | null
+          owner_done_at?: string | null
+          owner_id: string
+          proposer_agreed_at?: string | null
+          proposer_done_at?: string | null
+          proposer_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cash_amount?: number
+          created_at?: string
+          id?: string
+          listing_id?: string
+          meet_date?: string | null
+          note?: string
+          offered_details?: string
+          offered_garage_car_id?: string | null
+          offered_listing_id?: string | null
+          offered_photo?: string | null
+          offered_title?: string
+          owner_agreed_at?: string | null
+          owner_done_at?: string | null
+          owner_id?: string
+          proposer_agreed_at?: string | null
+          proposer_done_at?: string | null
+          proposer_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "swap_deals_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "swap_deals_offered_garage_car_id_fkey"
+            columns: ["offered_garage_car_id"]
+            isOneToOne: false
+            referencedRelation: "garage_cars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "swap_deals_offered_listing_id_fkey"
+            columns: ["offered_listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "swap_deals_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "swap_deals_proposer_id_fkey"
+            columns: ["proposer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      swap_ratings: {
+        Row: {
+          body: string
+          created_at: string
+          deal_id: string
+          id: string
+          rated_id: string
+          rater_id: string
+          rating: number
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          deal_id: string
+          id?: string
+          rated_id: string
+          rater_id: string
+          rating: number
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          deal_id?: string
+          id?: string
+          rated_id?: string
+          rater_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "swap_ratings_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "swap_deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "swap_ratings_rated_id_fkey"
+            columns: ["rated_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "swap_ratings_rater_id_fkey"
+            columns: ["rater_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       user_badges: {
         Row: {
           badge: string
@@ -5346,6 +5500,18 @@ export type Database = {
           xp: number
         }[]
       }
+      propose_swap: {
+        Args: {
+          cash?: number
+          offered_car?: string
+          offered_details?: string
+          offered_listing?: string
+          offered_title: string
+          swap_note?: string
+          target_listing: string
+        }
+        Returns: string
+      }
       public_profile: {
         Args: { target_username: string }
         Returns: {
@@ -5409,6 +5575,10 @@ export type Database = {
         Args: { p_rating: number; p_request: string }
         Returns: undefined
       }
+      rate_swap: {
+        Args: { review?: string; stars: number; target_deal: string }
+        Returns: undefined
+      }
       record_ad_event: {
         Args: { event: string; target_ad: string }
         Returns: undefined
@@ -5469,6 +5639,15 @@ export type Database = {
       }
       respond_charge_request: {
         Args: { p_action: string; p_location: string; p_request: string }
+        Returns: string
+      }
+      respond_swap: {
+        Args: {
+          new_cash?: number
+          new_meet?: string
+          swap_action: string
+          target_deal: string
+        }
         Returns: string
       }
       respond_to_offer: {

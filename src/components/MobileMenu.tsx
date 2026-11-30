@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BATTLES_ENABLED } from "@/lib/features";
@@ -132,6 +133,7 @@ export function MobileMenu() {
             showExternalIcon
             onNavigate={close}
           />
+          <MenuLink to="/deals" icon={ArrowLeftRight} label="My swaps" requireAuth onNavigate={close} />
           {storeOpen && (
             <MenuLink to="/store" icon={ShoppingCart} label="RevMate Store" onNavigate={close} />
           )}

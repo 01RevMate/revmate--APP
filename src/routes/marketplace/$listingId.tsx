@@ -1,4 +1,5 @@
 import { SwapPanel } from "@/components/SwapBits";
+import { ProposeSwapButton } from "@/components/ProposeSwap";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -557,7 +558,7 @@ function ListingDetailPage() {
       )}
 
       {listing.open_to_swaps && listing.swap_wanted && (
-        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} /></div>
+        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} />{listing.status === "active" && listing.user_id !== user?.id && (<div className="mt-3"><ProposeSwapButton listingId={listing.id} userId={user?.id ?? null} onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")} /></div>)}{user && listing.user_id === user.id && (<Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">See swap proposals</Link>)}</div>
       )}
 
       {upgrade && listing.type === "part" && <PartDetailsCard listing={listing} />}
