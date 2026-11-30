@@ -642,11 +642,17 @@ body:not(.charge-theme)
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]),
     textarea,
     select
-  ):not(.charge-theme *, .lw-miles) {
+  ):not(.charge-theme *, .lw-miles, .top-search-input) {
   border-color: transparent;
   border-radius: 0.9rem;
   box-shadow:
     var(--neu-field);
+}
+
+/* The header search uses one shared surface, not a second inset field. */
+.top-search-input::-webkit-search-decoration,
+.top-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
 
 /* Desktop icon rail (adapted from a Uiverse.io icon button): a colour fill rises

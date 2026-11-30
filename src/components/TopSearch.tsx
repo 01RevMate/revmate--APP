@@ -9,7 +9,7 @@ export function TopSearch() {
   return (
     <form
       role="search"
-      className="order-last flex h-11 w-full items-center gap-2 rounded-full bg-muted px-3 focus-within:ring-2 focus-within:ring-ring md:order-none md:ml-4 md:max-w-lg md:flex-1"
+      className="order-last flex h-11 w-full items-center gap-3 rounded-full bg-muted pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-ring md:order-none md:ml-4 md:max-w-lg md:flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         void navigate({ to: "/search", search: query.trim() ? { q: query.trim().slice(0, 100) } : {} });
@@ -24,9 +24,9 @@ export function TopSearch() {
         placeholder="Search RevMate…"
         enterKeyHint="search"
         maxLength={100}
-        className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
+        className="top-search-input h-full min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-base leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground md:text-sm"
       />
-      <Button type="submit" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" aria-label="Search" title="Search">
+      <Button type="submit" variant="ghost" size="icon" className="size-9 shrink-0 rounded-full" aria-label="Search" title="Search">
         <ArrowUpRight />
       </Button>
     </form>
