@@ -96,6 +96,7 @@ function SwapsPage() {
               <Link to="/swaps" className="flex items-center gap-1.5 text-xs font-semibold text-primary"><ArrowLeftRight className="size-3.5" /> Car swap</Link>
               <ShareListingButton listingId={listing.id} title={listing.title} isSwap />
             </div>
+            {listing.swap_wanted && !listing.swap_wanted.startsWith("Open to ideas") && <div className="mb-2 rounded-md bg-primary/10 px-4 py-2.5"><p className="break-words text-sm font-semibold text-primary"><ArrowLeftRight className="mr-1.5 inline size-4" />Swap for {listing.swap_wanted}</p></div>}
             <MarketListingCard listing={listing} isNewSinceVisit={false} watched={false} canWatch={false} onToggleWatch={() => {}} isMine={listing.user_id === user?.id} />
             <div className="mt-2 rounded-md bg-muted p-4">
               <p className="text-xs font-semibold uppercase text-muted-foreground">Would swap for</p>
