@@ -777,7 +777,7 @@ function SellSomethingElseForm({
       toast.error("The reserve must be at least the starting price.");
       return;
     }
-    const swapResult = swapFields(swap);
+    const swapResult = swapFields(swap, "part");
     if (!swapResult.ok) {
       toast.error(swapResult.error);
       return;
@@ -925,7 +925,6 @@ function SellSomethingElseForm({
             Let buyers make offers
           </label>
         )}
-        <SwapFields value={swap} onChange={setSwap} />
         <ListingQualityMeter
           {...listingQuality({
             isCar: false,

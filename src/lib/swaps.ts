@@ -4,9 +4,10 @@ export type SwapDetails = { open_to_swaps: boolean; swap_wanted: string };
 export const EMPTY_SWAP: SwapDetails = { open_to_swaps: false, swap_wanted: "" };
 
 /** Returns database fields, or an error a member can act on. */
-export function swapFields(value: SwapDetails): { ok: true; fields: { open_to_swaps: boolean; swap_wanted: string | null } } | { ok: false; error: string } {
+/** Swaps are for cars only; any other listing type is saved with swaps off. */
+export function swapFields(value: SwapDetails, listingType: string = "car"): { ok: true; fields: { open_to_swaps: boolean; swap_wanted: string | null } } | { ok: false; error: string } {
   const wanted = value.swap_wanted.trim();
-  if (!value.open_to_swaps) return { ok: true, fields: { open_to_swaps: false, swap_wanted: null } };
+  if (!value.open_to_swaps || listingType !== "car") return { ok: true, fields: { open_to_swaps: false, swap_wanted: null } };
   if (wanted.length < 2) return { ok: false, error: "Say what you’d swap for." };
   if (wanted.length > MAX_SWAP_WANTED) return { ok: false, error: `Keep swap details under ${MAX_SWAP_WANTED} characters.` };
   return { ok: true, fields: { open_to_swaps: true, swap_wanted: wanted } };

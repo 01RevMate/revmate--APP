@@ -144,7 +144,7 @@ function EditListingPage() {
       toast.error("Choose collection, postage or both.");
       return;
     }
-    const swapResult = swapFields(swap);
+    const swapResult = swapFields(swap, listing.type);
     if (!swapResult.ok) {
       toast.error(swapResult.error);
       return;
@@ -310,7 +310,7 @@ function EditListingPage() {
             Let buyers make offers
           </label>
         )}
-        <SwapFields value={swap} onChange={setSwap} />
+        {isCar && <SwapFields value={swap} onChange={setSwap} />}
 
         <div className="sticky bottom-20 flex gap-2 rounded-lg border border-border bg-background/95 p-2 backdrop-blur md:bottom-4">
           <button

@@ -22,3 +22,11 @@ describe("swap adverts", () => {
     });
   });
 });
+it("swaps are cars only: a part listing is saved with swaps off", () => {
+  const r = swapFields({ open_to_swaps: true, swap_wanted: "coilovers" }, "part");
+  expect(r).toEqual({ ok: true, fields: { open_to_swaps: false, swap_wanted: null } });
+});
+it("a car listing can be open to swaps", () => {
+  const r = swapFields({ open_to_swaps: true, swap_wanted: "a Golf R" }, "car");
+  expect(r.ok && r.fields.open_to_swaps).toBe(true);
+});
