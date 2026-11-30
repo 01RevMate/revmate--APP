@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, Hash, Loader2, Search, Star, Users } from "lucide-react";
+import { BadgeCheck, Car, ChevronRight, Hash, Loader2, Lock, Search, Star, Users, Zap } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/Avatar";
 import { CarLogo } from "@/components/CarLogo";
@@ -9,6 +9,7 @@ import { PostCard } from "@/components/PostCard";
 import { fetchMyLikedPostIds } from "@/lib/posts";
 import { formatPrice } from "@/lib/marketplace";
 import { searchEverything } from "@/lib/search";
+import type { SEARCH_TOOLS } from "@/lib/searchPolicy";
 import { displayUsername, displayUsernameWithoutAt } from "@/lib/usernames";
 import { BUSINESS_CATEGORY_LABELS } from "@/lib/businesses";
 
@@ -16,17 +17,25 @@ export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
     typeof search["q"] === "string" && search["q"] ? { q: search["q"].slice(0, 100) } : {},
   head: () => ({
-    meta: [{ title: "Search — RevMate" }, { name: "robots", content: "noindex, follow" }],
+    meta: [
+      { title: "Search cars, adverts and businesses — RevMate" },
+      { name: "description", content: "Search RevMate for cars, adverts, businesses, people, groups, hashtags and charging tools." },
+      { property: "og:title", content: "Search cars, adverts and businesses — RevMate" },
+      { property: "og:description", content: "Search RevMate for cars, adverts, businesses, people, groups, hashtags and charging tools." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, follow" },
+    ],
   }),
   component: SearchPage,
 });
 
-type Tab = "all" | "people" | "cars" | "posts" | "listings" | "groups" | "tags" | "businesses";
+type Tab = "all" | "listings" | "businesses" | "models" | "cars" | "people" | "groups" | "tags" | "chargers" | "tools" | "posts";
 
 function SearchPage() {
   const { q = "" } = Route.useSearch();
   const navigate = useNavigate({ from: "/search" });
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [text, setText] = useState(q);
   const [tab, setTab] = useState<Tab>("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,9 +51,9 @@ function SearchPage() {
   useEffect(() => inputRef.current?.focus(), []);
 
   const { data, isFetching } = useQuery({
-    queryKey: ["search", q],
-    queryFn: () => searchEverything(q),
-    enabled: q.trim().length >= 2,
+    queryKey: ["search", q, user?.id ?? "visitor"],
+    queryFn: () => searchEverything(q, user?.id ?? null),
+    enabled: !loading && q.trim().length >= 2,
     staleTime: 30_000,
   });
   const { data: likedIds } = useQuery({
@@ -58,24 +67,30 @@ function SearchPage() {
   });
 
   const counts: Record<Exclude<Tab, "all">, number> = {
-    people: data?.people.length ?? 0,
-    cars: data?.cars.length ?? 0,
-    posts: data?.posts.length ?? 0,
     listings: data?.listings.length ?? 0,
+    businesses: data?.businesses.length ?? 0,
+    models: data?.models.length ?? 0,
+    cars: data?.cars.length ?? 0,
+    people: data?.people.length ?? 0,
     groups: data?.groups.length ?? 0,
     tags: data?.tags.length ?? 0,
-    businesses: data?.businesses.length ?? 0,
+    chargers: data?.chargers.length ?? 0,
+    tools: data?.tools.length ?? 0,
+    posts: data?.posts.length ?? 0,
   };
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const show = (t: Exclude<Tab, "all">) => (tab === "all" || tab === t) && counts[t] > 0;
   const labels: Record<Exclude<Tab, "all">, string> = {
-    people: "People",
-    cars: "Cars",
-    posts: "Posts",
     listings: "For sale",
+    businesses: "Businesses",
+    models: "Car research",
+    cars: "Member cars",
+    people: "People",
     groups: "Groups",
     tags: "Hashtags",
-    businesses: "Businesses",
+    chargers: "Charging",
+    tools: "Tools",
+    posts: "Posts",
   };
 
   return (
@@ -93,7 +108,7 @@ function SearchPage() {
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Search people, cars, posts, #tags, listings…"
+          placeholder="Search adverts, cars, businesses, groups…"
           aria-label="Search RevMate"
           enterKeyHint="search"
           className="w-full rounded-full border border-input bg-background py-3 pl-10 pr-10 text-sm"
@@ -124,8 +139,17 @@ function SearchPage() {
 
       {q.length < 2 && (
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          Type at least two letters. Try a car like "Golf R", a username, or a #tag.
+          Type at least two letters. Try “Golf”, “garage”, “charger” or a #tag.
         </p>
+      )}
+      {q.length >= 2 && !user && !loading && (
+        <p className="mt-3 flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <Lock className="size-3.5 shrink-0" />
+          Groups, hashtags and member-only posts appear after you sign in.
+        </p>
+      )}
+      {data && data.unavailable.length > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">Some results aren’t available to you right now: {data.unavailable.join(", ")}.</p>
       )}
       {q.length >= 2 && data && total === 0 && !isFetching && (
         <p className="mt-8 text-center text-sm text-muted-foreground">Nothing found for "{q}".</p>
@@ -274,6 +298,19 @@ function SearchPage() {
             ))}
           </Section>
         )}
+        {show("chargers") && <DestinationSection title="Charging" icon={<Zap className="size-5" />} items={data!.chargers} />}
+        {show("tools") && <DestinationSection title="Tools" icon={<Search className="size-5" />} items={data!.tools} />}
+        {show("models") && (
+          <Section title="Car research">
+            {data!.models.map((m) => m.make_slug && m.model_slug && m.generation_slug ? (
+              <Link key={m.id} to="/cars/$make/$model/$generation" params={{ make: m.make_slug, model: m.model_slug, generation: m.generation_slug }} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
+                <span className="flex size-10 items-center justify-center rounded-lg bg-muted"><CarLogo make={m.make} className="size-7" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{m.make} {m.model}</span><span className="block truncate text-xs text-muted-foreground">{m.generation}</span></span>
+                <Car className="size-4 text-muted-foreground" />
+              </Link>
+            ) : null)}
+          </Section>
+        )}
         {show("posts") && (
           <Section title="Posts">
             <div className="space-y-4">
@@ -296,5 +333,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       {children}
     </section>
+  );
+}
+
+function DestinationSection({ title, icon, items }: { title: string; icon: React.ReactNode; items: (typeof SEARCH_TOOLS)[number][] }) {
+  return (
+    <Section title={title}>
+      {items.map((item) => (
+        <Link key={item.id} to={item.to} className="flex items-center gap-3 rounded-lg p-2 hover:bg-accent">
+          <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-foreground">{icon}</span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.detail}</span></span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      ))}
+    </Section>
   );
 }

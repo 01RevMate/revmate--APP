@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Faster, findable fault pages",
     status: "needs_database_update",
     highlights: [
+      "Search RevMate from the top of the app for adverts, businesses, car research, member cars, people, groups, hashtags, charging and tools. Results respect each person’s access, so private items stay hidden without breaking the search.",
       "Added 19 source-linked editorial faults with descriptions for the Ford Fiesta, Ford Focus, Nissan Qashqai and Volkswagen Golf, dated 22 November 2026; no unsourced repair costs added.",
       "Car pages, the Faults list and fault posts now load with their content ready, so Google and sharing previews can read them.",
       "Fault search matches words (\"leak footwell\" finds \"water leak in the footwell\") and no longer loses older fixes. Needs a database update.",
