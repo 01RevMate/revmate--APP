@@ -36,6 +36,14 @@ export async function fetchMarketListings(): Promise<MarketListing[]> {
   return data as unknown as MarketListing[];
 }
 
+export async function fetchSwapListings(): Promise<MarketListing[]> {
+  const { data, error } = await supabase.from("listings")
+    .select(MARKET_SELECT).eq("status", "active").eq("type", "car")
+    .eq("open_to_swaps", true).order("created_at", { ascending: false }).limit(500);
+  if (error) throw error;
+  return data as unknown as MarketListing[];
+}
+
 export function isFeatured(listing: Pick<Tables<"listings">, "featured_until">) {
   return !!listing.featured_until && new Date(listing.featured_until).getTime() > Date.now();
 }

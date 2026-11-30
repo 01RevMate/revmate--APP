@@ -2,6 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { isPublicPath } from "../src/lib/publicPaths";
 
 describe("app-wide search browsing", () => {
+  it("allows swap browsing but keeps proposals and posting private", () => {
+    expect(isPublicPath("/swaps")).toBe(true);
+    expect(isPublicPath("/swaps/")).toBe(true);
+    expect(isPublicPath("/deals")).toBe(false);
+    expect(isPublicPath("/sell")).toBe(false);
+  });
   it("allows public search without opening member-only destinations", () => {
     expect(isPublicPath("/search")).toBe(true);
     expect(isPublicPath("/search/")).toBe(true);

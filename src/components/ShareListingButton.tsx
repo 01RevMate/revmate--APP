@@ -11,10 +11,12 @@ import { absoluteUrl } from "@/lib/seo";
 export function ShareListingButton({
   listingId,
   title,
+  isSwap = false,
   className = "",
 }: {
   listingId: string;
   title: string;
+  isSwap?: boolean;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,7 @@ export function ShareListingButton({
   async function share() {
     setBusy(true);
     const url = absoluteUrl(`/marketplace/${listingId}`);
-    const text = `${title} — for sale on RevMate`;
+    const text = `${title} — ${isSwap ? "open to car swaps" : "for sale"} on RevMate`;
     // Native share sheet first (WhatsApp, Messages, etc.).
     if (typeof navigator.share === "function") {
       try {

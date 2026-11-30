@@ -58,3 +58,4 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 - Lendawatt compatibility and requests use the same selected current garage car or temporary friend-car details; scope cached results by member, vehicle and connector to prevent stale pairing.
 
 - App-wide search uses ordinary member/visitor access and settles each result type independently so a denied or missing source cannot break other results.
+- The public car-swap feed reads active car listings marked open_to_swaps through the ordinary client; tags stay in descriptions and proposals/agreements keep their existing private deal flow, avoiding duplicate adverts or permissions.

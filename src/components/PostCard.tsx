@@ -550,7 +550,7 @@ export function PostCard({
             >
               {isForSale && <Tag className="size-2.5" />}
               {isCarLike && <Flame className="size-2.5" fill="currentColor" />}
-              {POST_CATEGORY_LABELS[post.category]}
+              {isForSale && post.listings?.open_to_swaps ? "Car swap" : POST_CATEGORY_LABELS[post.category]}
             </span>
           )}
           {user?.id === post.user_id && (

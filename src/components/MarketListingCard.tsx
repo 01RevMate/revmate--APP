@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNowStrict } from "date-fns";
-import { Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown } from "lucide-react";
+import { ArrowLeftRight, Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown } from "lucide-react";
 import {
   formatPrice,
   hasRecentPriceDrop,
@@ -95,6 +95,7 @@ export function MarketListingCard({
             </div>
           )}
           <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+            {listing.type === "car" && listing.open_to_swaps && <Badge className="bg-primary text-primary-foreground"><ArrowLeftRight className="size-2.5" /> Car swap</Badge>}
             {isAuction(listing) && listing.auction_ends_at && (
               <Badge className="bg-violet-600 text-white">
                 <Gavel className="size-2.5" />{" "}

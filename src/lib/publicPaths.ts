@@ -2,6 +2,7 @@
 const PUBLIC_PATHS: RegExp[] = [
   /^\/$/,
   /^\/search\/?$/,
+  /^\/swaps\/?$/,
   /^\/marketplace(\/[^/]+)?\/?$/,
   /^\/(login|signup|forgot-password|reset-password)\/?$/,
   /^\/legal\/.+/,

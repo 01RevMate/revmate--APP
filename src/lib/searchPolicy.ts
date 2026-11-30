@@ -21,6 +21,7 @@ export async function settleSearch<T>(
 // These are destinations, not a host directory. Home addresses, host areas and
 // coordinates must only be obtained through Lendawatt's existing opt-in flow.
 export const SEARCH_TOOLS = [
+  { id: "swaps", title: "Car swaps", detail: "Swap feed, cars and proposals", to: "/swaps", kind: "tools", keywords: "swap swaps swapping trade trades exchange cars drift proposals" },
   { id: "public-chargers", title: "EV chargers", detail: "Public charging map", to: "/ev-chargers", kind: "chargers", keywords: "ev electric charging charge charger chargers map public rapid type 2 ccs chademo" },
   { id: "lendawatt", title: "Lendawatt", detail: "Community charging", to: "/ev-chargers/community", kind: "chargers", keywords: "lendawatt community charging charger chargers charge emergency stranded range host" },
   { id: "home-charging", title: "Home EV charging", detail: "Home charger guide", to: "/ev-chargers/home", kind: "chargers", keywords: "home ev electric charging charger chargers installation" },

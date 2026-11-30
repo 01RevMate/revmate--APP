@@ -44,7 +44,7 @@ import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
 import { SwapFields } from "@/components/SwapBits";
-import { EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
+import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 
 /** Starts the advert's location from the member's private area (they can change it). */
 function usePrefillPlace(
@@ -65,6 +65,7 @@ function usePrefillPlace(
 
 export const Route = createFileRoute("/sell")({
   validateSearch: (search: Record<string, unknown>) => ({
+    ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}),
     garageCarId:
       typeof search["garageCarId"] === "string" ? (search["garageCarId"] as string) : undefined,
   }),
@@ -131,13 +132,13 @@ function SellPage() {
   const { open: openAuthModal } = useAuthModal();
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"choose" | "car" | "other">("choose");
+  const [mode, setMode] = useState<"choose" | "car" | "other">(search.swap ? "car" : "choose");
   const oldEnough = useOldEnough(AGE_LIMITS.selling);
 
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-10 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Sell on RevMate</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{search.swap ? "Post a car swap" : "Sell on RevMate"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Create a free account to list a car from your garage or sell a part.
         </p>
@@ -196,7 +197,8 @@ function SellPage() {
     <SellCarForm
       userId={user.id}
       presetGarageCarId={search.garageCarId}
-      onBack={() => setMode("choose")}
+      swapMode={search.swap === true}
+      onBack={() => search.swap ? void navigate({ to: "/swaps" }) : setMode("choose")}
       navigate={navigate}
     />
   );
@@ -205,11 +207,13 @@ function SellPage() {
 function SellCarForm({
   userId,
   presetGarageCarId,
+  swapMode,
   onBack,
   navigate,
 }: {
   userId: string;
   presetGarageCarId: string | undefined;
+  swapMode: boolean;
   onBack: () => void;
   navigate: ReturnType<typeof useNavigate>;
 }) {
@@ -252,7 +256,8 @@ function SellCarForm({
   usePrefillPlace(place, setPlace, area, setArea);
   const [costs, setCosts] = useState<RunningCosts>(EMPTY_RUNNING_COSTS);
   const [openToOffers, setOpenToOffers] = useState(true);
-  const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
+  const [swap, setSwap] = useState<SwapDetails>(swapMode ? { open_to_swaps: true, swap_wanted: "" } : EMPTY_SWAP);
+  const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
@@ -381,7 +386,7 @@ function SellCarForm({
         showCarStats,
         type: "car",
         title: `${selectedCar.make} ${selectedCar.model}${selectedCar.generation ? ` (${selectedCar.generation})` : ""}`,
-        description,
+        description: swap.open_to_swaps ? appendSwapTags(description, tags) : description,
         price: price ? Number(price) : null,
         mileage: mileage ? Number(mileage) : null,
         photos: allPhotos,
@@ -412,7 +417,7 @@ function SellCarForm({
           const postId = await createPost({
             userId,
             body:
-              description ||
+              (swap.open_to_swaps ? appendSwapTags(description, tags) : description) ||
               `${selectedCar.nickname} is up for sale${price ? ` — £${Number(price).toLocaleString("en-GB")}` : ""}`,
             carId: selectedCar.car_id || undefined,
             postedAsGarageCarId: selectedCar.id,
@@ -425,7 +430,7 @@ function SellCarForm({
         }
       }
       toast.success("Your advert is live");
-      navigate({ to: "/marketplace" });
+      navigate({ to: swap.open_to_swaps ? "/swaps" : "/marketplace" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't create your advert");
     } finally {
@@ -439,7 +444,7 @@ function SellCarForm({
       <button onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">
         ← Back
       </button>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sell a car from your garage</h1>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{swapMode ? "Post your car for swaps" : "Sell a car from your garage"}</h1>
       <EasyListingNote required="your car and one photo are" />
 
       {isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading your garage…</p>}
@@ -638,7 +643,7 @@ function SellCarForm({
               checked={pushToFeed}
               onChange={(e) => setPushToFeed(e.target.checked)}
             />
-            Also post this to the feed as a "For Sale" card
+            {swap.open_to_swaps ? 'Also share to the community feed as a "Car swap" card' : 'Also post this to the feed as a "For Sale" card'}
           </label>
 
           {upgrade && (
@@ -652,6 +657,9 @@ function SellCarForm({
             </label>
           )}
           <SwapFields value={swap} onChange={setSwap} />
+          {swap.open_to_swaps && <Field label="Swap tags (optional)">
+            <input value={tags} onChange={(event) => setTags(event.target.value)} maxLength={160} placeholder="#drift #manual #golfr" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          </Field>}
 
           <ListingQualityMeter
             {...listingQuality({
@@ -696,7 +704,7 @@ function SellCarForm({
             disabled={saving}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            {saving ? "Publishing…" : "Publish listing"}
+            {saving ? "Publishing…" : swap.open_to_swaps ? "Publish swap advert" : "Publish listing"}
           </button>
         </form>
       )}

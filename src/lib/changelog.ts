@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Car swaps from proposal to handshake",
     status: "live",
     highlights: [
+      "Car swaps has its own page and photo feed, searchable swap tags, Post a swap and direct links to proposals and agreements. Swap adverts are labelled Car swap in the community feed too.",
       "Propose a swap on any car marked Open to swaps: pick one of your cars, add cash either way and a note.",
       "Owners can accept, decline or counter the cash; each step sends a notification.",
       "Accepted swaps get a simple agreement with a handover date and checklist that both members agree to, then both confirm when it’s done.",

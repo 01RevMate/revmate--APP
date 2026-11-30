@@ -124,7 +124,6 @@ function MarketplacePage() {
   const [sort, setSort] = useState<Sort>("best");
   const [band, setBand] = useState("any");
   const [watchlistOnly, setWatchlistOnly] = useState(false);
-  const [swapsOnly, setSwapsOnly] = useState(false);
   const [carFilters, setCarFilters] = useState<CarFilters>(NO_CAR_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const detailsOn = useListingDetailsFeature();
@@ -199,7 +198,6 @@ function MarketplacePage() {
     const list = (listings ?? []).filter((listing) => {
       if (type && listing.type !== type) return false;
       if (watchlistOnly && !watchIds?.has(listing.id)) return false;
-      if (swapsOnly && !listing.open_to_swaps) return false;
       if (carFiltersOn && !matchesCarFilters(listing, carFilters)) return false;
       if (partFiltersOn && partCategory && listing.part_category !== partCategory) return false;
       if (partFiltersOn && condition && listing.item_condition !== condition) return false;
@@ -260,7 +258,6 @@ function MarketplacePage() {
     carFiltersOn,
     partFiltersOn,
     watchlistOnly,
-    swapsOnly,
     watchIds,
     band,
     query,
@@ -432,9 +429,9 @@ function MarketplacePage() {
           })}
         </div>
         <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
-          <button type="button" aria-pressed={swapsOnly} onClick={() => setSwapsOnly((v) => !v)} className={chip(swapsOnly)}>
+          <Link to="/swaps" className={chip(false)}>
             <ArrowLeftRight className="size-3.5" /> Swaps
-          </button>
+          </Link>
           {market && (
             <button
               type="button"

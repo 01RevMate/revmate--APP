@@ -38,6 +38,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SwapsRouteImport } from './routes/swaps'
 import { Route as UpdatesDotjsonRouteImport } from './routes/updates[.]json'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as ApiFuelPricesRouteImport } from './routes/api.fuel-prices'
@@ -220,6 +221,11 @@ const SignupRoute = SignupRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwapsRoute = SwapsRouteImport.update({
+  id: '/swaps',
+  path: '/swaps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UpdatesDotjsonRoute = UpdatesDotjsonRouteImport.update({
@@ -446,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/api/fuel-prices': typeof ApiFuelPricesRoute
@@ -515,6 +522,7 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/api/fuel-prices': typeof ApiFuelPricesRoute
@@ -585,6 +593,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/api/fuel-prices': typeof ApiFuelPricesRoute
@@ -656,6 +665,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
     | '/api/fuel-prices'
@@ -725,6 +735,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
     | '/api/fuel-prices'
@@ -794,6 +805,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
     | '/api/fuel-prices'
@@ -864,6 +876,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SwapsRoute: typeof SwapsRoute
   UpdatesDotjsonRoute: typeof UpdatesDotjsonRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
   ApiFuelPricesRoute: typeof ApiFuelPricesRoute
@@ -1105,6 +1118,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/swaps': {
+      id: '/swaps'
+      path: '/swaps'
+      fullPath: '/swaps'
+      preLoaderRoute: typeof SwapsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/updates.json': {
@@ -1428,6 +1448,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SwapsRoute: SwapsRoute,
   UpdatesDotjsonRoute: UpdatesDotjsonRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,
   ApiFuelPricesRoute: ApiFuelPricesRoute,

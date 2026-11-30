@@ -3,6 +3,21 @@ export const MAX_SWAP_WANTED = 600;
 export type SwapDetails = { open_to_swaps: boolean; swap_wanted: string };
 export const EMPTY_SWAP: SwapDetails = { open_to_swaps: false, swap_wanted: "" };
 
+export function isSwapListing(listing: { type: string; open_to_swaps: boolean; status: string }) {
+  return listing.type === "car" && listing.open_to_swaps && listing.status === "active";
+}
+
+export function swapTags(text: string): string[] {
+  return [...new Set(Array.from(text.matchAll(/(?:^|\s)#([a-z0-9_]+)/gi), (match) => (match[1] ?? "").toLowerCase()))].filter(Boolean);
+}
+
+export function appendSwapTags(description: string, tags: string): string {
+  const existing = new Set(swapTags(description));
+  const added = swapTags(tags.split(/[\s,]+/).filter(Boolean).map((tag) => `#${tag.replace(/^#/, "")}`).join(" "))
+    .filter((tag) => !existing.has(tag));
+  return [description.trim(), added.map((tag) => `#${tag}`).join(" ")].filter(Boolean).join("\n\n");
+}
+
 /** Returns database fields, or an error a member can act on. */
 /** Swaps are for cars only; any other listing type is saved with swaps off. */
 export function swapFields(value: SwapDetails, listingType: string = "car"): { ok: true; fields: { open_to_swaps: boolean; swap_wanted: string | null } } | { ok: false; error: string } {

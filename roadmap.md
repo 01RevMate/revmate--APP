@@ -9,6 +9,8 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Give car swaps a dedicated public feed, swap tags, posting entry and navigation using existing adverts and private deals; phone/desktop browsing and sign-in gates verified, 19 tests pass.
+- [ ] Verify posting a swap and viewing its tags in the new feed with a member account; no matching self session is available, and no test account was created.
 - [x] Add Buy & Sell swaps with swap wishes, parts comparison and a filter; signed-out filter checked, posting a swap needs a signed-in check.
 - [ ] Add a visible top search for adverts, businesses, cars, people, groups, hashtags and charging tools; signed-out phone flow verified. Signed-in result check awaits a member session after the temporary test account was declined.
 - [x] Permanently removed the six confirmed demo accounts, their 27 posts, demo businesses/activity and 23 uploaded files; all four real members and their seven posts preserved.

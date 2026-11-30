@@ -35,6 +35,7 @@ export function ForSaleListingBox({
           <p className="text-2xl font-bold text-foreground">
             {post.listings.price != null ? `£${post.listings.price.toLocaleString("en-GB")}` : "POA"}
           </p>
+          {post.listings.open_to_swaps && <p className="mt-1 text-sm font-medium text-primary">Car swap · {post.listings.swap_wanted}</p>}
         </div>
         {post.listings.headline && (
           <p className="max-w-[55%] text-right text-sm font-medium italic text-foreground/80">
@@ -46,9 +47,9 @@ export function ForSaleListingBox({
         to="/marketplace/$listingId"
         params={{ listingId: post.listings.id }}
         onClick={(e) => e.stopPropagation()}
-        className={`block bg-blue-500 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-600 ${edgeClassName}`}
+        className={`block bg-primary px-4 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${edgeClassName}`}
       >
-        View full listing →
+        {post.listings.open_to_swaps ? "View swap advert →" : "View full listing →"}
       </Link>
     </>
   );
