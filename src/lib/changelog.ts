@@ -35,6 +35,8 @@ export const RELEASES: Release[] = [
       "Accepted swaps get a simple agreement with a handover date and checklist that both members agree to, then both confirm when it’s done.",
       "Rate each other after a swap. All your swaps live under My swaps.",
     ],
+    fixes: ["Detailed swap ratings and comments are private to the member writing the rating and the member being rated."],
+    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql"],
   },
   {
     version: "1.35.0",

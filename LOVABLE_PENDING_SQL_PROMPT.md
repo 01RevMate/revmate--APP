@@ -12,6 +12,12 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Swap rating privacy — applied
+
+Step 39 applied on 30 November 2026. Detailed swap ratings are private to the author and recipient; no ratings were changed. Exact SQL: `sql-to-run/applied/39_private_swap_ratings.sql`. No further run is needed.
+
+---
+
 ## Business profiles — applied
 
 Member self-service business management is also applied (0071); its ready-to-run copy is `sql-to-run/applied/31_member_business_management.sql`.
