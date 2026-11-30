@@ -9,6 +9,7 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [ ] Simplify swap adverts into five steps with photo placeholders, optional value guidance, tags and review; simplify invitations with car details and approve/decline/discuss, and verify the member journey.
 - [x] Give car swaps a dedicated public feed, swap tags, posting entry and navigation using existing adverts and private deals; phone/desktop browsing and sign-in gates verified, 19 tests pass.
 - [ ] Verify posting a swap and viewing its tags in the new feed with a member account; no matching self session is available, and no test account was created.
 - [x] Add Buy & Sell swaps with swap wishes, parts comparison and a filter; signed-out filter checked, posting a swap needs a signed-in check.

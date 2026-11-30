@@ -603,6 +603,13 @@
       "when": 1796070627679,
       "tag": "0085_private_swap_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796071352401,
+      "tag": "0086_swap_invitation_photo",
+      "breakpoints": true
     }
   ]
 }

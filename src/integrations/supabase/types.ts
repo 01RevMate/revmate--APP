@@ -5512,6 +5512,19 @@ export type Database = {
         }
         Returns: string
       }
+      propose_swap_with_photo: {
+        Args: {
+          cash: number
+          offered_car?: string
+          offered_details: string
+          offered_listing?: string
+          offered_photo_url?: string
+          offered_title: string
+          swap_note: string
+          target_listing: string
+        }
+        Returns: string
+      }
       public_profile: {
         Args: { target_username: string }
         Returns: {
