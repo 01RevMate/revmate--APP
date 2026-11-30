@@ -53,3 +53,6 @@
 - [x] Lendawatt Find a charge: minimal Curva-style profile boxes (their charger / your car)
 - [x] Green Magic Card (Uiverse) borders on Lendawatt boxes and window
 - [x] Replace old Community Charger logo with new Lendawatt logo everywhere incl. posts
+
+- [ ] Buy/Sell/Swap upgrade: photos, messages, swap proposals, acceptance, agreements
+- [ ] Rate the other member after a swap
