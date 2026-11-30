@@ -102,8 +102,12 @@ const PARTNER_EVERY = 8;
 
 export const Route = createFileRoute("/marketplace/")({
   // ?type=part lets other pages (like Essentials) link straight to parts.
-  validateSearch: (search: Record<string, unknown>): { type?: ListingFilter } =>
-    search["type"] === "car" || search["type"] === "part" ? { type: search["type"] } : {},
+  validateSearch: (search: Record<string, unknown>): { type?: ListingFilter; swaps?: true } =>
+    search["swaps"] === true || search["swaps"] === "true"
+      ? { type: "car", swaps: true }
+      : search["type"] === "car" || search["type"] === "part"
+        ? { type: search["type"] }
+        : {},
   head: () =>
     seo({
       title: "Used Cars & Car Parts for Sale in the UK — RevMate Buy & Sell",
@@ -118,7 +122,7 @@ function MarketplacePage() {
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
   const queryClient = useQueryClient();
-  const { type } = Route.useSearch();
+  const { type, swaps } = Route.useSearch();
   const market = useMarketplaceFeatures();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("best");
@@ -197,6 +201,7 @@ function MarketplacePage() {
     const term = query.trim().toLowerCase();
     const list = (listings ?? []).filter((listing) => {
       if (type && listing.type !== type) return false;
+      if (swaps && !listing.open_to_swaps) return false;
       if (watchlistOnly && !watchIds?.has(listing.id)) return false;
       if (carFiltersOn && !matchesCarFilters(listing, carFilters)) return false;
       if (partFiltersOn && partCategory && listing.part_category !== partCategory) return false;
@@ -255,6 +260,7 @@ function MarketplacePage() {
   }, [
     listings,
     type,
+    swaps,
     carFiltersOn,
     partFiltersOn,
     watchlistOnly,
@@ -402,23 +408,27 @@ function MarketplacePage() {
         <div
           role="tablist"
           aria-label="What are you looking for?"
-          className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
+          className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1"
         >
           {(
             [
               [undefined, "All", LayoutGrid],
               ["car", "Cars", CarFront],
               ["part", "Parts", Wrench],
+              ["swap", "Swaps", ArrowLeftRight],
             ] as const
           ).map(([value, label, Icon]) => {
-            const active = type === value && !watchlistOnly;
+            const active =
+              !watchlistOnly && (value === "swap" ? !!swaps : !swaps && type === value);
             return (
               <Link
                 key={label}
                 role="tab"
                 aria-selected={active}
                 to="/marketplace"
-                search={value ? { type: value } : {}}
+                search={
+                  value === "swap" ? { type: "car", swaps: true } : value ? { type: value } : {}
+                }
                 onClick={() => setWatchlistOnly(false)}
                 className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition-colors ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
@@ -429,9 +439,11 @@ function MarketplacePage() {
           })}
         </div>
         <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
-          <Link to="/swaps" className={chip(false)}>
-            <ArrowLeftRight className="size-3.5" /> Swaps
-          </Link>
+          {swaps && (
+            <Link to="/swaps" className={chip(false)}>
+              <ArrowLeftRight className="size-3.5" /> Full swap feed
+            </Link>
+          )}
           {market && (
             <button
               type="button"
