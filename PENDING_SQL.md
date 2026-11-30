@@ -102,6 +102,8 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Applied
 
+- 2026-11-30: `drizzle/migrations/0088_listing_damage_marks.sql` applied and column verified; optional bodywork damage dots and descriptions stored on existing adverts with unchanged access rules. Exact copy: `sql-to-run/applied/42_listing_damage_marks.sql`.
+
 - 2026-11-30: `drizzle/migrations/0087_swap_saved_listing_photo.sql` applied; offering an existing car advert copies its first photo correctly for either database photo-array format. Ownership and all existing proposal checks unchanged. Exact copy: `sql-to-run/applied/41_swap_saved_listing_photo.sql`.
 
 - 2026-11-30: `drizzle/migrations/0086_swap_invitation_photo.sql` applied; private swap invitations can include a member-owned uploaded photo through the existing proposal checks. Verified function presence and authenticated-only execution. Exact copy: `sql-to-run/applied/40_swap_invitation_photo.sql`.

@@ -1,5 +1,5 @@
 import { SwapFields } from "@/components/SwapBits";
-import { EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
+import { EMPTY_SWAP, swapEditFields, type SwapDetails } from "@/lib/swaps";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -22,6 +22,10 @@ import { VehicleSpecsFields } from "@/components/VehicleSpecsFields";
 import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { fetchGarageFill, mergeEmpty } from "@/lib/garageAutofill";
 import { ListingPhotosEditor } from "@/components/ListingPhotosEditor";
+import { CarDamageEditor } from "@/components/CarDamageMap";
+import { readDamageMarks, type DamageMark } from "@/lib/carDamage";
+import { Button } from "@/components/ui/button";
+import { swapAdvertValue } from "@/lib/swapAdvert";
 import {
   ListingQualityMeter,
   LocationField,
@@ -30,8 +34,9 @@ import {
 } from "@/components/SellExtras";
 
 export const Route = createFileRoute("/marketplace/$listingId_/edit")({
+  validateSearch: (search: Record<string, unknown>) => ({ ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}) }),
   head: () => ({
-    meta: [{ title: "Edit advert — RevMate" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Edit your car or part advert — RevMate" }, { name: "description", content: "Update your existing advert, swap wishes, photos and reported bodywork damage." }, { property: "og:title", content: "Edit your car or part advert — RevMate" }, { property: "og:description", content: "Manage your existing advert and car swap details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }],
   }),
   component: EditListingPage,
 });
@@ -50,6 +55,7 @@ function pick<T extends object>(source: Record<string, unknown>, template: T): T
 
 function EditListingPage() {
   const { listingId } = Route.useParams();
+  const { swap: startAsSwap } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -75,6 +81,9 @@ function EditListingPage() {
   const [place, setPlace] = useState<PlaceFix | null>(null);
   const [openToOffers, setOpenToOffers] = useState(true);
   const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
+  const [tags, setTags] = useState("");
+  const [damage, setDamage] = useState<DamageMark[]>([]);
+  const [valueMode, setValueMode] = useState<"open" | "guide">("open");
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(0);
 
@@ -92,7 +101,9 @@ function EditListingPage() {
     setCosts(pick(row, EMPTY_RUNNING_COSTS));
     setDetails(pick(row, EMPTY_PART_DETAILS));
     setOpenToOffers(listing.open_to_offers ?? true);
-    setSwap({ open_to_swaps: listing.open_to_swaps, swap_wanted: listing.swap_wanted ?? "" });
+    setSwap({ open_to_swaps: listing.type === "car" && (Boolean(startAsSwap) || listing.open_to_swaps), swap_wanted: listing.swap_wanted ?? "" });
+    setValueMode(listing.price == null ? "open" : "guide");
+    setDamage(readDamageMarks(listing.damage_marks));
     if (listing.location_district && listing.location_lat != null && listing.location_lng != null) {
       setPlace({
         district: listing.location_district,
@@ -111,7 +122,7 @@ function EditListingPage() {
         if (fill.mileage != null) setMileage((m) => m || String(fill.mileage));
       });
     }
-  }, [listing, loaded]);
+  }, [listing, loaded, startAsSwap]);
 
   if (isLoading)
     return <p className="mx-auto max-w-xl px-4 py-10 text-sm text-muted-foreground">Loading…</p>;
@@ -134,8 +145,12 @@ function EditListingPage() {
       toast.error("Give your advert a title.");
       return;
     }
-    const priceValue =
+    let priceValue =
       price.trim() === "" ? null : Math.round(Number(price.replace(/[£,\s]/g, "")));
+    if (isCar && swap.open_to_swaps) {
+      try { priceValue = swapAdvertValue(valueMode, price); }
+      catch (err) { toast.error(err instanceof Error ? err.message : "Check your guide value."); return; }
+    }
     if (priceValue !== null && (!Number.isFinite(priceValue) || priceValue < 0)) {
       toast.error("Enter a price in pounds, or leave it blank for POA.");
       return;
@@ -144,7 +159,7 @@ function EditListingPage() {
       toast.error("Choose collection, postage or both.");
       return;
     }
-    const swapResult = swapFields(swap, listing.type);
+    const swapResult = swapEditFields(swap, listing.type, description, tags);
     if (!swapResult.ok) {
       toast.error(swapResult.error);
       return;
@@ -154,11 +169,11 @@ function EditListingPage() {
       await updateListing(listing.id, user.id, {
         title: title.trim().slice(0, 120),
         headline: headline.trim() || null,
-        description: description.trim(),
         price: priceValue,
         mileage:
           isCar && mileage.trim() ? Math.round(Number(mileage)) : isCar ? null : listing.mileage,
         photos,
+        ...(isCar ? { damage_marks: damage } : {}),
         ...swapResult.fields,
         ...(market ? { location_area: area.trim() || null } : {}),
         ...(isCar && detailsOn ? specs : {}),
@@ -175,6 +190,8 @@ function EditListingPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["listing", listing.id] }),
         queryClient.invalidateQueries({ queryKey: ["listings"] }),
+        queryClient.invalidateQueries({ queryKey: ["feed"] }),
+        queryClient.invalidateQueries({ queryKey: ["posts-by-user"] }),
       ]);
       toast.success("Advert updated");
       navigate({ to: "/marketplace/$listingId", params: { listingId: listing.id } });
@@ -208,13 +225,14 @@ function EditListingPage() {
         ← Back to advert
       </Link>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Edit advert</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Everything's optional except the title. The more you add, the higher your advert shows in
-        Buy & Sell.
-      </p>
 
       <form onSubmit={save} className="mt-6 space-y-5">
         <ListingQualityMeter {...quality} />
+        {isCar && listing.sale_format !== "auction" && <fieldset className="space-y-3 rounded-lg bg-muted/50 p-3">
+          <legend className="px-1 text-sm font-semibold">Advert type</legend>
+          <div className="grid grid-cols-2 gap-2"><Button type="button" variant={!swap.open_to_swaps ? "secondary" : "outline"} aria-pressed={!swap.open_to_swaps} onClick={() => setSwap({ ...swap, open_to_swaps: false })}>For sale</Button><Button type="button" variant={swap.open_to_swaps ? "secondary" : "outline"} aria-pressed={swap.open_to_swaps} onClick={() => setSwap({ ...swap, open_to_swaps: true })}>For swap</Button></div>
+          {swap.open_to_swaps && <><SwapFields value={swap} onChange={setSwap} hideToggle /><label className="block space-y-1.5"><span className="text-sm font-medium">Swap tags (optional)</span><input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} className={input} placeholder="#manual #drift" /></label><div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant={valueMode === "open" ? "secondary" : "outline"} aria-pressed={valueMode === "open"} onClick={() => setValueMode("open")}>Open to ideas</Button><Button type="button" variant={valueMode === "guide" ? "secondary" : "outline"} aria-pressed={valueMode === "guide"} onClick={() => setValueMode("guide")}>Use a guide value</Button></div></>}
+        </fieldset>}
 
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Title</span>
@@ -237,7 +255,7 @@ function EditListingPage() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1.5">
+          {(!isCar || !swap.open_to_swaps || valueMode === "guide") && <label className="block space-y-1.5">
             <span className="text-sm font-medium">{isCar && swap.open_to_swaps ? "Guide value (£, optional)" : "Price (£)"}</span>
             <input
               value={price}
@@ -246,7 +264,7 @@ function EditListingPage() {
               placeholder={isCar && swap.open_to_swaps ? "Blank = open to ideas" : "Blank = POA"}
               className={input}
             />
-          </label>
+          </label>}
           {isCar && (
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Mileage</span>
@@ -259,9 +277,9 @@ function EditListingPage() {
             </label>
           )}
         </div>
-        <p className="-mt-3 text-xs text-muted-foreground">
+        {!swap.open_to_swaps && <p className="-mt-3 text-xs text-muted-foreground">
           Lowering the price shows it as a price drop, and watchers get an alert.
-        </p>
+        </p>}
 
         <ListingPhotosEditor
           userId={user.id}
@@ -281,6 +299,7 @@ function EditListingPage() {
         </label>
 
         {!isCar && upgrade && <PartDetailsFields value={details} onChange={setDetails} />}
+        {isCar && <CarDamageEditor value={damage} onChange={setDamage} />}
         {isCar && detailsOn && autoFilled > 0 && <AutoFilledNote count={autoFilled} />}
         {isCar && detailsOn && <VehicleSpecsFields value={specs} onChange={setSpecs} />}
         {isCar && upgrade && <RunningCostFields value={costs} onChange={setCosts} />}
@@ -310,16 +329,16 @@ function EditListingPage() {
             Let buyers make offers
           </label>
         )}
-        {isCar && <SwapFields value={swap} onChange={setSwap} />}
 
         <div className="sticky bottom-20 flex gap-2 rounded-lg border border-border bg-background/95 p-2 backdrop-blur md:bottom-4">
-          <button
+          <Button
+            type="submit"
             disabled={saving}
             className="flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {saving && <Loader2 className="size-4 animate-spin" />}
             Save changes
-          </button>
+          </Button>
           <Link
             to="/marketplace/$listingId"
             params={{ listingId: listing.id }}

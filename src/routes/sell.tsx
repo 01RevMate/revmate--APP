@@ -45,6 +45,8 @@ import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
 import { SwapFields } from "@/components/SwapBits";
 import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
+import { CarDamageEditor } from "@/components/CarDamageMap";
+import type { DamageMark } from "@/lib/carDamage";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 
 /** Starts the advert's location from the member's private area (they can change it). */
@@ -260,6 +262,7 @@ function SellCarForm({
   const [costs, setCosts] = useState<RunningCosts>(EMPTY_RUNNING_COSTS);
   const [openToOffers, setOpenToOffers] = useState(true);
   const [swap, setSwap] = useState<SwapDetails>(swapMode ? { open_to_swaps: true, swap_wanted: "" } : EMPTY_SWAP);
+  const [damage, setDamage] = useState<DamageMark[]>([]);
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -393,6 +396,7 @@ function SellCarForm({
         price: price ? Number(price) : null,
         mileage: mileage ? Number(mileage) : null,
         photos: allPhotos,
+        damageMarks: damage,
         auction: asAuction ? auctionInsert(auctionChoice, Number(price)) : undefined,
         headline: headline.trim() || null,
         locationArea: market ? area : null,
@@ -659,6 +663,7 @@ function SellCarForm({
               Let buyers make offers
             </label>
           )}
+          <CarDamageEditor value={damage} onChange={setDamage} />
           <SwapFields value={swap} onChange={setSwap} />
           {swap.open_to_swaps && <Field label="Swap tags (optional)">
             <input value={tags} onChange={(event) => setTags(event.target.value)} maxLength={160} placeholder="#drift #manual #golfr" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />

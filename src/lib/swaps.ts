@@ -18,6 +18,13 @@ export function appendSwapTags(description: string, tags: string): string {
   return [description.trim(), added.map((tag) => `#${tag}`).join(" ")].filter(Boolean).join("\n\n");
 }
 
+/** A conversion updates this advert, never creates a second one. */
+export function swapEditFields(value: SwapDetails, listingType: string, description: string, tags: string) {
+  const result = swapFields(value, listingType);
+  if (!result.ok) return result;
+  return { ok: true as const, fields: { ...result.fields, description: result.fields.open_to_swaps ? appendSwapTags(description, tags) : description.trim() } };
+}
+
 /** Returns database fields, or an error a member can act on. */
 /** Swaps are for cars only; any other listing type is saved with swaps off. */
 export function swapFields(value: SwapDetails, listingType: string = "car"): { ok: true; fields: { open_to_swaps: boolean; swap_wanted: string | null } } | { ok: false; error: string } {

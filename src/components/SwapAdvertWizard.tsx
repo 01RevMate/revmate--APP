@@ -13,6 +13,8 @@ import { fetchCarPhotos } from "@/lib/garage";
 import { createPost, attachImagesToPost } from "@/lib/posts";
 import { appendSwapTags, swapFields } from "@/lib/swaps";
 import { SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel } from "@/lib/swapAdvert";
+import { CarDamageEditor, CarDamageDisplay } from "@/components/CarDamageMap";
+import type { DamageMark } from "@/lib/carDamage";
 
 export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string; presetGarageCarId?: string | undefined }) {
   const navigate = useNavigate();
@@ -31,6 +33,7 @@ export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string
   const [wanted, setWanted] = useState("");
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
+  const [damage, setDamage] = useState<DamageMark[]>([]);
   const [share, setShare] = useState(true);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -74,7 +77,7 @@ export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string
     saving.current = true; setBusy(true);
     try {
       const body = appendSwapTags(description.trim() || `${title} is up for swaps. ${wishes}`, tags);
-      const id = await createListing({ userId, carId: car?.car_id ?? null, ...(garageId ? { garageCarId: garageId } : {}), showCarStats: Boolean(garageId), type: "car", title, description: body, price, mileage: Number(mileage), photos, specs: { make: make.trim(), model: model.trim(), year: Number(year), ...(car ? { fuel_type: car.fuel_type, transmission: car.transmission } : {}) }, extras: { ...swap.fields, open_to_offers: false } });
+      const id = await createListing({ userId, carId: car?.car_id ?? null, ...(garageId ? { garageCarId: garageId } : {}), showCarStats: Boolean(garageId), type: "car", title, description: body, price, mileage: Number(mileage), photos, damageMarks: damage, specs: { make: make.trim(), model: model.trim(), year: Number(year), ...(car ? { fuel_type: car.fuel_type, transmission: car.transmission } : {}) }, extras: { ...swap.fields, open_to_offers: false } });
       if (share) {
         try { const post = await createPost({ userId, body, category: "for_sale", listingId: id, ...(garageId ? { postedAsGarageCarId: garageId } : {}) }); await attachImagesToPost(post, photos.slice(0, 5)); }
         catch { toast.warning("Your swap is posted, but couldn’t be shared to Community."); }
@@ -108,7 +111,8 @@ export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string
             {valueMode === "guide" && <Field label="Guide value (£)"><Input aria-label="Guide value" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} placeholder="5000" /><span className="block text-xs text-muted-foreground">A guide for swaps, not an asking price.</span></Field>}
             <Field label="Cars you’d swap for (optional)"><Textarea aria-label="Swap wishes" value={wanted} onChange={(e) => setWanted(e.target.value)} maxLength={600} rows={3} placeholder="Open to ideas, or a manual Golf / drift-ready BMW…" /></Field>
           </>}
-          {step === 3 && <><Field label="Condition, modifications & history"><Textarea aria-label="Car description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} rows={5} placeholder="MOT, service history, modifications and any faults…" /></Field><Field label="Tags (optional)"><Input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} placeholder="#manual #drift #golfr" /></Field><label className="flex items-center gap-3 rounded-md bg-muted p-3 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Also share to Community</label></>}
+          {step === 3 && <><Field label="Condition, modifications & history"><Textarea aria-label="Car description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} rows={5} placeholder="MOT, service history, modifications and any faults…" /></Field><CarDamageEditor value={damage} onChange={setDamage} /><Field label="Tags (optional)"><Input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} placeholder="#manual #drift #golfr" /></Field><label className="flex items-center gap-3 rounded-md bg-muted p-3 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Also share to Community</label></>}
+          {step === 4 && <CarDamageDisplay value={damage} />}
           {step === 4 && <><div className="overflow-hidden rounded-md border border-border">{photos[0] && <img src={photos[0]} alt={title} className="aspect-[4/3] w-full object-cover" />}<div className="space-y-2 p-4"><h3 className="break-words text-lg font-semibold">{title}</h3><p className="text-sm text-muted-foreground">{Number(mileage).toLocaleString("en-GB")} miles · {photos.length} photos</p><p className="text-sm font-semibold text-primary">{swapValueLabel(valueMode === "open" ? null : Number(value.replace(/[£,\s]/g, "")))}</p><p className="whitespace-pre-wrap break-words text-sm">{wishes}</p><p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{appendSwapTags(description, tags)}</p></div></div><p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Invitations come to My swaps. You can approve, decline or discuss before agreeing anything. RevMate doesn’t hold money or guarantee a swap.</p></>}
         </div>
         <footer className="flex gap-3 border-t border-border p-4"><Button type="button" variant="outline" disabled={step === 0 || busy || uploading || choosing} onClick={() => setStep((s) => Math.max(0, s - 1))}><ArrowLeft /> Back</Button><Button type="submit" className="min-w-0 flex-1" disabled={busy || uploading || choosing}>{busy ? <><Loader2 className="animate-spin" />Posting…</> : uploading ? "Uploading photos…" : choosing ? "Loading photos…" : step === 4 ? "Post my swap" : <>Next<ArrowRight /></>}</Button></footer>

@@ -1,13 +1,13 @@
 import { ArrowLeftRight, Info } from "lucide-react";
 import { compareSwap, MAX_SWAP_WANTED, type SwapDetails } from "@/lib/swaps";
 
-export function SwapFields({ value, onChange }: { value: SwapDetails; onChange: (value: SwapDetails) => void }) {
+export function SwapFields({ value, onChange, hideToggle = false }: { value: SwapDetails; onChange: (value: SwapDetails) => void; hideToggle?: boolean }) {
   return (
-    <div className="space-y-2 rounded-xl bg-muted/60 p-3">
-      <label className="flex items-center gap-2 text-sm font-medium">
+    <div className={hideToggle ? "space-y-2" : "space-y-2 rounded-xl bg-muted/60 p-3"}>
+      {!hideToggle && <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" checked={value.open_to_swaps} onChange={(e) => onChange({ ...value, open_to_swaps: e.target.checked })} />
         Open to swaps
-      </label>
+      </label>}
       {value.open_to_swaps && (
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">What would you swap for?</span>
@@ -19,7 +19,7 @@ export function SwapFields({ value, onChange }: { value: SwapDetails; onChange: 
             placeholder="E.g. a drift-ready E46, a manual Golf, or open to ideas"
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
-          <span className="block text-xs text-muted-foreground">Swaps are arranged between members. RevMate isn’t involved and doesn’t check or guarantee them.</span>
+          {!hideToggle && <span className="block text-xs text-muted-foreground">Swaps are arranged between members. RevMate isn’t involved and doesn’t check or guarantee them.</span>}
         </label>
       )}
     </div>

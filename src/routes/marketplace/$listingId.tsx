@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
+  ArrowLeftRight,
   Eye,
   Flag,
   Heart,
@@ -79,6 +80,7 @@ import {
 import { BoostListingCard } from "@/components/BoostListingCard";
 import { AuctionPanel } from "@/components/AuctionPanel";
 import { ListingSummary } from "@/components/ListingSummary";
+import { CarDamageDisplay } from "@/components/CarDamageMap";
 import { isAuction } from "@/lib/auctions";
 import { usePaidReturn } from "@/hooks/usePaidReturn";
 import { ListingDetailSkeleton } from "@/components/PageSkeletons";
@@ -421,6 +423,15 @@ function ListingDetailPage() {
               <Pencil className="size-4" />
               Edit advert
             </Link>
+            {listing.type === "car" && !listing.open_to_swaps && !isAuction(listing) && <Link
+              to="/marketplace/$listingId/edit"
+              params={{ listingId: listing.id }}
+              search={{ swap: true }}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
+            >
+              <ArrowLeftRight className="size-4" />
+              Make swap
+            </Link>}
             <button
               type="button"
               onClick={() => setManageOpen(true)}
@@ -556,6 +567,8 @@ function ListingDetailPage() {
           </p>
         </section>
       )}
+
+      {listing.type === "car" && <CarDamageDisplay value={listing.damage_marks} />}
 
       {listing.open_to_swaps && listing.swap_wanted && (
         <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} />{listing.status === "active" && listing.user_id !== user?.id && (<div className="mt-3"><ProposeSwapButton listingId={listing.id} userId={user?.id ?? null} onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")} /></div>)}{user && listing.user_id === user.id && (<Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">See swap proposals</Link>)}</div>

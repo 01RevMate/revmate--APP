@@ -1,0 +1,3 @@
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS damage_marks jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.listings ADD CONSTRAINT listings_damage_marks_array CHECK (jsonb_typeof(damage_marks) = 'array' AND jsonb_array_length(damage_marks) <= 30);
+COMMENT ON COLUMN public.listings.damage_marks IS 'Optional owner-reported car damage: array of {id, view, x, y, kind, note}; coordinates are percentages on the selected diagram. Existing listing access rules apply.';

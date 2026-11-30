@@ -14,6 +14,8 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ## Swap rating privacy — applied
 
+Step 42 applied on 30 November 2026. Optional bodywork damage diagrams are stored with each advert; existing adverts and access rules are unchanged. Exact SQL: `sql-to-run/applied/42_listing_damage_marks.sql`. No further run is needed.
+
 Step 40 applied on 30 November 2026. Swap invitations accept member-owned uploaded car photos through the existing guarded proposal flow. Exact SQL: `sql-to-run/applied/40_swap_invitation_photo.sql`. No further run is needed.
 
 Step 41 applied on 30 November 2026. Existing advertised cars can be offered in a swap with their saved photo. Exact SQL: `sql-to-run/applied/41_swap_saved_listing_photo.sql`. All existing checks are preserved. No further run is needed.

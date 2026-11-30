@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { ListingSpecs } from "@/lib/vehicleSpecs";
 import { isMissingEndReasonColumn } from "@/lib/garage";
 import type { Tables } from "@/integrations/supabase/types";
+import { readDamageMarks, type DamageMark } from "@/lib/carDamage";
 
 export type Listing = Tables<"listings">;
 export type ListingExtras = Partial<
@@ -161,6 +162,7 @@ export async function createListing(input: {
   extras?: ListingExtras | undefined;
   /** Auction columns (0068), from auctionInsert(); only once that SQL has run. */
   auction?: Record<string, unknown> | undefined;
+  damageMarks?: DamageMark[];
 }): Promise<string> {
   const { data, error } = await supabase
     .from("listings")
@@ -182,6 +184,7 @@ export async function createListing(input: {
       ...(input.specs ?? {}),
       ...(input.extras ?? {}),
       ...((input.auction ?? {}) as object),
+      ...(input.type === "car" && input.damageMarks ? { damage_marks: readDamageMarks(input.damageMarks) } : {}),
     })
     .select("id")
     .single();
@@ -196,7 +199,7 @@ export async function updateListing(
   patch: Partial<
     Pick<
       Listing,
-      "title" | "headline" | "description" | "price" | "mileage" | "photos" | "location_area"
+      "title" | "headline" | "description" | "price" | "mileage" | "photos" | "location_area" | "damage_marks"
     >
   > &
     Partial<ListingSpecs> &

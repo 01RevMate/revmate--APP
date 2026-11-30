@@ -9,6 +9,7 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Convert existing car adverts to swaps without replacing their information; add optional editable damage diagrams to sale/swap posting and adverts. Temporary-member posting, sale-to-swap conversion, preservation and saved damage read-back verified on phone/desktop.
 - [x] Simplify swap adverts into five steps with photo placeholders, optional value guidance, tags and review; invitations include car details/photo with approve/decline/discuss. Verified posting and read-back for open/guide-value adverts, invitations, Messages, approval and decline with two temporary test members.
 - [x] Give car swaps a dedicated public feed, swap tags, posting entry and navigation using existing adverts and private deals; phone/desktop browsing and sign-in gates verified, 19 tests pass.
 - [x] Verify posting a swap and viewing its tags in the new feed with a member account; five-step posting, uploaded photo and tags read back using a temporary test member.

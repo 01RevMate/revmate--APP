@@ -2604,6 +2604,7 @@ export type Database = {
           colour: string | null
           created_at: string
           current_bid: number | null
+          damage_marks: Json
           description: string | null
           doors: number | null
           engine_size_cc: number | null
@@ -2668,6 +2669,7 @@ export type Database = {
           colour?: string | null
           created_at?: string
           current_bid?: number | null
+          damage_marks?: Json
           description?: string | null
           doors?: number | null
           engine_size_cc?: number | null
@@ -2732,6 +2734,7 @@ export type Database = {
           colour?: string | null
           created_at?: string
           current_bid?: number | null
+          damage_marks?: Json
           description?: string | null
           doors?: number | null
           engine_size_cc?: number | null
