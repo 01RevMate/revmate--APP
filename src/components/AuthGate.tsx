@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { safeRedirect } from "@/lib/authRedirect";
 import { isPublicPath } from "@/lib/publicPaths";
+import { isPublicReadablePost, type PublicPostCandidate } from "@/lib/publicPost";
 export { isPublicPath } from "@/lib/publicPaths";
 
 
@@ -85,19 +86,19 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const href = useRouterState({ select: (state) => state.location.href });
 
   if (user || isPublicPath(pathname)) return <>{children}</>;
-  // A fault post is decided first, even while sign-in is still being checked, so the server's
+  // A public fault or advert is decided first, even while sign-in is still being checked, so the server's
   // first HTML (what Google reads) already contains it.
   const postMatch = POST_PAGE.exec(pathname);
   if (postMatch) {
     return (
-      <PublicFaultPostGate
-        postId={postMatch[1]!}
+      <PublicPostGate
+        postId={postMatch[1] ?? ""}
         pathname={pathname}
         href={href}
         authLoading={loading}
       >
         {children}
-      </PublicFaultPostGate>
+      </PublicPostGate>
     );
   }
   // Don't flash the join screen at people who are signed in while we check.
@@ -116,11 +117,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
 const POST_PAGE = /^\/posts\/([^/]+)\/?$/;
 
 /**
- * Fault posts (a problem, and its fix once solved) are public so they can be found on Google;
- * every other post still needs an account. "Visible" means the signed-out database rules let a
- * visitor read it, so only adults' public posts ever qualify.
+ * Public faults and active sale/swap advert posts can be read before joining.
+ * The database still decides visibility; friends-only, groups and unrelated
+ * member discussions retain their existing access checks.
  */
-function PublicFaultPostGate({
+function PublicPostGate({
   postId,
   pathname,
   href,
@@ -137,26 +138,26 @@ function PublicFaultPostGate({
   const loaded = useMatches({
     select: (matches) =>
       (matches.find((m) => m.routeId === "/posts/$postId")?.loaderData as
-        | { full?: { ok: boolean; data?: { issue_status?: string | null } | null } }
+        | { full?: { ok: boolean; data?: PublicPostCandidate | null } }
         | undefined)?.full,
   });
   const decided = loaded?.ok === true;
   const { data, isLoading } = useQuery({
-    queryKey: ["public-fault-post", postId],
+    queryKey: ["public-readable-post", postId],
     enabled: !decided,
     queryFn: async () => {
       const { data: row } = await supabase
         .from("posts")
-        .select("id, issue_status")
+        .select("id, issue_status, category, audience, group_id, listings(status)")
         .eq("id", postId)
         .maybeSingle();
       return row;
     },
     staleTime: 5 * 60_000,
   });
-  const issueStatus = decided ? loaded.data?.issue_status : data?.issue_status;
-  if (issueStatus) return <>{children}</>;
-  // Not a public fault post: don't flash the join screen at signed-in people while we check.
+  const post = decided ? loaded.data : data;
+  if (isPublicReadablePost(post)) return <>{children}</>;
+  // Don't flash the join screen at signed-in people while we check.
   if (authLoading || (!decided && isLoading)) return <div className="min-h-[60vh]" />;
   return <JoinWall pathname={pathname} redirect={safeRedirect(href)} />;
 }

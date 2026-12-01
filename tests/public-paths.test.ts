@@ -2,6 +2,13 @@ import { describe, expect, it } from "bun:test";
 import { isPublicPath } from "../src/lib/publicPaths";
 
 describe("app-wide search browsing", () => {
+  it("allows advert browsing without opening edit, messages or agreements", () => {
+    expect(isPublicPath("/marketplace")).toBe(true);
+    expect(isPublicPath("/marketplace/d3fbf488-5593-4c19-9e38-ffb02622c1a6")).toBe(true);
+    expect(isPublicPath("/marketplace/d3fbf488-5593-4c19-9e38-ffb02622c1a6/edit")).toBe(false);
+    expect(isPublicPath("/messages/Jorderz")).toBe(false);
+    expect(isPublicPath("/deals/private-agreement")).toBe(false);
+  });
   it("allows swap browsing but keeps proposals and posting private", () => {
     expect(isPublicPath("/swaps")).toBe(true);
     expect(isPublicPath("/swaps/")).toBe(true);

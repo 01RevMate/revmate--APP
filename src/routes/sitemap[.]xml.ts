@@ -10,6 +10,7 @@ import { looseRpc } from "@/lib/publicProfiles";
 const STATIC_PAGES: { path: string; changefreq: string; priority: string }[] = [
   { path: "/", changefreq: "hourly", priority: "1.0" },
   { path: "/marketplace", changefreq: "hourly", priority: "0.9" },
+  { path: "/swaps", changefreq: "hourly", priority: "0.9" },
   { path: "/businesses", changefreq: "daily", priority: "0.7" },
   { path: "/cars", changefreq: "weekly", priority: "0.8" },
   { path: "/issues", changefreq: "daily", priority: "0.7" },

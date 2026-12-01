@@ -9,6 +9,8 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Add cleaner spacing between marketplace search, sale/swap tabs and price filters; phone/desktop checked with 16px between rows and working Swaps tab.
+- [x] Make shared sale/swap posts readable before sign-in, preserve private actions and verify real visitor links plus signed-in adverts. Real sale/swap posts and adverts open signed out; message/proposal prompts and private Messages gate verified; temporary member opens invitation form. Initial post HTML is indexable; /swaps is in sitemap.
 - [x] Convert existing car adverts to swaps without replacing their information; add optional editable damage diagrams to sale/swap posting and adverts. Temporary-member posting, sale-to-swap conversion, preservation and saved damage read-back verified on phone/desktop.
 - [x] Simplify swap adverts into five steps with photo placeholders, optional value guidance, tags and review; invitations include car details/photo with approve/decline/discuss. Verified posting and read-back for open/guide-value adverts, invitations, Messages, approval and decline with two temporary test members.
 - [x] Give car swaps a dedicated public feed, swap tags, posting entry and navigation using existing adverts and private deals; phone/desktop browsing and sign-in gates verified, 19 tests pass.

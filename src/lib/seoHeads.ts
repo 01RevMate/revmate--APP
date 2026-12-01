@@ -10,6 +10,7 @@ import type {
 } from "@/lib/seoData";
 import { displayUsername, displayUsernameWithoutAt } from "@/lib/usernames";
 import type { Car, CarFault } from "@/lib/cars";
+import { isPublicReadablePost } from "@/lib/publicPost";
 
 // Head tags for shareable pages. Pages that need an account (see AuthGate)
 // still get rich link previews, but stay out of Google until they're
@@ -40,8 +41,8 @@ export function postHead(postId: string, post: Loaded<typeof fetchPostSeo>) {
     path,
     image: pickShareImage(...images),
     type: "article",
-    // Only fault posts (a problem and, ideally, its fix) are for Google; ordinary posts stay out.
-    noindex: !post.issue_status,
+    // Match visitor access: public faults and active adverts, not private discussions.
+    noindex: !isPublicReadablePost(post),
     jsonLd: [
       {
         "@context": "https://schema.org",

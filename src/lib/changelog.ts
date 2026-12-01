@@ -40,6 +40,8 @@ export const RELEASES: Release[] = [
       "Rate each other after a swap. All your swaps live under My swaps.",
     ],
     fixes: [
+      "Buy & Sell has clearer spacing between search, sale/swap tabs and price filters without adding extra clutter.",
+      "Shared public sale and swap posts open before sign-in, alongside public advert browsing; messaging, proposals and private member actions still require an account. Car swaps is included in the search sitemap.",
       "Profile adverts clearly distinguish sale and swap listings, show open swap ideas or guide values rather than POA, and open the selected advert directly.",
       "The top search bar has evenly spaced text and icons, without an extra inset box around the words.",
       "Detailed swap ratings and comments are private to the member writing the rating and the member being rated.",

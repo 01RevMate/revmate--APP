@@ -80,7 +80,7 @@ export function fetchPostSeo(id: string) {
     const { data } = await supabase
       .from("posts")
       .select(
-        "id, body, created_at, category, issue_status, issue_fix, profiles!posts_user_id_fkey(username, avatar_url), post_images(image_url, position)",
+        "id, body, created_at, category, audience, group_id, issue_status, issue_fix, listings(status), profiles!posts_user_id_fkey(username, avatar_url), post_images(image_url, position)",
       )
       .eq("id", id)
       .maybeSingle();
@@ -89,6 +89,9 @@ export function fetchPostSeo(id: string) {
       body: string;
       created_at: string;
       category: string;
+      audience: string;
+      group_id: string | null;
+      listings: { status: string } | null;
       issue_status: string | null;
       issue_fix: string | null;
       profiles: { username: string; avatar_url: string | null } | null;
