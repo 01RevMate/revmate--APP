@@ -23,6 +23,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { AuthModalProvider } from "@/hooks/useAuthModal";
 import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { InstallAppPrompt } from "@/components/InstallAppPrompt";
+import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { AuthGate } from "@/components/AuthGate";
 import { EngagementPulse } from "@/components/EngagementPulse";
@@ -222,6 +223,7 @@ function RootComponent() {
           <TooltipProvider>
             <div className="min-h-screen bg-background pb-16 md:pb-0">
               <TopNav />
+              <PushNotificationPrompt />
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <AuthGate>
                 <Outlet />

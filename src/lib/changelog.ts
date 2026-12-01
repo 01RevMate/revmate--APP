@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Car swaps from proposal to handshake",
     status: "live",
     highlights: [
+      "After sign-up and welcome setup, members get an optional phone notification prompt for messages, comments and swap invitations, with iPhone home-screen setup and a Not now option.",
       "Make an existing car advert a swap while keeping its photos and car details; add swap wishes, tags and an optional guide value.",
       "Sale and swap adverts can include optional bodywork damage dots on a car diagram, with damage types and short descriptions; owners can edit or remove them.",
       "Post a car swap in five steps: your car, photos, swap wishes, details and tags, then review. Use your garage or enter a car, leave the value open or add a guide, and optionally share to Community.",

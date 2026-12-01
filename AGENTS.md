@@ -11,6 +11,8 @@
 
 ## Release history
 
+- Notification invitations use the existing push subscription flow in a shared inline banner after onboarding; dismissal is per member/device, and browser permission is requested only by an explicit tap to avoid forced permissions or stacked dialogs.
+
 - Essentials personalisation stores validated per-member/device preferences locally and keeps its editor accessible even when every section is hidden; no database changes are needed for layout choices.
 
 - Member-owned businesses use existing member authentication and owner-scoped database policies; ownership and verification remain protected so business management cannot grant privileges.

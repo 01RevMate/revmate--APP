@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Done
+- [x] Add an optional signed-in notification invitation after welcome setup, with per-member/device dismissal and iPhone home-screen setup.
 - Car Battles hidden app-wide (nav, feed strip, tabs, copy); /battles redirects signed-in users to Rankings. One shared flag: BATTLES_ENABLED in src/lib/features.ts
 - Message seller button on adverts with prefilled questions (verified end-to-end)
 - Seller achievements: Amateur Salesman (1+ listing), Real Salesman (3+)
