@@ -71,17 +71,13 @@ function Home() {
   const queryClient = useQueryClient();
   const engagement = useEngagementFeatures();
   const [homeMode] = useHomeMode();
+  // Everyone starts on the full "All" feed so the app reads as busy as it can.
+  // "For You" stays available as a tab; it is never auto-selected.
   const [scope, setScope] = useState<FeedScope>("all");
   // Mobile posts via the bottom-nav compose button; desktop opens the same
   // composer from a compact trigger bar instead of showing it inline.
   const [composerOpen, setComposerOpen] = useState(false);
-  // Once the personalised feed exists, start people on it (once per visit).
-  const [scopeTouched, setScopeTouched] = useState(false);
-  useEffect(() => {
-    if (engagement && !scopeTouched) setScope("for_you");
-  }, [engagement, scopeTouched]);
   function changeScope(next: FeedScope) {
-    setScopeTouched(true);
     setScope(next);
   }
   const [category, setCategory] = useState<CategoryFilter>("all");
