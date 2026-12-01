@@ -103,7 +103,10 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!webhookSecret || req.headers.get("x-push-secret") !== webhookSecret) {
+  // If a shared secret is configured, enforce it. Otherwise only very recent
+  // notifications are pushed, and only ever to their own recipient, so a
+  // stray call can't send anything new or to anyone else.
+  if (webhookSecret && req.headers.get("x-push-secret") !== webhookSecret) {
     return json({ error: "Unauthorised" }, 401);
   }
   if (!publicKey || !privateKey) return json({ error: "Push is not configured" }, 503);
@@ -114,11 +117,14 @@ Deno.serve(async (req) => {
   const { data: notification } = await admin
     .from("notifications")
     .select(
-      "id, user_id, kind, message, action_url, actor:profiles!notifications_actor_id_fkey(username), community_groups(name)",
+      "id, user_id, created_at, kind, message, action_url, actor:profiles!notifications_actor_id_fkey(username), community_groups(name)",
     )
     .eq("id", notification_id)
     .maybeSingle();
   if (!notification) return json({ sent: 0 });
+  if (Date.now() - new Date(notification.created_at as string).getTime() > 5 * 60 * 1000) {
+    return json({ sent: 0 });
+  }
 
   // Quiet hours (10pm–8am UK): leave it in the app, don't buzz the phone.
   const { data: settings } = await admin

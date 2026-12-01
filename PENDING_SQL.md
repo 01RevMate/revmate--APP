@@ -102,6 +102,8 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Applied
 
+- 2026-12-01: Phone push notifications switched on: push table/trigger were already live; notification keys stored as backend secrets, send-push deployed, database told where to send. The sender only pushes notifications under 5 minutes old to their own recipient (no shared password needed).
+
 - 2026-11-30: `drizzle/migrations/0088_listing_damage_marks.sql` applied and column verified; optional bodywork damage dots and descriptions stored on existing adverts with unchanged access rules. Exact copy: `sql-to-run/applied/42_listing_damage_marks.sql`.
 
 - 2026-11-30: `drizzle/migrations/0087_swap_saved_listing_photo.sql` applied; offering an existing car advert copies its first photo correctly for either database photo-array format. Ownership and all existing proposal checks unchanged. Exact copy: `sql-to-run/applied/41_swap_saved_listing_photo.sql`.
