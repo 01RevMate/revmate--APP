@@ -2,7 +2,7 @@ import chargerLogo from "@/assets/lendawatt-logo.jpg.asset.json";
 import { ChargingVehiclePicker } from "@/components/ChargingVehiclePicker";
 import { fetchGarage } from "@/lib/garage";
 import { defaultChargingCar, chargingCarLabel, chargeMessage, type ChargingVehicle } from "@/lib/evVehicle";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { searchRadius, bandWithinRadius, RANGE_SAFETY_MILES } from "@/lib/rangeRadius";
 import { fetchChargers, boundsAround, kmBetween, type Charger } from "@/lib/evChargers";
@@ -243,7 +243,8 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
   const radius = searchRadius(milesLeft ? Number(milesLeft) : null);
   const [busy, setBusy] = useState(false);
   const [hosts, setHosts] = useState<NearbyHost[] | null>(null);
-  const compat = useChargerCompat(hosts, carId !== "other" ? carId : undefined, carId === "other" ? vehicle : null, connector);
+  const [picked, setPicked] = useState<NearbyHost | null>(null);
+  const compat = useChargerCompat(picked ? [picked] : null, carId !== "other" ? carId : undefined, vehicle, connector);
   const [asking, setAsking] = useState<NearbyHost | null>(null);
 
   const [publicNear, setPublicNear] = useState<{ c: Charger; miles: number }[] | null>(null);
@@ -307,7 +308,6 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
   }
 
   const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState<NearbyHost | null>(null);
   const miles = milesLeft ? Number(milesLeft) : 0;
   const goResults = async (fn: () => Promise<void> | void) => {
     await fn();
@@ -319,6 +319,8 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
 
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState(0);
+  const wizardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { wizardRef.current?.scrollTo({ top: 0 }); }, [step, sub]);
   function close(o: boolean) {
     setOpen(o);
     if (!o) { setStep(0); setHosts(null); setPicked(null); setPublicNear(null); }
@@ -332,11 +334,11 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
       <Button className="h-14 w-full text-base shadow-[0_0_18px_var(--primary)]" onClick={() => setOpen(true)}>Find a charge</Button>
     </div>
     <Dialog open={open} onOpenChange={close}>
-    <DialogContent className="charge-theme lw-wizard lw-magic max-h-[85dvh] max-sm:top-[calc(env(safe-area-inset-top)+1rem)] max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg p-5 sm:max-w-xl sm:p-8">
+    <DialogContent ref={wizardRef} className="charge-theme lw-wizard lw-magic max-h-[85dvh] max-sm:top-[calc(env(safe-area-inset-top)+1rem)] max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg p-5 sm:max-w-xl sm:p-8">
     <div className="pb-2 pt-2">
-      <LendawattBrand />
-      <DialogTitle className="mt-5 text-center text-2xl">Find a charge</DialogTitle>
-      <DialogDescription className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">A little help to get you on your way.</DialogDescription>
+      <div className="flex items-center justify-center gap-3"><img src="/brand/revmate-logo-dark.png" alt="RevMate" className="h-8 w-14 object-contain" /><CommunityChargerLogo className="size-10" /></div>
+      <DialogTitle className="mt-3 text-center text-xl">Find a charge</DialogTitle>
+      <DialogDescription className="sr-only">Find a host using your car and remaining range.</DialogDescription>
     </div>
     <div className="space-y-7">
       <div className="flex items-center justify-between text-xs">
@@ -361,6 +363,9 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
       <div key={step} className="animate-in fade-in slide-in-from-right-6 duration-300">
         {step === 0 && (
           <div className="space-y-6">
+            <ChargingVehiclePicker cars={cars} selectedId={carId} vehicle={vehicle} connector={connector} onSelect={(id) => { setSelectedId(id); setConnector("not_sure"); }} onVehicle={setOtherCar} onConnector={setConnector} />
+            {carsLoading && <p className="text-sm text-muted-foreground">Loading your garage…</p>}
+            {carsError && <p role="alert" className="text-sm text-destructive">Couldn't load your garage. You can enter another car.</p>}
             <div>
               <p className="text-center text-xl font-semibold leading-snug">How many miles have you got left?</p>
               <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">We keep {RANGE_SAFETY_MILES} miles spare in case your range is optimistic.</p>
@@ -402,7 +407,7 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
                 ))}
               </div>
             </div>
-            <Button className="h-12 w-full" disabled={!milesLeft} onClick={() => setStep(1)}>Next</Button>
+            <Button className="h-12 w-full" disabled={!milesLeft || !ready} onClick={() => setStep(1)}>Next</Button>
           </div>
         )}
 
@@ -425,7 +430,7 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
         )}
 
         {step === 2 && (
-          <div className="space-y-3">
+          <div className="space-y-5">
             <div className="flex items-end justify-between">
               <p className="text-lg font-semibold">Hosts near you</p>
               <button type="button" className="text-sm text-primary underline" onClick={() => { setHosts(null); setStep(1); }}>Change area</button>
@@ -493,7 +498,7 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
             </div>
 
             {sub === 0 && (
-              <div key="s0" className="animate-in fade-in slide-in-from-right-6 duration-500 space-y-4">
+              <div key="s0" className="animate-in fade-in slide-in-from-right-6 duration-500 space-y-6">
                 <div className="flex items-center justify-center gap-3">
                   <HostAvatar name={picked.username} src={picked.avatar_url} />
                   <div>
@@ -501,15 +506,15 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
                     <p className="text-sm font-semibold text-primary">{picked.band}</p>
                   </div>
                 </div>
-                <div className="lw-panel lw-magic p-5 text-center">
+                <div className="rounded-lg bg-card p-4 text-center">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your car</p>
                   <p className="mt-2 text-lg font-semibold">{carLabel || "Which car needs a charge?"}</p>
-                  <ChargingVehiclePicker cars={cars} selectedId={carId} vehicle={vehicle} connector={connector} onSelect={(id) => { setSelectedId(id); setConnector("not_sure"); }} onVehicle={setOtherCar} onConnector={setConnector} />
-                  {carsError && <p role="alert" className="mt-2 text-sm text-destructive">Couldn't load your cars. Enter another car to continue.</p>}
+                  <p className="mt-2 text-sm text-muted-foreground">{CONNECTOR_LABEL[connector]}</p>
                   {milesLeft && <p className="text-sm text-muted-foreground">{milesLeft} miles left</p>}
+                  <Button variant="ghost" className="mt-3" onClick={() => { setPicked(null); setStep(0); }}>Change car</Button>
                 </div>
                 <ArrowUpDown className="mx-auto size-5 text-primary" aria-hidden />
-                <div className="lw-panel lw-magic p-5 text-center">
+                <div className="rounded-lg bg-card p-4 text-center">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{picked.username}'s charger</p>
                   <p className="mt-2 text-lg font-semibold">{CONNECTOR_LABEL[picked.connector]}</p>
                   <p className="text-sm text-muted-foreground">{picked.kw} kW · {FITS_LABEL[picked.fits]} · {picked.cost === "free" ? "Free" : picked.price_note || "Small fee"}</p>
@@ -610,7 +615,7 @@ function AskForm({ host, emergency, initialRange = "", initialCar = "", connecto
     }
   }
   return (
-    <div className="lw-panel lw-magic space-y-4 p-5 text-center">
+    <div className="space-y-6 text-center">
       <div className="flex items-center justify-center gap-3">
         <HostAvatar name={host.username} src={host.avatar_url} />
         <p className="text-lg font-bold">Message {host.username}</p>
@@ -644,7 +649,7 @@ function AskForm({ host, emergency, initialRange = "", initialCar = "", connecto
       <p className="text-xs leading-relaxed text-muted-foreground">Please wait in your car if you can, and only take what you need.</p>
       <label className="flex items-start justify-center gap-2 text-left text-xs text-muted-foreground">
         <Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} className="mt-0.5" />
-        Arranged between members. RevMate doesn't handle payments.
+        I'll confirm the connector and cable with the host before travelling. RevMate doesn't handle payments.
       </label>
       <Button className="mx-auto flex h-12 w-full max-w-xs rounded-full shadow-[0_0_18px_var(--primary)]" onClick={send} disabled={busy || !agree || !car.trim() || !message.trim() || message.length > 500}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : "Send message"}

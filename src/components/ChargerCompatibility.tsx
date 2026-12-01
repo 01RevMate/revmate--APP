@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, XCircle } from "lucid
 import { getChargerCompatibility } from "@/lib/chargerCompat.functions";
 import type { NearbyHost } from "@/lib/communityChargers";
 import type { ChargingVehicle } from "@/lib/evVehicle";
+import { chargingVehicleKey } from "@/lib/evVehicle";
 import { useAuth } from "@/hooks/useAuth";
 
 type CompatData = Awaited<ReturnType<typeof getChargerCompatibility>>;
@@ -14,12 +15,12 @@ export function useChargerCompat(hosts: NearbyHost[] | null, garageCarId?: strin
   const fn = useServerFn(getChargerCompatibility);
   const ids = (hosts ?? []).map((h) => h.host_id).join(",");
   const q = useQuery({
-    queryKey: ["charger-compat", user?.id, ids, hosts, garageCarId, vehicle, connector],
+    queryKey: ["charger-compat", user?.id, ids, hosts, garageCarId, chargingVehicleKey(vehicle ?? null), connector],
     enabled: !!user && !!hosts?.length && (!!garageCarId || (!!vehicle?.make.trim() && !!vehicle.model.trim())),
     staleTime: 10 * 60_000,
     retry: false,
     queryFn: () =>
-      fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits, notes: h.notes })), garageCarId, vehicle, connector } }),
+      fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits, notes: h.notes })), garageCarId, vehicle: garageCarId ? null : vehicle, connector } }),
   });
   return { data: q.data, loading: q.isLoading, failed: q.isError };
 }

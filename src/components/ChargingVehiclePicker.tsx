@@ -8,7 +8,7 @@ export function ChargingVehiclePicker({ cars, selectedId, vehicle, connector, on
 }) {
   const field = "lw-field h-12 w-full rounded-xl px-3 text-base";
   const base: ChargingVehicle = vehicle ?? { make: "", model: "", year: null, trim: null, spec: null };
-  return <div className="space-y-3 text-left">
+  return <div className="space-y-5 text-left">
     <label className="block text-sm font-semibold">Car needing a charge
       <select aria-label="Car needing a charge" value={selectedId} onChange={(e) => onSelect(e.target.value)} className={`mt-2 ${field}`}>
         {!selectedId && <option value="" disabled>Choose a car</option>}

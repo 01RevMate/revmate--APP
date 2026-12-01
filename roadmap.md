@@ -9,6 +9,8 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Simplify Lendawatt car selection and comparison, refresh saved-car matching cache after edits; live friend-EV search, AI matching and unsent message review verified with a temporary member; range, age, block, approval and expiry tests passed.
+- [ ] Verify new Lendawatt request/approval/directions end-to-end with two consenting members; no test message sent to the real host. Saved-car live matching not exercised this turn (unit-tested).
 - [x] Add cleaner spacing between marketplace search, sale/swap tabs and price filters; phone/desktop checked with 16px between rows and working Swaps tab.
 - [x] Make shared sale/swap posts readable before sign-in, preserve private actions and verify real visitor links plus signed-in adverts. Real sale/swap posts and adverts open signed out; message/proposal prompts and private Messages gate verified; temporary member opens invitation form. Initial post HTML is indexable; /swaps is in sitemap.
 - [x] Convert existing car adverts to swaps without replacing their information; add optional editable damage diagrams to sale/swap posting and adverts. Temporary-member posting, sale-to-swap conversion, preservation and saved damage read-back verified on phone/desktop.

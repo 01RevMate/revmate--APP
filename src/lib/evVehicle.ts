@@ -29,3 +29,8 @@ export function defaultChargingCar<T extends ChargingVehicle & { id: string; own
 export function chargeMessage(intro: string, questions: string[]): string {
   return [intro.trim(), ...questions].filter(Boolean).join("\n");
 }
+
+/** Include every matching detail so garage edits cannot reuse an old result. */
+export function chargingVehicleKey(vehicle: ChargingVehicle | null): string {
+  return JSON.stringify(vehicle ? [vehicle.make, vehicle.model, vehicle.year, vehicle.trim, vehicle.spec, vehicle.engine ?? null, vehicleFuel(vehicle)] : null);
+}

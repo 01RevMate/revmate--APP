@@ -57,6 +57,7 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 - Shared-post visitor access and indexing use `isPublicReadablePost` on ordinary RLS-returned rows: public faults and active public non-group adverts only, so sale/swap links work without opening private discussions or actions.
 - Resolve missing garage fuel categories through the shared EV model resolver; explicit member fuel choices win so mixed-engine cars aren't misclassified.
 - Lendawatt compatibility and requests use the same selected current garage car or temporary friend-car details; scope cached results by member, vehicle and connector to prevent stale pairing.
+- Compatibility cache keys include the selected vehicle's current details, while saved-car checks reload the owner's garage row on the server; only the selected host is checked to avoid unnecessary AI calls.
 
 - App-wide search uses ordinary member/visitor access and settles each result type independently so a denied or missing source cannot break other results.
 - The public car-swap feed reads active car listings marked open_to_swaps through the ordinary client; tags stay in descriptions and proposals/agreements keep their existing private deal flow, avoiding duplicate adverts or permissions.

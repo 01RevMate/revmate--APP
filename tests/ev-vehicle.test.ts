@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { vehicleFuel, defaultChargingCar, chargingCarLabel, chargeMessage } from "../src/lib/evVehicle";
+import { vehicleFuel, defaultChargingCar, chargingCarLabel, chargeMessage, chargingVehicleKey } from "../src/lib/evVehicle";
 describe("Lendawatt vehicle pairing", () => {
+  it("refreshes matching after a saved car's trim or fuel changes", () => {
+    const car = { make: "Kia", model: "Niro", year: 2023, trim: "EV", spec: null, fuel_type: "electric" };
+    expect(chargingVehicleKey(car)).not.toBe(chargingVehicleKey({ ...car, trim: "PHEV", fuel_type: "hybrid" }));
+  });
   it("recognises a saved Taycan without a fuel category", () => expect(vehicleFuel({ make: "Porsche", model: "Taycan", fuel_type: null })).toBe("electric"));
   it("recognises a manually added EV6", () => expect(vehicleFuel({ make: "Kia", model: "EV6" })).toBe("electric"));
   it("does not guess that a mixed-engine Niro is electric", () => expect(vehicleFuel({ make: "Kia", model: "Niro" })).toBeNull());
