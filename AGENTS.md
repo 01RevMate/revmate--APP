@@ -12,6 +12,7 @@
 ## Release history
 
 - First-run onboarding uses a shared goal-to-route map and a two-screen introduction, saves completion through the existing profile flow, and waits for required consent; install prompts wait until onboarding is complete so welcome dialogs do not stack.
+- Settings replays the shared onboarding dialog without saving completion or changing home preferences, so existing members can revisit the introduction safely.
 
 - Notification invitations use the existing push subscription flow in a shared inline banner after onboarding; dismissal is per member/device, and browser permission is requested only by an explicit tap to avoid forced permissions or stacked dialogs.
 

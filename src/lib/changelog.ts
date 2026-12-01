@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Car swaps from proposal to handshake",
     status: "live",
     highlights: [
+      "Existing members can open the two-screen Welcome tour from Settings without resetting their account or home preferences.",
       "New members choose swaps, selling, buying, the feed or car research, see a short three-part introduction, and go straight to their chosen page without extra make/follow questions.",
       "After sign-up and welcome setup, members get an optional phone notification prompt for messages, comments and swap invitations, with iPhone home-screen setup and a Not now option.",
       "Make an existing car advert a swap while keeping its photos and car details; add swap wishes, tags and an optional guide value.",

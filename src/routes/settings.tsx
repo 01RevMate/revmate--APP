@@ -13,6 +13,7 @@ import {
   Info,
   Lock,
   MessageSquareHeart,
+  Play,
   ShieldCheck,
   SunMoon,
   UserRound,
@@ -43,6 +44,8 @@ import { fetchBlockedProfiles, unblockProfile } from "@/lib/moderation";
 import { displayUsernameWithoutAt, normalizeUsername } from "@/lib/usernames";
 import { PageSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
+import { Button } from "@/components/ui/button";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { section?: string } =>
@@ -84,6 +87,7 @@ function SettingsPage() {
   const moneyOn = useMoneyFeature();
   usePaidReturn("Payment done. Thank you!", []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
 
   useEffect(() => {
     if (profile) setUsername(profile.username);
@@ -422,6 +426,19 @@ function SettingsPage() {
         </Section>
       ),
     },
+    ...(engagement ? [{
+      id: "welcome",
+      group: "Help & about",
+      title: "Welcome tour",
+      blurb: "Choose your starting point",
+      icon: Play,
+      content: (
+        <Section>
+          <Button onClick={() => setWelcomeOpen(true)}><Play />Open welcome tour</Button>
+          {welcomeOpen && <OnboardingDialog replay onClose={() => setWelcomeOpen(false)} />}
+        </Section>
+      ),
+    }] : []),
     ...(feedbackOn
       ? [
           {

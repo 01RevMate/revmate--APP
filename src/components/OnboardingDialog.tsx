@@ -17,7 +17,7 @@ const GOAL_ICONS = { swaps: ArrowLeftRight, sell: BadgePoundSterling, buy: Searc
 const GUIDE_ICONS = [Images, Hand, MessageCircle];
 
 /** A goal choice, a short introduction, then the actual experience. */
-export function OnboardingDialog() {
+export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean; onClose?: () => void } = {}) {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const enabled = useEngagementFeatures();
@@ -31,10 +31,16 @@ export function OnboardingDialog() {
   const [dismissed, setDismissed] = useState(false);
   const selected = ONBOARDING_GOALS.find((item) => item.id === goal);
   const needsConsent = consentsLoading || (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
-  const open = !!user && !!profile && enabled && !profile.onboarded_at && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname);
+  const open = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname);
 
   async function finish(skip: boolean) {
     if (!user || saving || (!skip && !goal)) return;
+    if (replay) {
+      setDismissed(true);
+      onClose?.();
+      if (!skip && goal) await navigate({ to: onboardingDestination(goal) });
+      return;
+    }
     setSaving(true);
     try {
       await completeOnboarding(user.id, profile?.favourite_makes ?? []);
