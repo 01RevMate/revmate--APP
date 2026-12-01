@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
 import {
   dismissInstallPrompt,
   getDeferredInstallPrompt,
@@ -32,6 +33,7 @@ export function openInstallPrompt() {
  */
 export function InstallAppPrompt() {
   const { user } = useAuth();
+  const { data: profile } = useProfile();
   const [open, setOpen] = useState(false);
   const [installed, setInstalled] = useState(true); // hidden until mounted (SSR-safe)
   const [, setPromptVersion] = useState(0);
@@ -58,13 +60,13 @@ export function InstallAppPrompt() {
   // Auto-open once for signed-in users who haven't installed or dismissed it.
   // Not inside TikTok/Instagram's built-in browser, where installing isn't possible.
   useEffect(() => {
-    if (!user || detectInAppBrowser()) return;
+    if (!user || !profile?.onboarded_at || detectInAppBrowser()) return;
     if (isAppInstalled() || installPromptDismissed()) return;
     const timer = setTimeout(() => {
       if (!isAppInstalled() && !installPromptDismissed()) setOpen(true);
     }, 2500);
     return () => clearTimeout(timer);
-  }, [user]);
+  }, [user, profile?.onboarded_at]);
 
   if (installed) return null;
 

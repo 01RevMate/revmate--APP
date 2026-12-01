@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Done
+- [x] Simplify signup welcome into a goal choice and short icon-led walkthrough; all five guides checked at 430px with a temporary member, swap choice opens /swaps, completion persists, and install windows wait until welcome finishes. Nine destination/notification tests passed.
 - [x] Add an optional signed-in notification invitation after welcome setup, with per-member/device dismissal and iPhone home-screen setup.
 - Car Battles hidden app-wide (nav, feed strip, tabs, copy); /battles redirects signed-in users to Rankings. One shared flag: BATTLES_ENABLED in src/lib/features.ts
 - Message seller button on adverts with prefilled questions (verified end-to-end)
