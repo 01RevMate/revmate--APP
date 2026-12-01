@@ -1,18 +1,53 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isSameDay, isSameYear, isToday, isYesterday } from "date-fns";
 import { useEffect, useRef, useState } from "react";
 import { unreadMessagesKey } from "@/hooks/useUnreadMessages";
 import { toast } from "sonner";
-import { ArrowLeft, Check, CheckCheck, ImagePlus, Loader2, Send, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Bell,
+  BellOff,
+  Check,
+  CheckCheck,
+  ImagePlus,
+  Loader2,
+  MoreVertical,
+  Send,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { messagesAfterClear } from "@/lib/chatPreferences";
 import { useAuth } from "@/hooks/useAuth";
 import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 import { AgeLimitNotice } from "@/components/AgeLimitNotice";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { fetchProfileByUsername } from "@/lib/profiles";
 import {
+  deleteChatForMe,
+  fetchChatPreferences,
   fetchOrCreateConversation,
   fetchMessages,
+  setChatMuted,
+  unsendMessage,
   markConversationRead,
   removeMessageImage,
   sendMessage,
@@ -67,6 +102,9 @@ function MessageThreadPageContent() {
   const [sending, setSending] = useState(false);
   const [pendingImage, setPendingImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const [openImage, setOpenImage] = useState<string | null>(null);
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
 
@@ -81,12 +119,58 @@ function MessageThreadPageContent() {
     queryFn: () => fetchOrCreateConversation(user!.id, otherProfile!.user_id),
   });
 
-  const { data: messages, refetch } = useQuery({
+  const { data: allMessages, refetch } = useQuery({
     queryKey: ["messages", conversationId],
     enabled: !!conversationId,
     queryFn: () => fetchMessages(conversationId!),
     refetchInterval: 10000,
   });
+
+  const { data: chatPrefs, refetch: refetchPrefs } = useQuery({
+    queryKey: ["chat-preferences", user?.id],
+    enabled: !!user,
+    queryFn: () => fetchChatPreferences(user!.id),
+  });
+  const chatPref = conversationId ? chatPrefs?.get(conversationId) : undefined;
+  const muted = chatPref?.muted ?? false;
+  const messages = allMessages ? messagesAfterClear(allMessages, chatPref?.cleared_at) : allMessages;
+
+  async function toggleMute() {
+    if (!user || !conversationId) return;
+    try {
+      await setChatMuted(conversationId, user.id, !muted);
+      await refetchPrefs();
+      void queryClient.invalidateQueries({ queryKey: ["conversations", user.id] });
+      toast.success(muted ? "Notifications on for this chat" : "Chat muted");
+    } catch {
+      toast.error("Couldn't change notifications for this chat");
+    }
+  }
+
+  async function handleDeleteChat() {
+    if (!user || !conversationId) return;
+    try {
+      await deleteChatForMe(conversationId, user.id);
+      await queryClient.invalidateQueries({ queryKey: ["conversations", user.id] });
+      void queryClient.invalidateQueries({ queryKey: ["chat-preferences", user.id] });
+      void queryClient.invalidateQueries({ queryKey: unreadMessagesKey(user.id) });
+      toast.success("Chat deleted");
+      void navigate({ to: "/messages" });
+    } catch {
+      toast.error("Couldn't delete this chat");
+    }
+  }
+
+  async function handleUnsend(messageId: string, imagePath: string | null) {
+    try {
+      await unsendMessage(messageId, imagePath);
+      setSelectedMessageId(null);
+      await refetch();
+      if (user) void queryClient.invalidateQueries({ queryKey: ["conversations", user.id] });
+    } catch {
+      toast.error("Couldn't unsend that message");
+    }
+  }
 
   useEffect(() => {
     if (!conversationId) return;
@@ -225,9 +309,36 @@ function MessageThreadPageContent() {
             <span className="block truncate text-[15px] font-semibold leading-tight">
               {displayUsernameWithoutAt(otherProfile.username)}
             </span>
-            <span className="block text-xs text-muted-foreground">View profile</span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              {muted && <BellOff className="size-3" />}
+              {muted ? "Muted" : "View profile"}
+            </span>
           </span>
         </Link>
+        {user && conversationId && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Chat options"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-accent"
+            >
+              <MoreVertical className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={() => void toggleMute()}>
+                {muted ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+                {muted ? "Unmute notifications" : "Mute notifications"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => setConfirmDelete(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="size-4" />
+                Delete chat
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </header>
 
       <div
@@ -277,6 +388,10 @@ function MessageThreadPageContent() {
                     className={`flex max-w-[80%] flex-col ${isMine ? "items-end" : "items-start"}`}
                   >
                     <div
+                      onClick={() =>
+                        isMine &&
+                        setSelectedMessageId((current) => (current === message.id ? null : message.id))
+                      }
                       className={`overflow-hidden rounded-[1.25rem] px-3.5 py-2 text-[15px] leading-snug ${
                         isMine
                           ? `bg-primary text-primary-foreground ${startsGroup ? "" : "rounded-tr-md"} ${endsGroup ? "" : "rounded-br-md"}`
@@ -301,6 +416,15 @@ function MessageThreadPageContent() {
                         <p className="whitespace-pre-wrap break-words">{message.body}</p>
                       )}
                     </div>
+                    {isMine && selectedMessageId === message.id && (
+                      <button
+                        type="button"
+                        onClick={() => void handleUnsend(message.id, message.image_path)}
+                        className="mt-1 flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-destructive"
+                      >
+                        <Undo2 className="size-3.5" /> Unsend
+                      </button>
+                    )}
                     {endsGroup && (
                       <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-muted-foreground">
                         {format(new Date(message.created_at), "HH:mm")}
@@ -411,6 +535,28 @@ function MessageThreadPageContent() {
           </button>
         </div>
       </form>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It's removed from your messages only.{" "}
+              {displayUsernameWithoutAt(otherProfile.username)} keeps their copy, and a new message
+              will start a fresh chat.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void handleDeleteChat()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {openImage && <MessageImageViewer imageUrl={openImage} onClose={() => setOpenImage(null)} />}
     </div>

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { validateImageFile } from "@/lib/uploads";
+import { isChatHidden, type ChatPreference } from "@/lib/chatPreferences";
 
 export type Conversation = Tables<"conversations">;
 export type Message = Tables<"messages">;
@@ -13,6 +14,7 @@ export type ConversationWithProfile = Conversation & {
       })
     | null;
   unreadCount: number;
+  muted: boolean;
 };
 
 // user_a/user_b must always be stored sorted so a pair can't create two rows.
@@ -49,6 +51,7 @@ export async function fetchConversations(userId: string): Promise<ConversationWi
     .or(`user_a.eq.${userId},user_b.eq.${userId}`)
     .order("created_at", { ascending: false });
   if (error) throw error;
+  const prefs = await fetchChatPreferences(userId);
 
   return (
     data as unknown as (Conversation & {
@@ -61,14 +64,26 @@ export async function fetchConversations(userId: string): Promise<ConversationWi
   )
     .map((c) => {
       const otherUser = c.user_a === userId ? c.user_b_profile : c.user_a_profile;
-      const lastMessage = c.messages.length
-        ? c.messages.slice().sort((a, b) => b.created_at.localeCompare(a.created_at))[0]!
+      const pref = prefs.get(c.id);
+      const cleared = pref?.cleared_at ?? null;
+      const visible = cleared ? c.messages.filter((m) => m.created_at > cleared) : c.messages;
+      const lastMessage = visible.length
+        ? visible.slice().sort((a, b) => b.created_at.localeCompare(a.created_at))[0]!
         : null;
-      const unreadCount = c.messages.filter(
+      const unreadCount = visible.filter(
         (message) => message.sender_id !== userId && !message.read_at,
       ).length;
-      return { ...c, otherUser, lastMessage, unreadCount };
+      return {
+        ...c,
+        otherUser,
+        lastMessage,
+        unreadCount,
+        muted: pref?.muted ?? false,
+        hidden: isChatHidden(lastMessage?.created_at ?? null, cleared) || (!!cleared && !lastMessage),
+      };
     })
+    .filter((c) => !c.hidden)
+    .map(({ hidden: _hidden, ...c }) => c)
     .sort((a, b) =>
       (b.lastMessage?.created_at ?? b.created_at).localeCompare(
         a.lastMessage?.created_at ?? a.created_at,
@@ -162,4 +177,44 @@ export async function uploadMessageImage(
 export async function removeMessageImage(path: string) {
   const { error } = await supabase.storage.from("message-images").remove([path]);
   if (error) throw error;
+}
+
+/** My own chat settings, keyed by conversation. RLS limits rows to mine. */
+export async function fetchChatPreferences(userId: string): Promise<Map<string, ChatPreference>> {
+  const { data, error } = await supabase
+    .from("conversation_preferences")
+    .select("conversation_id, muted, cleared_at")
+    .eq("user_id", userId);
+  if (error) return new Map();
+  return new Map(data.map((row) => [row.conversation_id, { muted: row.muted, cleared_at: row.cleared_at }]));
+}
+
+export async function setChatMuted(conversationId: string, userId: string, muted: boolean) {
+  const { error } = await supabase
+    .from("conversation_preferences")
+    .upsert(
+      { user_id: userId, conversation_id: conversationId, muted, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,conversation_id" },
+    );
+  if (error) throw error;
+}
+
+/** Deletes the chat for me only: marks it read and hides everything sent so far. */
+export async function deleteChatForMe(conversationId: string, userId: string) {
+  await markConversationRead(conversationId, userId);
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("conversation_preferences")
+    .upsert(
+      { user_id: userId, conversation_id: conversationId, cleared_at: now, updated_at: now },
+      { onConflict: "user_id,conversation_id" },
+    );
+  if (error) throw error;
+}
+
+/** Unsend one of my own messages for both people. */
+export async function unsendMessage(messageId: string, imagePath: string | null) {
+  const { error } = await supabase.from("messages").delete().eq("id", messageId);
+  if (error) throw error;
+  if (imagePath) void removeMessageImage(imagePath).catch(() => undefined);
 }

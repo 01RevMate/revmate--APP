@@ -624,6 +624,13 @@
       "when": 1796080359332,
       "tag": "0088_listing_damage_marks",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796090552034,
+      "tag": "0089_chat_delete_and_mute",
+      "breakpoints": true
     }
   ]
 }

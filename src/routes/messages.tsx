@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { MessageCircle } from "lucide-react";
+import { BellOff, MessageCircle } from "lucide-react";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
@@ -137,9 +137,12 @@ function MessagesPageContent() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p
-                    className={`truncate text-[15px] ${c.unreadCount > 0 ? "font-bold" : "font-semibold"}`}
+                    className={`flex items-center gap-1.5 truncate text-[15px] ${c.unreadCount > 0 ? "font-bold" : "font-semibold"}`}
                   >
-                    {displayUsernameWithoutAt(c.otherUser.username)}
+                    <span className="truncate">{displayUsernameWithoutAt(c.otherUser.username)}</span>
+                    {c.muted && (
+                      <BellOff aria-label="Muted" className="size-3.5 shrink-0 text-muted-foreground" />
+                    )}
                   </p>
                   {c.lastMessage && (
                     <p
