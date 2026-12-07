@@ -43,6 +43,7 @@ export const RELEASES: Release[] = [
       "Rate each other after a swap. All your swaps live under My swaps.",
     ],
     fixes: [
+      "Find a car business can use your rough location when you choose, still takes a town or postcode, and has a clear link to add a business.",
       "Everyone opens the feed on All Cars so the app shows everything it has; For You stays available as a tab but is no longer switched on automatically.",
       "Lendawatt selects your saved or friend's car before searching, checks only the chosen host, refreshes matching after garage edits, and gives car comparison and messages more space.",
       "Buy & Sell has clearer spacing between search, sale/swap tabs and price filters without adding extra clutter.",

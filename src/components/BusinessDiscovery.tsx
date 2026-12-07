@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { BadgeCheck, Loader2, MapPin, Search, Store } from "lucide-react";
+import { BadgeCheck, Loader2, LocateFixed, MapPin, Search, Store } from "lucide-react";
 import { Stars, TrustBadge } from "@/components/TrustBadge";
 import { Button } from "@/components/ui/button";
 import { ListRowsSkeleton } from "@/components/PageSkeletons";
@@ -14,6 +14,8 @@ import {
   type DiscoveryResult,
 } from "@/lib/businessDiscovery";
 import { useMyArea } from "@/lib/myArea";
+import { describeLocationError, getApproximateLocation } from "@/lib/geolocation";
+import { findBusinessSearchDistrict } from "@/lib/businessNearby";
 
 const PAGE = 24;
 
@@ -34,9 +36,62 @@ export function BusinessDiscovery({
   // The member's saved area is private, so it's used for this search only and never put in the link.
   const [useSaved, setUseSaved] = useState(false);
   const saved = useMyArea();
+  const [nearbyDistrict, setNearbyDistrict] = useState<string>();
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string>();
+  const lookup = useRef<AbortController | null>(null);
+  const areaInput = useRef<HTMLInputElement>(null);
+  const [areaEdited, setAreaEdited] = useState(false);
+  const changeFilters = useRef(onChange);
+  useEffect(() => {
+    changeFilters.current = onChange;
+  }, [onChange]);
+  useEffect(() => () => lookup.current?.abort(), []);
+
+  function stopLocationLookup() {
+    lookup.current?.abort();
+    lookup.current = null;
+    setLocating(false);
+    setLocationError(undefined);
+  }
+
+  async function requestDeviceLocation() {
+    if (lookup.current) return;
+    const controller = new AbortController();
+    lookup.current = controller;
+    setLocating(true);
+    setLocationError(undefined);
+    let locateSucceeded = false;
+    try {
+      const position = await getApproximateLocation();
+      if (controller.signal.aborted) return;
+      locateSucceeded = true;
+      const district = await findBusinessSearchDistrict(position, fetch, controller.signal);
+      if (controller.signal.aborted) return;
+      setUseSaved(false);
+      setNearbyDistrict(district);
+      setAreaEdited(false);
+      changeFilters.current({ q: q.trim() || undefined, scope: "local" });
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setLocationError(
+          locateSucceeded
+            ? "Couldn't find a UK postcode area here. Enter a town or postcode instead."
+            : describeLocationError(err).help,
+        );
+      }
+    } finally {
+      if (lookup.current === controller) {
+        lookup.current = null;
+        setLocating(false);
+      }
+    }
+  }
+
   const effective: DiscoveryFilters = {
     ...filters,
     ...(useSaved && saved.district ? { area: saved.district } : {}),
+    ...(nearbyDistrict ? { area: nearbyDistrict } : {}),
   };
 
   const results = useInfiniteQuery({
@@ -63,13 +118,25 @@ export function BusinessDiscovery({
         free, and results are ranked by how well they match, how close they are and what members
         say, not by who pays.
       </p>
+      <Button asChild variant="outline" className="mt-3">
+        <Link to="/businesses/manage">
+          <Store className="size-4" /> Add or manage your business
+        </Link>
+      </Button>
 
       <form
         className="mt-4 space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setUseSaved(false);
-          onChange({ q: q.trim() || undefined, area: area.trim() || undefined });
+          stopLocationLookup();
+          if ((nearbyDistrict || useSaved) && !areaEdited) {
+            onChange({ q: q.trim() || undefined });
+          } else {
+            setUseSaved(false);
+            setNearbyDistrict(undefined);
+            setAreaEdited(false);
+            onChange({ q: q.trim() || undefined, area: area.trim() || undefined });
+          }
         }}
       >
         <div className="flex gap-2">
@@ -81,7 +148,10 @@ export function BusinessDiscovery({
             />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                stopLocationLookup();
+                setQ(e.target.value);
+              }}
               placeholder="What do you need? e.g. MOT, tyres, dent repair"
               className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm"
             />
@@ -93,8 +163,13 @@ export function BusinessDiscovery({
             <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="sr-only">Town or postcode area</span>
             <input
+              ref={areaInput}
               value={area}
-              onChange={(e) => setArea(e.target.value)}
+              onChange={(e) => {
+                stopLocationLookup();
+                setAreaEdited(true);
+                setArea(e.target.value);
+              }}
               placeholder="Town or postcode area, e.g. Leeds or LS6"
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
@@ -103,8 +178,12 @@ export function BusinessDiscovery({
             <button
               type="button"
               onClick={() => {
+                stopLocationLookup();
+                setNearbyDistrict(undefined);
                 setUseSaved((v) => !v);
                 setArea("");
+                setAreaEdited(false);
+                onChange({ scope: useSaved ? undefined : "local" });
               }}
               className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${useSaved ? "bg-primary text-primary-foreground" : "border-input"}`}
               title="Uses your saved area for this search only. It is never shown to anyone or put in the link."
@@ -112,7 +191,46 @@ export function BusinessDiscovery({
               {useSaved ? `Using my area (${saved.district})` : "Use my saved area"}
             </button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void requestDeviceLocation()}
+            disabled={locating}
+            aria-describedby="business-location-help"
+          >
+            {locating ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <LocateFixed aria-hidden />
+            )}
+            {locating ? "Finding your area…" : "Use my location"}
+          </Button>
         </div>
+        <p id="business-location-help" className="text-xs text-muted-foreground">
+          If you choose location, we share a rough point with Postcodes.io to find your postcode
+          area. RevMate does not save or show your device location. Or enter a town or postcode.
+        </p>
+        {locationError && (
+          <p role="alert" className="text-sm text-muted-foreground">
+            {locationError}
+          </p>
+        )}
+        {nearbyDistrict && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span role="status">Searching near {nearbyDistrict}</span>
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                stopLocationLookup();
+                setNearbyDistrict(undefined);
+                onChange({ scope: undefined });
+              }}
+            >
+              Clear location
+            </button>
+          </div>
+        )}
       </form>
 
       <div
@@ -156,7 +274,21 @@ export function BusinessDiscovery({
               <button
                 key={value}
                 type="button"
-                onClick={() => onChange({ scope: value })}
+                aria-pressed={current === value}
+                onClick={() => {
+                  if (value === "local" && !areaActive) {
+                    if (area.trim()) {
+                      stopLocationLookup();
+                      onChange({ q: q.trim() || undefined, area: area.trim(), scope: "local" });
+                    } else {
+                      areaInput.current?.focus();
+                      setLocationError("Enter a town or postcode, or tap Use my location.");
+                    }
+                    return;
+                  }
+                  stopLocationLookup();
+                  onChange({ scope: value });
+                }}
                 className={`px-3 py-1.5 text-xs font-semibold ${current === value ? "bg-primary text-primary-foreground" : ""}`}
               >
                 {label}
@@ -237,11 +369,17 @@ export function BusinessDiscovery({
           {results.isFetchingNextPage && <Loader2 className="animate-spin" />} Show more
         </Button>
       )}
-      {!results.isLoading && total === 0 && (
-        <p className="mt-3 text-sm text-muted-foreground">
-          Try fewer filters, a wider area, or "Nationwide". Know a good one that isn't here? Ask
-          them to add their business on RevMate.
-        </p>
+      {!results.isLoading && !results.isError && total === 0 && (
+        <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+          <p>Try fewer filters, a wider area, or "Nationwide".</p>
+          <p>
+            Run a local car business?{" "}
+            <Link to="/businesses/manage" className="font-medium underline">
+              Add your business to RevMate
+            </Link>
+            .
+          </p>
+        </div>
       )}
     </main>
   );

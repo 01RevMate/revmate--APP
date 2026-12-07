@@ -77,12 +77,7 @@ export function describeLocationError(err: unknown): LocationProblem {
   };
 }
 
-/**
- * Finds the phone's position: quick rough fix first, then GPS. Rejects with a
- * LocationProblem explaining what to do.
- */
-export async function getMyLocation(): Promise<Coords> {
-  if (cached && Date.now() - cached.at < REUSE_MS) return cached.coords;
+function requireGeolocation() {
   if (typeof navigator === "undefined" || !navigator.geolocation || !window.isSecureContext) {
     throw {
       kind: "unsupported",
@@ -90,6 +85,25 @@ export async function getMyLocation(): Promise<Coords> {
       help: "Search a postcode or town instead.",
     } satisfies LocationProblem;
   }
+}
+
+/** One low-accuracy fix, not cached in RevMate. Used only after an explicit tap. */
+export async function getApproximateLocation(): Promise<Coords> {
+  requireGeolocation();
+  try {
+    return await attempt({ enableHighAccuracy: false, timeout: 8000, maximumAge: 0 });
+  } catch (err) {
+    throw describeLocationError(err);
+  }
+}
+
+/**
+ * Finds the phone's position: quick rough fix first, then GPS. Rejects with a
+ * LocationProblem explaining what to do.
+ */
+export async function getMyLocation(): Promise<Coords> {
+  if (cached && Date.now() - cached.at < REUSE_MS) return cached.coords;
+  requireGeolocation();
   let coords: Coords;
   try {
     coords = await attempt({ enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60_000 });
