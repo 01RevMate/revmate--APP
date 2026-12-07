@@ -52,9 +52,10 @@ function SwapsPage() {
           <p className="mt-1 text-sm text-muted-foreground">{listings.length} car{listings.length === 1 ? "" : "s"} open to swaps</p>
         </div>
         <Button asChild>
-          <Link to="/sell" search={{ garageCarId: undefined, swap: true }} onClick={(event) => {
-            if (!user) { event.preventDefault(); open("Sign in to post your car for a swap."); }
-          }}><Plus /> Post a swap</Link>
+          {/* Keep the exact destination when the existing Sell sign-in wall opens. */}
+          <Link to="/sell" search={{ garageCarId: undefined, swap: true }}>
+            <Plus /> Post a swap
+          </Link>
         </Button>
       </header>
       <nav aria-label="Buy, sell and swap" className="mt-5 flex flex-wrap gap-2 border-b border-border pb-4">
@@ -86,9 +87,11 @@ function SwapsPage() {
           <div className="py-12 text-center">
             <CarFront className="mx-auto size-10 text-muted-foreground" />
             <h2 className="mt-3 text-lg font-semibold">{query || tag ? "No matching swaps" : mine ? "No swap adverts yet" : "No cars posted for swaps yet"}</h2>
-            <Button asChild className="mt-4"><Link to="/sell" search={{ garageCarId: undefined, swap: true }} onClick={(event) => {
-              if (!user) { event.preventDefault(); open("Sign in to post your car for a swap."); }
-            }}><Plus /> Post your car</Link></Button>
+            <Button asChild className="mt-4">
+              <Link to="/sell" search={{ garageCarId: undefined, swap: true }}>
+                <Plus /> Post your car
+              </Link>
+            </Button>
           </div>
         ) : <div className="grid items-start gap-6 sm:grid-cols-2">{visible.map((listing) => (
           <article key={listing.id} className="min-w-0">

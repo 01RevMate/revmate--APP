@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { completeOnboarding } from "@/lib/engagement";
 import { useEngagementFeatures } from "@/lib/features";
 import { TERMS_VERSION, useAccountConsents } from "@/lib/legal";
-import { ONBOARDING_GOALS, onboardingDestination, type OnboardingGoal } from "@/lib/onboardingGoals";
+import { isSwapAdvertResume, ONBOARDING_GOALS, onboardingDestination, type OnboardingGoal } from "@/lib/onboardingGoals";
 
 const GOAL_ICONS = { swaps: ArrowLeftRight, sell: BadgePoundSterling, buy: Search, community: Users, help: MessageCircleQuestion };
 const GUIDE_ICONS = [Images, Hand, MessageCircle];
@@ -23,6 +23,9 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
   const enabled = useEngagementFeatures();
   const { available: consentsAvailable, consents, isLoading: consentsLoading } = useAccountConsents();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const resumingSwap = useRouterState({
+    select: (state) => isSwapAdvertResume(state.location.pathname, state.location.search["swap"]),
+  });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
@@ -49,7 +52,9 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
       setDismissed(true);
       await queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
-      await navigate({ to: skip || !goal ? "/" : onboardingDestination(goal) });
+      if (!resumingSwap) {
+        await navigate({ to: skip || !goal ? "/" : onboardingDestination(goal) });
+      }
     } catch (error) {
       setDismissed(false);
       toast.error(error instanceof Error ? error.message : "Couldn't finish welcome setup. Please try again.");
@@ -62,7 +67,11 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
         <DialogHeader className="text-left">
           <p className="text-xs font-medium text-muted-foreground">Welcome to RevMate · {step === "goal" ? "1" : "2"} of 2</p>
           <DialogTitle>{step === "goal" ? "What brings you here?" : selected?.label}</DialogTitle>
-          <DialogDescription>{step === "goal" ? "Choose where you'd like to start." : "A quick look before you start."}</DialogDescription>
+          <DialogDescription>
+            {resumingSwap
+              ? "Finish welcome setup, then continue posting your swap."
+              : step === "goal" ? "Choose where you'd like to start." : "A quick look before you start."}
+          </DialogDescription>
         </DialogHeader>
         {step === "goal" ? (
           <div className="grid gap-3">
@@ -100,7 +109,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
           </Button>
           <Button disabled={saving || !goal} className="h-auto min-h-10 max-w-[75%] whitespace-normal py-2" onClick={() => step === "goal" ? setStep("guide") : void finish(false)}>
             {saving && <Loader2 className="animate-spin" />}
-            {saving ? "Opening…" : step === "goal" ? "Continue" : selected?.action}
+            {saving ? "Opening…" : step === "goal" ? "Continue" : resumingSwap ? "Continue to your swap" : selected?.action}
             {!saving && <ArrowRight />}
           </Button>
         </div>
