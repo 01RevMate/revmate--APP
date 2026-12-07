@@ -11,10 +11,10 @@ import { useAuthModal } from "@/hooks/useAuthModal";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export function AuthPromptModal() {
-  const { isOpen, reason, close } = useAuthModal();
+  const { isOpen, reason, redirect: destination, close } = useAuthModal();
   // Bring people straight back to what they were doing once they've joined.
   const here = useRouterState({ select: (state) => state.location.href });
-  const redirect = safeRedirect(here);
+  const redirect = safeRedirect(destination ?? here);
   const search = redirect && redirect !== "/" ? { redirect } : {};
 
   return (

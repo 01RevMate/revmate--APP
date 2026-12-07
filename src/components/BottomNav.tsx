@@ -1,3 +1,4 @@
+import { COMMUNITY_WRITE_URL } from "@/lib/communityHome";
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Warehouse, MessageCircle, Plus, Store } from "lucide-react";
@@ -73,7 +74,7 @@ function ComposeButton() {
     <div className="relative flex w-[62px] shrink-0 items-center justify-center">
       <button
         onClick={() =>
-          user ? setModalOpen(true) : openAuthModal("Create a free account to post to the feed.")
+          user ? setModalOpen(true) : openAuthModal("Create a free account to post to the feed.", COMMUNITY_WRITE_URL)
         }
         aria-label="New post"
         className="absolute -top-2 flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
