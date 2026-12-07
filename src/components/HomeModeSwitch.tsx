@@ -7,8 +7,13 @@ const OPTIONS: { id: HomeMode; label: string; icon: typeof Users }[] = [
 ];
 
 /** Top-of-Home switch between the social feed and the practical hub. */
-export function HomeModeSwitch() {
-  const [mode, setMode] = useHomeMode();
+export function HomeModeSwitch({ mode, onModeChange }: {
+  mode?: HomeMode;
+  onModeChange?: (mode: HomeMode) => void;
+} = {}) {
+  const [savedMode, setSavedMode] = useHomeMode();
+  const activeMode = mode ?? savedMode;
+  const setMode = onModeChange ?? setSavedMode;
   return (
     <div
       role="tablist"
@@ -20,9 +25,9 @@ export function HomeModeSwitch() {
           key={id}
           type="button"
           role="tab"
-          aria-selected={mode === id}
+          aria-selected={activeMode === id}
           onClick={() => setMode(id)}
-          className={`flex items-center justify-center gap-1.5 rounded-full py-1.5 font-semibold transition-colors ${mode === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          className={`flex items-center justify-center gap-1.5 rounded-full py-1.5 font-semibold transition-colors ${activeMode === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
         >
           <Icon className="size-4" />
           {label}

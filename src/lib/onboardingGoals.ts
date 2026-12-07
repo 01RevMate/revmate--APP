@@ -1,3 +1,5 @@
+import { COMMUNITY_URL } from "./communityHome";
+
 export type OnboardingGoal = "swaps" | "sell" | "buy" | "community" | "help";
 
 export const ONBOARDING_GOALS = [
@@ -14,7 +16,7 @@ export function onboardingDestination(goal: OnboardingGoal) {
     case "sell": return "/sell";
     case "buy": return "/marketplace";
     case "help": return "/issues";
-    case "community": return "/";
+    case "community": return COMMUNITY_URL;
   }
 }
 

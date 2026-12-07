@@ -3,7 +3,8 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 type AuthModalContextValue = {
   isOpen: boolean;
   reason: string | null;
-  open: (reason?: string) => void;
+  redirect: string | null;
+  open: (reason?: string, redirect?: string) => void;
   close: () => void;
 };
 
@@ -13,17 +14,21 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
 
+  const [redirect, setRedirect] = useState<string | null>(null);
+
   const value = useMemo<AuthModalContextValue>(
     () => ({
       isOpen,
       reason,
-      open: (r?: string) => {
+      redirect,
+      open: (r?: string, destination?: string) => {
+        setRedirect(destination ?? null);
         setReason(r ?? null);
         setIsOpen(true);
       },
       close: () => setIsOpen(false),
     }),
-    [isOpen, reason],
+    [isOpen, reason, redirect],
   );
 
   return <AuthModalContext.Provider value={value}>{children}</AuthModalContext.Provider>;

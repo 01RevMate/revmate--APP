@@ -1,3 +1,4 @@
+import { parseHomeSearch } from "@/lib/communityHome";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -26,6 +27,9 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
   const resumingSwap = useRouterState({
     select: (state) => isSwapAdvertResume(state.location.pathname, state.location.search["swap"]),
   });
+  const resumingPost = useRouterState({
+    select: (state) => state.location.pathname === "/" && !!parseHomeSearch(state.location.search).compose,
+  });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
@@ -52,7 +56,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
       setDismissed(true);
       await queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
-      if (!resumingSwap) {
+      if (!resumingSwap && !resumingPost) {
         await navigate({ to: skip || !goal ? "/" : onboardingDestination(goal) });
       }
     } catch (error) {
@@ -70,6 +74,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
           <DialogDescription>
             {resumingSwap
               ? "Finish welcome setup, then continue posting your swap."
+              : resumingPost ? "Finish welcome setup, then continue writing your post."
               : step === "goal" ? "Choose where you'd like to start." : "A quick look before you start."}
           </DialogDescription>
         </DialogHeader>
@@ -109,7 +114,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
           </Button>
           <Button disabled={saving || !goal} className="h-auto min-h-10 max-w-[75%] whitespace-normal py-2" onClick={() => step === "goal" ? setStep("guide") : void finish(false)}>
             {saving && <Loader2 className="animate-spin" />}
-            {saving ? "Opening…" : step === "goal" ? "Continue" : resumingSwap ? "Continue to your swap" : selected?.action}
+            {saving ? "Opening…" : step === "goal" ? "Continue" : resumingSwap ? "Continue to your swap" : resumingPost ? "Continue to your post" : selected?.action}
             {!saving && <ArrowRight />}
           </Button>
         </div>

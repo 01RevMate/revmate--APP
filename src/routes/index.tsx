@@ -4,6 +4,8 @@ import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useState } from "react";
 import { Car, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuthModal } from "@/hooks/useAuthModal";
+import { COMMUNITY_WRITE_URL, parseHomeSearch } from "@/lib/communityHome";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { fetchFeed, fetchMyLikedPostIds, type PostWithAuthor } from "@/lib/posts";
@@ -33,6 +35,7 @@ import { useSeenTracker } from "@/lib/impressions";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
 
 export const Route = createFileRoute("/")({
+  validateSearch: parseHomeSearch,
   head: () =>
     seo({
       title: `${SITE_NAME} — ${SITE_TAGLINE}`,
@@ -70,7 +73,17 @@ function Home() {
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
   const engagement = useEngagementFeatures();
-  const [homeMode] = useHomeMode();
+  const { open: openAuthModal } = useAuthModal();
+  const { view, compose } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [savedHomeMode, setHomeMode] = useHomeMode();
+  const homeMode = view ?? savedHomeMode;
+  function changeHomeMode(mode: typeof homeMode) {
+    setHomeMode(mode);
+    if ((mode === "community") !== (view === "community")) {
+      void navigate({ search: mode === "community" ? { view: "community" } : {} });
+    }
+  }
   // Everyone starts on the full "All" feed so the app reads as busy as it can.
   // "For You" stays available as a tab; it is never auto-selected.
   const [scope, setScope] = useState<FeedScope>("all");
@@ -217,7 +230,7 @@ function Home() {
           // iOS-style grouped background so the white cards stand out.
           <div className="min-h-screen bg-[#f2f2f7] pb-6 dark:bg-background">
             <div className="mx-auto max-w-2xl space-y-4 px-4 py-4 sm:py-6">
-              <HomeModeSwitch />
+              <HomeModeSwitch mode={homeMode} onModeChange={changeHomeMode} />
               <EssentialsHome />
             </div>
           </div>
@@ -227,7 +240,7 @@ function Home() {
               <div className="space-y-4 px-3 sm:px-0">
                 {/* Kept in the page for search engines and screen readers, but not shown: the app already says what it is. */}
                 <h1 className="sr-only">RevMate — the UK car community</h1>
-                <HomeModeSwitch />
+                <HomeModeSwitch mode={homeMode} onModeChange={changeHomeMode} />
                 {engagement && <StoriesRow />}
                 <FeedScopeBar
                   scope={scope}
@@ -248,17 +261,18 @@ function Home() {
                   </Link>
                 ) : (
                   <>
-                    {/* Mobile already has the bottom-nav "+" for composing —
-                        this compact trigger is desktop-only. */}
+                    {/* Returning from sign-in gets a visible way to resume on mobile too. */}
                     <button
                       type="button"
-                      onClick={() => setComposerOpen(true)}
-                      className="hidden w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left text-sm text-muted-foreground hover:bg-accent md:flex"
+                      onClick={() => user
+                        ? setComposerOpen(true)
+                        : openAuthModal("Create a free account to post to the feed.", COMMUNITY_WRITE_URL)}
+                      className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left text-sm text-muted-foreground hover:bg-accent"
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                         <Plus className="size-4" />
                       </span>
-                      Write something…
+                      {compose && user ? "Continue writing your post" : "Write something…"}
                     </button>
                     <Dialog open={composerOpen} onOpenChange={setComposerOpen}>
                       <DialogContent className="sm:max-w-lg">

@@ -11,7 +11,7 @@ test("buying choice opens Buy & Sell", () => {
   expect(onboardingDestination("buy")).toBe("/marketplace");
 });
 test("feed choice opens the community home", () => {
-  expect(onboardingDestination("community")).toBe("/");
+  expect(onboardingDestination("community")).toBe("/?view=community");
 });
 test("research choice opens the fault library", () => {
   expect(onboardingDestination("help")).toBe("/issues");
