@@ -15,6 +15,7 @@ rules. If something new can't follow them, it doesn't ship until it can.
 | "Near me" postcode on Buy & Sell | Device only (localStorage) | Nobody | Distance filter |
 | "Near me" on fuel prices | Device only; RevMate's server gets a point rounded to ~100 m to find stations, and doesn't store it | Nobody | Nearest and cheapest stations |
 | "Near me" on the EV charger map | Device only, never stored or sent to RevMate | Nobody | Centres the map; OpenStreetMap only receives the map's edges to find chargers |
+| "Use my location" on Find a car business | Device position is not saved; Postcodes.io receives a point rounded to 2 decimal places only after a tap. The returned district is used for the current search, not added to the URL or profile. | Nobody else on RevMate | Match businesses to the district |
 
 Posts used to carry an optional ~1 km location for the old "Near you" page.
 That was removed in 0057 (stored points wiped, new ones discarded): a rounded point on a

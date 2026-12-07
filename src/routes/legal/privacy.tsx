@@ -63,6 +63,13 @@ function PrivacyPage() {
             location in the background.
           </li>
           <li>
+            <strong>Find a car business — optional location:</strong> when you tap "Use my
+            location", we share a point rounded to about 1 km with Postcodes.io to find your
+            postcode district. RevMate uses only that district for the current search. We do not
+            save or publish your device location. You can clear the search location or enter a town
+            or postcode instead.
+          </li>
+          <li>
             <strong>Activity:</strong> follows, likes, saves, watchlists, profile and listing views
             (counted once a day), streaks and notification settings.
           </li>
