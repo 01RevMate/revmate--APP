@@ -17,3 +17,8 @@ export function onboardingDestination(goal: OnboardingGoal) {
     case "community": return "/";
   }
 }
+
+/** Only this exact listing intent can override the standard welcome destination. */
+export function isSwapAdvertResume(pathname: string, swap: unknown): boolean {
+  return (pathname === "/sell" || pathname === "/sell/") && (swap === true || swap === "true");
+}
