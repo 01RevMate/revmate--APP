@@ -40,12 +40,19 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
   const needsConsent = consentsLoading || (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
   const open = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname);
 
+  function openDestination(nextGoal: OnboardingGoal | null) {
+    const destination = nextGoal ? onboardingDestination(nextGoal) : "/";
+    return destination === "/?view=community"
+      ? navigate({ to: "/", search: { view: "community" } })
+      : navigate({ to: destination });
+  }
+
   async function finish(skip: boolean) {
     if (!user || saving || (!skip && !goal)) return;
     if (replay) {
       setDismissed(true);
       onClose?.();
-      if (!skip && goal) await navigate({ to: onboardingDestination(goal) });
+      if (!skip && goal) await openDestination(goal);
       return;
     }
     setSaving(true);
@@ -57,7 +64,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
       await queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
       if (!resumingSwap && !resumingPost) {
-        await navigate({ to: skip || !goal ? "/" : onboardingDestination(goal) });
+        await openDestination(skip ? null : goal);
       }
     } catch (error) {
       setDismissed(false);
