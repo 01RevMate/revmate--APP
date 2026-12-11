@@ -165,7 +165,7 @@ function BusinessesPage() {
           Search
         </button>
       </form>
-      <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+      <div className="filter-scroll no-scrollbar -mx-4 mt-1 -mb-4 flex gap-3 overflow-x-auto px-4 py-5">
         <button
           type="button"
           onClick={() =>
@@ -189,7 +189,7 @@ function BusinessesPage() {
         ))}
       </div>
       {sector && (
-        <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1">
+        <div className="filter-scroll no-scrollbar -mx-4 mt-1 -mb-4 flex gap-3 overflow-x-auto px-4 py-5">
           <button
             type="button"
             onClick={() =>

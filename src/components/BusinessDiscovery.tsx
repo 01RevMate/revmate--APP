@@ -234,25 +234,27 @@ export function BusinessDiscovery({
       </form>
 
       <div
-        className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1"
+        className="filter-scroll no-scrollbar -mx-4 mt-1 -mb-4 flex gap-3 overflow-x-auto px-4 py-5"
         aria-label="What do you need?"
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => onChange({ need: undefined })}
-          className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${!filters.need ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${!filters.need ? "bg-primary text-primary-foreground" : "bg-muted"}`}
         >
           Anything
-        </button>
+        </Button>
         {NEEDS.map((n) => (
-          <button
+          <Button
             key={n.id}
             type="button"
+            variant="ghost"
             onClick={() => onChange({ need: filters.need === n.id ? undefined : n.id })}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${filters.need === n.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${filters.need === n.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}
           >
             {n.emoji} {n.label}
-          </button>
+          </Button>
         ))}
       </div>
 

@@ -11,6 +11,8 @@
 
 ## Release history
 
+- Text buttons and tabs use minimum heights and wrapping labels; scrolling filter strips reserve vertical and edge space for pill shadows, and photo strips reserve space for their glows.
+
 - First-run onboarding uses a shared goal-to-route map and a two-screen introduction, saves completion through the existing profile flow, and waits for required consent; install prompts wait until onboarding is complete so welcome dialogs do not stack.
 - Settings replays the shared onboarding dialog without saving completion or changing home preferences, so existing members can revisit the introduction safely.
 

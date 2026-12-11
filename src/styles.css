@@ -594,7 +594,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 body:not(.charge-theme) [class*="bg-card"][class*="rounded-"]:not(
     nav, aside, header, button, input, select, textarea, [role="dialog"], .charge-theme *,
     [class*="bg-card/"], [class*="rounded-full"], [class*="rounded-md"], [class*="rounded-sm"],
-    [class*="fixed"], [class*="sticky"]
+    [class*="fixed"], [class*="sticky"], .glow-card > *
   ) {
   border-color: transparent;
   border-radius: 1.25rem;
@@ -617,7 +617,7 @@ body:not(.charge-theme)
   ):not(
     nav *, aside *, .charge-theme *, [class*="bg-primary/"], [class*="bg-secondary/"],
     [class*="bg-card/"], [class*="bg-background/"], [class*="bg-muted/"], [class*="absolute"],
-    [class*="fixed"]
+    [class*="fixed"], .glow-card > *
   ) {
   border-color: transparent;
   box-shadow:
@@ -809,16 +809,30 @@ body:not(.charge-theme)
 .glow-card::before {
   content: "";
   position: absolute;
-  inset: 16% 5% -7%;
+  inset: 12% 12% 8%;
   z-index: -1;
-  border-radius: 1.5rem;
+  border-radius: inherit;
   background: var(--glow-src, none) center / cover no-repeat;
-  filter: blur(18px) saturate(1.8);
+  filter: blur(14px) saturate(1.8);
   opacity: 0.75;
   pointer-events: none;
 }
 .glow-card > * {
   box-shadow: none !important;
+}
+
+/* Padded scrolling filters keep the outer pill glow inside the viewport. */
+.filter-scroll {
+  scroll-padding-inline: 1rem;
+}
+.filter-scroll > :is(button, a, [role="button"]) {
+  scroll-margin-inline: 1rem;
+}
+body .filter-scroll > :is(button, a, [role="button"]):hover {
+  box-shadow: var(--neu-btn), 0 0 10px 1px var(--glow-color);
+}
+body .filter-scroll > :is(button, a, [role="button"]):active {
+  box-shadow: var(--neu-btn-down), 0 0 12px 1px var(--glow-color);
 }
 
 /* Buttons glow softly when hovered and flare brighter when pressed. */

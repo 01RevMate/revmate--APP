@@ -56,7 +56,7 @@ type LinkTarget =
         | "/fuel-prices";
     };
 
-/** An iOS-style app icon: white glyph on a coloured rounded square. */
+/** A circular shortcut icon with a centred glyph. */
 function AppIcon({
   icon: Icon,
   colour,
@@ -68,7 +68,7 @@ function AppIcon({
 }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center text-white ${colour} ${size === "lg" ? "size-12 rounded-[14px]" : "size-8 rounded-[9px]"}`}
+      className={`flex shrink-0 items-center justify-center rounded-full text-white ${colour} ${size === "lg" ? "size-12" : "size-8"}`}
     >
       <Icon className={size === "lg" ? "size-6" : "size-[18px]"} strokeWidth={2.2} />
     </span>
@@ -211,10 +211,10 @@ function ToolTile({
       className="flex min-h-32 flex-col gap-5 rounded-3xl bg-card p-4 shadow-sm transition-transform active:scale-[0.98]"
     >
       <AppIcon icon={icon} colour={colour} size="lg" />
-      {/* Same gap under every icon; hints stay on one line so tiles match. */}
+      {/* Keep the full shortcut label readable on narrow screens. */}
       <span className="min-w-0">
         <span className="block text-base font-bold leading-tight">{title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{hint}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
       </span>
     </Link>
   );
@@ -247,7 +247,7 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium">{row.title}</span>
                   {row.hint && (
-                    <span className="block truncate text-xs text-muted-foreground">{row.hint}</span>
+                    <span className="block text-xs text-muted-foreground">{row.hint}</span>
                   )}
                 </span>
                 {row.soon ? (
@@ -332,7 +332,7 @@ export function EssentialsHome() {
     },
   };
   const sections: Record<string, React.ReactNode> = {
-    community: <CommunityChargerCard compact={!ownsEv} />,
+    community: <CommunityChargerCard />,
     cars: (
       <section className="space-y-2">
         <h2 className="px-1 text-lg font-bold">My cars</h2>
@@ -415,11 +415,11 @@ export function EssentialsHome() {
               See all
             </Link>
           </div>
-          <div className="-mx-4 -mb-6 flex gap-3 overflow-x-auto px-4 pb-7 pt-1 [&::-webkit-scrollbar]:hidden">
+          <div className="no-scrollbar -mx-4 -my-6 flex gap-5 overflow-x-auto px-6 py-8">
             {latest.map((listing) => (
               <div
                 key={listing.id}
-                className="glow-card w-40 shrink-0"
+                className="glow-card w-40 shrink-0 rounded-2xl"
                 style={
                   listing.photos?.[0]
                     ? ({

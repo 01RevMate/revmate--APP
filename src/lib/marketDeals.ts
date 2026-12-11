@@ -188,7 +188,7 @@ export async function saveSearch(userId: string, name: string, filters: MarketSe
     id: crypto.randomUUID(),
     user_id: userId,
     name: name.trim().slice(0, 60) || "My search",
-    filters: compactSearch(filters) as unknown as Json,
+    filters: compactSearch(filters) as unknown as NonNullable<Json>,
   });
   if (error) throw error;
 }

@@ -43,7 +43,7 @@ export function SlidingTabBar({
   }, []);
 
   return (
-    <div ref={containerRef} className={`no-scrollbar relative flex gap-2 overflow-x-auto pb-1 ${className}`}>
+    <div ref={containerRef} className={`filter-scroll no-scrollbar relative -my-2 flex gap-3 overflow-x-auto px-4 py-5 ${className}`}>
       {rect && (
         <span
           aria-hidden

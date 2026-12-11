@@ -12,6 +12,10 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Fix clipped filter-button glows and blocky photo glows in Essentials; desktop and 320/390px phone layouts checked.
+- [x] Keep feed and business filters as spaced sideways-scrolling rows, not stacked pills; selection and scrolling checked.
+- [x] Make Essentials shortcut icons round; both icon sizes remain fixed.
+- [x] Make Lendawatt more prominent on Essentials with EV-community wording and find/offer charging actions; phone layout and charger destination checked.
 - [x] Simplify Lendawatt car selection and comparison, refresh saved-car matching cache after edits; live friend-EV search, AI matching and unsent message review verified with a temporary member; range, age, block, approval and expiry tests passed.
 - [ ] Verify new Lendawatt request/approval/directions end-to-end with two consenting members; no test message sent to the real host. Saved-car live matching not exercised this turn (unit-tested).
 - [x] Add cleaner spacing between marketplace search, sale/swap tabs and price filters; phone/desktop checked with 16px between rows and working Swaps tab.
