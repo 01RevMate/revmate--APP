@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Car swaps from proposal to handshake",
     status: "live",
     highlights: [
+      "New members with a confirmed email can start a business page straight away instead of waiting a day; it still starts as a private draft and is reviewed before it goes public.",
       "Existing members can open the two-screen Welcome tour from Settings without resetting their account or home preferences.",
       "New members choose swaps, selling, buying, the feed or car research, see a short three-part introduction, and go straight to their chosen page without extra make/follow questions.",
       "After sign-up and welcome setup, members get an optional phone notification prompt for messages, comments and swap invitations, with iPhone home-screen setup and a Not now option.",
@@ -53,7 +54,7 @@ export const RELEASES: Release[] = [
       "The top search bar has evenly spaced text and icons, without an extra inset box around the words.",
       "Detailed swap ratings and comments are private to the member writing the rating and the member being rated.",
     ],
-    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql", "drizzle/migrations/0086_swap_invitation_photo.sql", "drizzle/migrations/0087_swap_saved_listing_photo.sql", "drizzle/migrations/0088_listing_damage_marks.sql"],
+    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql", "drizzle/migrations/0086_swap_invitation_photo.sql", "drizzle/migrations/0087_swap_saved_listing_photo.sql", "drizzle/migrations/0088_listing_damage_marks.sql", "drizzle/migrations/0090_business_remove_first_day_wait.sql"],
   },
   {
     version: "1.35.0",

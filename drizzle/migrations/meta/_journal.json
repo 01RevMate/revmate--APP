@@ -631,6 +631,13 @@
       "when": 1796090552034,
       "tag": "0089_chat_delete_and_mute",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797008202569,
+      "tag": "0090_business_remove_first_day_wait",
+      "breakpoints": true
     }
   ]
 }

@@ -246,6 +246,23 @@ await as(NEWBIE, async () => { const r = await mk(NEWBIE); ok("brand-new account
 await as(NOMAIL, async () => { const r = await mk(NOMAIL); ok("unconfirmed email can't add a business", /Confirm your email/.test(r.error ?? ""), JSON.stringify(r)); });
 await as(R(2), async () => { const r = await mk(R(2)); ok("established, confirmed account can add a draft business", r.rows?.[0]?.approval_status === "draft", JSON.stringify(r)); });
 
+// ---- 0090 removes only the first-day wait; its rollback restores it ----
+await db.exec(fs.readFileSync(MIG + "0090_business_remove_first_day_wait.sql", "utf8"));
+await as(NEWBIE, async () => { const r = await mk(NEWBIE); ok("0090: brand-new confirmed account can add a draft business", r.rows?.[0]?.approval_status === "draft", JSON.stringify(r)); });
+await as(NOMAIL, async () => { const r = await mk(NOMAIL); ok("0090: unconfirmed email still can't add a business", /Confirm your email/.test(r.error ?? ""), JSON.stringify(r)); });
+await as(NEWBIE, async () => {
+  const r = await tryQ(`INSERT INTO public.businesses (name, category, description, town, owner_user_id, approval_status, tier, verified) VALUES ('Sneaky', 'garage', 'a business description here', 'Leeds', '${NEWBIE}', 'approved', 'full', true) RETURNING approval_status`);
+  ok("0090: a new member still can't create an approved business", r.rows?.[0]?.approval_status !== "approved", JSON.stringify(r));
+});
+await as(NEWBIE, async () => {
+  let made = 0, err;
+  for (let i = 0; i < 4; i++) { const r = await mk(NEWBIE); if (r.error) err = r.error; else made++; }
+  ok("0090: the 3-business cap still applies", made === 2 && /up to 3 businesses/.test(err ?? ""), `made=${made} ${err}`);
+});
+await db.exec(fs.readFileSync(MIG + "0090_business_remove_first_day_wait_down.sql", "utf8"));
+await db.exec(`DELETE FROM public.businesses WHERE owner_user_id = '${NEWBIE}'`);
+await as(NEWBIE, async () => { const r = await mk(NEWBIE); ok("0090 rollback: the first-day wait is back", /first day/.test(r.error ?? ""), JSON.stringify(r)); });
+
 // ---- activity signals ----
 const act = await one(`SELECT public.business_activity('${biz}') AS a`);
 ok("activity signals returned for a visible business", typeof act.a.followers === "number" || act.a.followers !== undefined, JSON.stringify(act.a));

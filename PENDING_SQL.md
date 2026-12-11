@@ -11,6 +11,17 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### B1. No first-day wait before adding a business
+
+- File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).
+  Rollback: `drizzle/migrations/0090_business_remove_first_day_wait_down.sql` (puts the wait back, touches no data).
+- Added: 2026-12-11. Recorded in the Drizzle journal, so Lovable runs it on the live database when this draft is
+  accepted; no separate run is needed unless the draft is discarded.
+- Replaces `private.guard_business_insert()` without the "New accounts can add a business after their first day"
+  check. Unchanged: confirmed email required, up to 3 businesses, new businesses start as private drafts on the
+  listing tier and still need manual approval, signed-out/admin handling. No tables, rows, policies or grants change.
+- Until it runs, brand-new members still see the first-day message when they try to add a business.
+
 ### G3. "Get a fixed-price quote" slot on fault pages (growth foundations)
 
 - File: `drizzle/migrations/0085_fault_quote_deal_slot.sql` (`sql-to-run/38_fault_quote_deal_slot.sql`).

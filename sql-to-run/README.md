@@ -8,6 +8,7 @@ been run live in `applied/` for reference.
 |---|------|--------------|--------|
 | 13 | `13_push_notifications.sql` | Phone push notifications | Optional |
 | 14 | `14_push_setup_after_keys.sql` | Connects the database to the push sender | Only with 13, after the keys are set up |
+| 43 | `43_business_remove_first_day_wait.sql` | Lets new members with a confirmed email start a business draft straight away | Runs automatically when its draft is accepted |
 
 Already applied (in `applied/`): 1–4 on 27 Sep 2026, 5–12 on 28 Sep 2026,
 15–18 on 1 Oct 2026, 19 on 2 Oct 2026, 20–21 on 5 Oct 2026, 22 by 19 Oct 2026, 23–29 on 20 Oct 2026, 30–32 and 33–35 (business profiles, foundation, trust and safety, discovery) by 16 Nov 2026, and 36–38 (fault search, fault library schema, quote slot) on 22 Nov 2026.

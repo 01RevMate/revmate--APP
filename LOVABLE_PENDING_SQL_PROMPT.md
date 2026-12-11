@@ -12,6 +12,18 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt B1 — no first-day wait before adding a business (pending)
+
+Only needed if the draft that carries it was not accepted (accepting the draft runs it automatically).
+
+> Run `sql-to-run/43_business_remove_first_day_wait.sql` exactly as written on the live database. It replaces
+> `private.guard_business_insert()` without the first-day account-age check and changes nothing else. Afterwards
+> confirm the function body no longer contains "after their first day" and still contains "Confirm your email
+> address before adding a business" and "You can have up to 3 businesses". Then move the file to
+> `sql-to-run/applied/` and its entry to "Applied" in `PENDING_SQL.md`.
+
+---
+
 ## Swap rating privacy — applied
 
 Step 42 applied on 30 November 2026. Optional bodywork damage diagrams are stored with each advert; existing adverts and access rules are unchanged. Exact SQL: `sql-to-run/applied/42_listing_damage_marks.sql`. No further run is needed.
