@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchMyArea, useBusinessesFeature } from "@/lib/businesses";
+import { fetchMyArea, saveMyArea, useBusinessesFeature } from "@/lib/businesses";
 import { lookupDistrict, type PlaceFix } from "@/lib/marketDeals";
 
 // A member's private area (member_areas, 0046): the first half of their
@@ -34,6 +34,17 @@ export function useMyPlace(): PlaceFix | null {
     retry: false,
   });
   return data ?? null;
+}
+
+/** Save one private district and refresh every feature that reads the member's area. */
+export function useSaveMyArea(userId: string) {
+  const queryClient = useQueryClient();
+  return async (place: PlaceFix | null) => {
+    await saveMyArea(userId, place?.district ?? null);
+    if (place) queryClient.setQueryData(["district-centre", place.district], place);
+    await queryClient.invalidateQueries({ queryKey: myAreaKey(userId) });
+    void queryClient.invalidateQueries({ queryKey: ["ads"] });
+  };
 }
 
 /** "Under a mile", "3 mi", "120 mi" — rounded so it never pinpoints anyone. */

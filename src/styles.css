@@ -349,6 +349,21 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   text-align: left;
 }
 
+/* Keep Safari's native meet-time value and picker inside the narrow phone columns. */
+.meet-time {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.5rem;
+}
+.meet-time::-webkit-datetime-edit {
+  padding: 0;
+}
+.meet-time::-webkit-calendar-picker-indicator {
+  margin: 0;
+}
+
 /* Listing price board: each number card flips down into place in turn. */
 @keyframes price-card-flip {
   0% {

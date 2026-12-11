@@ -12,6 +12,9 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [x] Fix the reported wonky iPhone start-time field on Post a meet and check the neighbouring date/time fields; 393px browser check shows the full value inside a 44px field with no horizontal overflow.
+- [x] Declutter the Meets location tabs on iPhone with shorter labels and one spaced row; Upcoming, My meets and Nearest all fit at 393px.
+- [x] Make coarse location easy to set across Settings, Meets, Buy & Sell, selling and Lendawatt, with explicit permission guidance and postcode fallback; real browser tap saved only LA4 and two privacy-flow tests pass. Fuel/EV and business searches retain their existing direct location flow with clearer guidance.
 - [x] Fix clipped filter-button glows and blocky photo glows in Essentials; desktop and 320/390px phone layouts checked.
 - [x] Keep feed and business filters as spaced sideways-scrolling rows, not stacked pills; selection and scrolling checked.
 - [x] Make Essentials shortcut icons round; both icon sizes remain fixed.

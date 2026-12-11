@@ -233,7 +233,7 @@ function FuelPricesPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Postcode or town"
             enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            className="h-8 min-h-8 min-w-0 flex-1 bg-transparent text-sm leading-8 outline-none"
           />
           {searching && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
         </label>
@@ -290,6 +290,10 @@ function FuelPricesPage() {
             )}
             Use my location
           </button>
+          <p className="mt-3 max-w-xs text-xs text-muted-foreground">
+            Your browser will ask permission. Choose Allow while using the site. Your exact position
+            is not saved.
+          </p>
         </section>
       )}
 

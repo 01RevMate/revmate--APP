@@ -58,9 +58,10 @@ function PrivacyPage() {
             <strong>Messages</strong> you send to other members.
           </li>
           <li>
-            <strong>Location — only when you choose:</strong> if you add a location to a post or use
-            "Near you", we use your device's location, rounded to about 1 km. We never track your
-            location in the background.
+            <strong>Location — only when you choose:</strong> if you tap "Use my location" or
+            "Near me", we use your device's location, rounded to about 1 km. We never track your
+            location in the background. Your browser will ask permission first, and you can enter
+            a postcode or town instead.
           </li>
           <li>
             <strong>Find a car business — optional location:</strong> when you tap "Use my
@@ -82,9 +83,11 @@ function PrivacyPage() {
           </li>
           <li>
             <strong>Your area — only if you add it:</strong> the first half of your postcode (e.g.
-            LS6). We use it to work out rough distances to adverts, car meets and local businesses,
-            to start your adverts' location, and to show local offers. It's never shown to other
-            members — they only ever see a rounded distance.
+            LS6). You can type it, or tap "Use my location" and let Postcodes.io convert a point
+            rounded to about 1 km into that postcode district. We save only the district, not your
+            device position. We use it to work out rough distances to adverts, car meets and local
+            businesses, to start your adverts' location, and to show local offers. It's never shown
+            to other members — they only ever see a rounded distance.
           </li>
           <li>
             <strong>Community chargers — only if you offer yours:</strong> your postcode area and a
@@ -98,8 +101,9 @@ function PrivacyPage() {
             only seen by RevMate's team.
           </li>
           <li>
-            <strong>Buy &amp; Sell:</strong> if you add a postcode to an advert we keep only the
-            first half (e.g. LS6) and its rough centre, to show buyers how far away it is. Offers
+            <strong>Buy &amp; Sell:</strong> if you add a postcode or use your location for an
+            advert we keep only the first half (e.g. LS6) and its rough centre, to show buyers how
+            far away it is. Offers
             you make or receive are only seen by you and the other person. Saved searches are
             private to you. If a seller marks you as the buyer, you can leave a public review of the
             seller. The postcode you use to search "near me" stays on your device.

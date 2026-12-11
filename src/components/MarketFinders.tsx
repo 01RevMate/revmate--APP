@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, GitCompareArrows, Loader2, MapPin, Search, Trash2, X } from "lucide-react";
+import { Bell, BellOff, GitCompareArrows, Loader2, LocateFixed, MapPin, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -23,6 +23,8 @@ import {
   useCompareList,
 } from "@/lib/marketDeals";
 import { FUEL_LABELS } from "@/lib/vehicleSpecs";
+import { describeLocationError } from "@/lib/geolocation";
+import { getCurrentArea } from "@/lib/locationArea";
 
 const RADIUS_OPTIONS = ["10", "25", "50", "100"] as const;
 
@@ -43,6 +45,7 @@ export function DistanceDialog({
   const [text, setText] = useState(place?.district ?? "");
   const [pickedRadius, setPickedRadius] = useState(radius || "25");
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
   useEffect(() => {
     if (open) {
       setText(place?.district ?? "");
@@ -70,6 +73,20 @@ export function DistanceDialog({
     }
   }
 
+  async function locate() {
+    setLocating(true);
+    try {
+      const found = await getCurrentArea();
+      onChange(found, pickedRadius);
+      onOpenChange(false);
+    } catch (err) {
+      const problem = describeLocationError(err);
+      toast.error(problem.title, { description: problem.help, duration: 10000 });
+    } finally {
+      setLocating(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
@@ -88,6 +105,20 @@ export function DistanceDialog({
             autoComplete="postal-code"
             className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm uppercase placeholder:normal-case"
           />
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => void locate()}
+              disabled={busy || locating}
+              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+            >
+              {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+              {locating ? "Finding your area…" : "Use my location"}
+            </button>
+            <p className="text-xs text-muted-foreground">
+              Your browser will ask permission. Your precise position is not saved.
+            </p>
+          </div>
           <div>
             <p className="mb-1.5 text-sm font-medium">Distance</p>
             <div className="grid grid-cols-4 gap-2">
