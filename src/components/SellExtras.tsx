@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, ClipboardCheck, Loader2, MapPin, Search } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardCheck, Loader2, LocateFixed, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
   CONDITION_LABELS,
@@ -10,6 +10,8 @@ import {
   type QualityCheck,
   type RunningCosts,
 } from "@/lib/marketDeals";
+import { describeLocationError } from "@/lib/geolocation";
+import { getCurrentArea } from "@/lib/locationArea";
 
 const input = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 
@@ -25,6 +27,7 @@ export function LocationField({
 }) {
   const [text, setText] = useState(value?.district ?? "");
   const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
   useEffect(() => {
     if (value?.district) setText(value.district);
   }, [value?.district]);
@@ -44,6 +47,21 @@ export function LocationField({
       toast.error(err instanceof Error ? err.message : "Couldn't find that postcode");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function locate() {
+    setLocating(true);
+    try {
+      const place = await getCurrentArea();
+      onChange(place);
+      setText(place.district);
+      if (place.town) onTown?.(place.town);
+    } catch (err) {
+      const problem = describeLocationError(err);
+      toast.error(problem.title, { description: problem.help, duration: 10000 });
+    } finally {
+      setLocating(false);
     }
   }
 
@@ -78,6 +96,18 @@ export function LocationField({
           Find
         </button>
       </div>
+      <button
+        type="button"
+        onClick={() => void locate()}
+        disabled={busy || locating}
+        className="flex min-h-10 items-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+      >
+        {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+        {locating ? "Finding your area…" : "Use my location"}
+      </button>
+      <p className="text-xs text-muted-foreground">
+        Your browser will ask permission. Only the postcode area is used on the advert.
+      </p>
       {value ? (
         <p className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
           <MapPin className="size-3.5" /> Shown as {value.district}

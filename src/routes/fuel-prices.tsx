@@ -290,6 +290,10 @@ function FuelPricesPage() {
             )}
             Use my location
           </button>
+          <p className="mt-3 max-w-xs text-xs text-muted-foreground">
+            Your browser will ask permission. Choose Allow while using the site. Your exact position
+            is not saved.
+          </p>
         </section>
       )}
 

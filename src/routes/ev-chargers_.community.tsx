@@ -35,6 +35,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { lookupDistrict } from "@/lib/marketDeals";
+import { describeLocationError, getApproximateLocation } from "@/lib/geolocation";
+import { getCurrentArea } from "@/lib/locationArea";
 import { attachImagesToPost, createPost } from "@/lib/posts";
 import { uploadImageBlob } from "@/lib/uploads";
 import {
@@ -284,27 +286,17 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
       setBusy(false);
     }
   }
-  function byGps() {
-    if (!navigator.geolocation) {
-      toast.error("Your device can't share location — enter a postcode.");
-      return;
-    }
+  async function byGps() {
     setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          await search(Math.round(pos.coords.latitude * 100) / 100, Math.round(pos.coords.longitude * 100) / 100);
-        } catch (e) {
-          toast.error(errMsg(e));
-        } finally {
-          setBusy(false);
-        }
-      },
-      () => {
-        setBusy(false);
-        toast.error("Couldn't get your location — enter a postcode instead.");
-      },
-    );
+    try {
+      const pos = await getApproximateLocation();
+      await search(Math.round(pos.lat * 100) / 100, Math.round(pos.lng * 100) / 100);
+    } catch (e) {
+      const problem = describeLocationError(e);
+      toast.error(problem.title, { description: problem.help, duration: 10000 });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const [step, setStep] = useState(0);
@@ -706,6 +698,21 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
       setBusy(false);
     }
   }
+  async function useCurrentArea() {
+    setBusy(true);
+    try {
+      const place = await getCurrentArea();
+      set({ district: place.district, lat: place.lat, lng: place.lng });
+      setPostcode(place.district);
+      toast.success(`Charger area set to ${place.district}`);
+    } catch (e) {
+      const problem = describeLocationError(e);
+      toast.error(problem.title, { description: problem.help, duration: 10000 });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!confirm("Stop hosting and delete your charger details?")) return;
     await deleteMyHost(userId);
@@ -779,7 +786,10 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
     <div className="space-y-3">
       <Field label={f.district ? `Your area: ${f.district} (enter a postcode to change it)` : "Your postcode"}>
         <Input value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="Only the area is kept, e.g. LS6" />
-        <p className="mt-1 text-xs text-muted-foreground">We keep the first half of your postcode and a point rounded to about 1 km. Drivers only see a distance like "2–5 mi".</p>
+        <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => void useCurrentArea()} disabled={busy}>
+          <MapPin className="size-4" /> Use my location
+        </Button>
+        <p className="mt-1 text-xs text-muted-foreground">Your browser will ask permission. We keep the first half of your postcode and a point rounded to about 1 km. Drivers only see a distance like "2–5 mi".</p>
       </Field>
       <label className="flex items-center justify-between gap-3 font-medium">
         Show me to drivers searching nearby

@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
   CalendarDays,
   EyeOff,
   Loader2,
+  LocateFixed,
   Lock,
   MapPin,
   ShoppingBag,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { saveMyArea } from "@/lib/businesses";
+import { describeLocationError } from "@/lib/geolocation";
+import { getCurrentArea } from "@/lib/locationArea";
 import { lookupDistrict } from "@/lib/marketDeals";
-import { myAreaKey, useMyArea, useMyPlace } from "@/lib/myArea";
+import { useMyArea, useMyPlace, useSaveMyArea } from "@/lib/myArea";
 
 const USES = [
   {
@@ -38,11 +39,12 @@ const USES = [
  * explanation of what it's used for and who can see it (nobody).
  */
 export function MyAreaCard({ userId }: { userId: string }) {
-  const queryClient = useQueryClient();
   const { available, district, loading } = useMyArea();
   const place = useMyPlace();
+  const saveArea = useSaveMyArea(userId);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"save" | "remove" | null>(null);
+  const [busy, setBusy] = useState<"save" | "locate" | "remove" | null>(null);
+  const [locationError, setLocationError] = useState("");
   useEffect(() => setText(district ?? ""), [district]);
 
   if (!available) return null;
@@ -52,10 +54,8 @@ export function MyAreaCard({ userId }: { userId: string }) {
     setBusy("save");
     try {
       const found = await lookupDistrict(text);
-      await saveMyArea(userId, found.district);
-      queryClient.setQueryData(["district-centre", found.district], found);
-      await queryClient.invalidateQueries({ queryKey: myAreaKey(userId) });
-      void queryClient.invalidateQueries({ queryKey: ["ads"] });
+      await saveArea(found);
+      setLocationError("");
       toast.success(`Area set to ${found.district}${found.town ? ` (${found.town})` : ""}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save your area");
@@ -64,12 +64,27 @@ export function MyAreaCard({ userId }: { userId: string }) {
     }
   }
 
+  async function locate() {
+    setBusy("locate");
+    setLocationError("");
+    try {
+      const found = await getCurrentArea();
+      await saveArea(found);
+      setText(found.district);
+      toast.success(`Area set to ${found.district}${found.town ? ` (${found.town})` : ""}`);
+    } catch (err) {
+      const problem = describeLocationError(err);
+      setLocationError(problem.help);
+      toast.error(problem.title, { description: problem.help, duration: 10000 });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function remove() {
     setBusy("remove");
     try {
-      await saveMyArea(userId, null);
-      await queryClient.invalidateQueries({ queryKey: myAreaKey(userId) });
-      void queryClient.invalidateQueries({ queryKey: ["ads"] });
+      await saveArea(null);
       setText("");
       toast.success("Area removed");
     } catch (err) {
@@ -118,6 +133,20 @@ export function MyAreaCard({ userId }: { userId: string }) {
             {district ? "Update" : "Save"}
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() => void locate()}
+          disabled={!!busy}
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+        >
+          {busy === "locate" ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+          {busy === "locate" ? "Finding your area…" : "Use my location"}
+        </button>
+        <p className="text-xs text-muted-foreground">
+          Your browser will ask for permission. Choose <strong>Allow while using the site</strong>.
+          We save only your postcode area, never your precise position.
+        </p>
+        {locationError && <p role="alert" className="text-xs text-muted-foreground">{locationError}</p>}
         {loading ? null : district ? (
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">

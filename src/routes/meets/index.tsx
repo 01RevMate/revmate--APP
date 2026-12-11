@@ -10,6 +10,7 @@ import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { MeetCoverPicker } from "@/components/MeetCoverPicker";
+import { SetAreaDialog } from "@/components/SetAreaDialog";
 import { meetCoverSrc } from "@/lib/meetCovers";
 import { useEngagementFeatures } from "@/lib/features";
 import { geocodeAddress, setMeetLocation } from "@/lib/engagement";
@@ -44,6 +45,7 @@ function MeetsPage() {
   const myArea = useMyArea();
   const myPlace = useMyPlace();
   const [nearestFirst, setNearestFirst] = useState(false);
+  const [areaOpen, setAreaOpen] = useState(false);
 
   const { data: upcoming, isLoading } = useQuery({
     queryKey: ["meets", "upcoming"],
@@ -97,42 +99,53 @@ function MeetsPage() {
 
       {creating && user && <CreateMeetForm userId={user.id} onDone={() => setCreating(false)} />}
 
-      <div className="mt-5 inline-flex rounded-full border border-border p-0.5 text-sm">
+      <div className="filter-scroll no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-3 py-4 text-sm">
         {(["upcoming", "mine"] as const).map((value) => (
           <button
             key={value}
             type="button"
+            role="tab"
+            aria-selected={tab === value}
             onClick={() =>
               value === "mine" && !user
                 ? openAuthModal("Create a free account to track your meets.")
                 : setTab(value)
             }
-            className={`rounded-full px-4 py-1 font-medium transition-colors ${tab === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
+            className={`min-h-10 shrink-0 rounded-full border px-3 py-2 font-medium transition-colors ${tab === value ? "border-transparent bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground"}`}
           >
             {value === "upcoming" ? "Upcoming" : "My meets"}
           </button>
         ))}
-      </div>
-      {myPlace ? (
-        <button
-          type="button"
-          onClick={() => setNearestFirst((v) => !v)}
-          className={`ml-2 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm font-medium ${nearestFirst ? "border-transparent bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground"}`}
-        >
-          <MapPin className="size-3.5" /> Nearest to {myPlace.district}
-        </button>
-      ) : (
-        myArea.available &&
-        !myArea.loading &&
-        !myArea.district && (
-          <Link
-            to="/settings"
-            search={{ section: "privacy" }}
-            className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-primary underline"
+        {myPlace ? (
+          <button
+            type="button"
+            aria-pressed={nearestFirst}
+            onClick={() => setNearestFirst((v) => !v)}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 font-medium ${nearestFirst ? "border-transparent bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground"}`}
           >
-            <MapPin className="size-3.5" /> Add your area to see how far meets are
-          </Link>
-        )
+            <MapPin className="size-4 shrink-0" /> Nearest · {myPlace.district}
+          </button>
+        ) : (
+          myArea.available &&
+          !myArea.loading &&
+          !myArea.district && (
+            <button
+              type="button"
+              onClick={() => setAreaOpen(true)}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border px-4 py-2 font-medium text-muted-foreground hover:text-foreground"
+            >
+              <MapPin className="size-4 shrink-0" /> Set your area
+            </button>
+          )
+        )}
+      </div>
+      {user && (
+        <SetAreaDialog
+          userId={user.id}
+          open={areaOpen}
+          onOpenChange={setAreaOpen}
+          onSaved={() => setNearestFirst(true)}
+        />
       )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -311,7 +324,7 @@ function CreateMeetForm({ userId, onDone }: { userId: string; onDone: () => void
           value={date}
           onChange={(e) => setDate(e.target.value)}
           required
-          className={`${input} mt-1`}
+          className={`${input} meet-time mt-1`}
         />
       </label>
       <div className="grid grid-cols-2 gap-2">
@@ -322,7 +335,7 @@ function CreateMeetForm({ userId, onDone }: { userId: string; onDone: () => void
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
             required
-            className={`${input} mt-1`}
+            className={`${input} meet-time mt-1`}
           />
         </label>
         {/* An empty time box on iPhone shows the current time, which looks like
@@ -346,7 +359,7 @@ function CreateMeetForm({ userId, onDone }: { userId: string; onDone: () => void
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className={`${input} mt-1`}
+              className={`${input} meet-time mt-1`}
             />
           </label>
         ) : (

@@ -9,7 +9,8 @@ rules. If something new can't follow them, it doesn't ship until it can.
 
 | Data | Where | Who can see it | Used for |
 |------|-------|----------------|----------|
-| **Your area**: the first half of a postcode (e.g. `LS6`) | `member_areas` (0046) | Only the member (RLS) | Distances on Buy & Sell, meets and local businesses; local sponsored posts |
+| **Your area**: the first half of a postcode (e.g. `LS6`), typed or converted by Postcodes.io from a rough point after an explicit tap | `member_areas` (0046) | Only the member (RLS) | Distances on Buy & Sell, meets and local businesses; local sponsored posts |
+| Device-to-area permission flow | Only the returned district is saved; the browser position is not stored by RevMate | Nobody else | Settings, Meets, Buy & Sell distance search, advert location and Lendawatt host setup |
 | Advert location: district plus a centre rounded to 2 dp (~1 km) | `listings.location_district/lat/lng` (0051) | Public, but the app shows a rounded distance and the district | "12 mi away", search near me, saved-search radius |
 | Meet location | `car_meets.latitude/longitude` | Public | Distance to each meet; it's a public event the organiser chose to publish |
 | "Near me" postcode on Buy & Sell | Device only (localStorage) | Nobody | Distance filter |

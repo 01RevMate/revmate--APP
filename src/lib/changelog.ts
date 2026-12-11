@@ -45,6 +45,8 @@ export const RELEASES: Release[] = [
       "Rate each other after a swap. All your swaps live under My swaps.",
     ],
     fixes: [
+      "Location is easier to set across Settings, Meets, Buy & Sell, selling and Lendawatt: use your phone's rough area with clear browser-permission guidance, or enter a postcode instead.",
+      "Meets filters fit an iPhone with a tidy scrolling row, and native date/time fields keep their text and pickers inside the boxes.",
       "Email, password and postcode text has enough height on Login, Fuel prices and EV chargers, so letters are no longer clipped on phones.",
       "Scrolling rows of filters and cards across the app fade softly at the edges and no longer clip their shadows; the Near me button stays on screen on phones.",
       "Feed and business filters keep their sideways scroll with more room for pill glows; buttons and tabs allow longer labels, Essentials icons are round, and photo glows have space without clipped square shadows.",
