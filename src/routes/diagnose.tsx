@@ -212,7 +212,7 @@ function DiagnosePage() {
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Which car? (optional)
             </p>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+            <div className="filter-scroll -mx-4 -mt-4 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
               {myCars.map((c) => {
                 const active = car?.make === c.make && car?.model === c.model;
                 return (

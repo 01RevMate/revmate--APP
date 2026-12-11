@@ -46,7 +46,7 @@ export function AdminMoney() {
       <p className="text-sm text-muted-foreground">
         Paid extras, deals and sponsors. None of this ever shows in the social feed.
       </p>
-      <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
+      <div className="filter-scroll no-scrollbar -mx-4 mt-0 -mb-3 flex gap-2 overflow-x-auto px-4 py-4">
         {TABS.map(([id, label]) => (
           <button
             key={id}

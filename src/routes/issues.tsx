@@ -137,7 +137,7 @@ function IssuesPage() {
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Use a car you own
           </p>
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+          <div className="filter-scroll -mx-4 -mt-4 -mb-3 flex gap-1.5 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
             {myCars.map((car) => {
               const active = search.make === car.make && search.model === car.model;
               return (
@@ -202,7 +202,7 @@ function IssuesPage() {
         </form>
       )}
 
-      <div className="-mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+      <div className="filter-scroll -mx-4 mt-0 -mb-3 flex gap-1.5 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setSearch({ ...search, fixed: search.fixed ? undefined : true })}

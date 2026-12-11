@@ -402,7 +402,7 @@ function GroupPage() {
           </p>
         )}
 
-        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-border px-4 pb-3 [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-4 mt-0 flex gap-2 overflow-x-auto border-b border-border px-4 pb-4 pt-4 [&::-webkit-scrollbar]:hidden">
           {(
             [
               ["posts", "Posts"],

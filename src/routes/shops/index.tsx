@@ -48,7 +48,7 @@ function ShopsPage() {
         Car stuff from UK brands and small makers. You buy on their own website.
       </p>
 
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+      <div className="filter-scroll -mx-4 mt-0 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           className={chip(!search.category)}

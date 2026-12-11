@@ -438,7 +438,7 @@ function MarketplacePage() {
             );
           })}
         </div>
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 py-1 [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
+        <div className="filter-scroll -mx-3 -mt-3 mb-1 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
           {swaps && (
             <Link to="/swaps" className={chip(false)}>
               <ArrowLeftRight className="size-3.5" /> Full swap feed
@@ -494,7 +494,7 @@ function MarketplacePage() {
           ))}
         </div>
         {upgrade && type === "part" && (
-          <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
+          <div className="filter-scroll -mx-3 -mt-4 mb-0 flex gap-1.5 overflow-x-auto px-3 py-4 last:-mb-4 [&::-webkit-scrollbar]:hidden">
             {Object.entries(PART_CATEGORY_LABELS).map(([id, label]) => (
               <button
                 key={id}
@@ -640,7 +640,7 @@ function MarketplacePage() {
           <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
             <History className="size-4" /> Pick up where you left off
           </h2>
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
+          <div className="filter-scroll -mx-3 -mt-4 -mb-3 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
             {recent.map((listing) => (
               <Link
                 key={listing.id}

@@ -226,7 +226,7 @@ function FuelPricesPage() {
       </div>
 
       <form onSubmit={runSearch} className="mt-3 flex gap-2">
-        <label className="flex min-h-11 flex-1 items-center gap-2 rounded-full border border-input bg-background px-4">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-background px-4">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={search}
@@ -252,7 +252,7 @@ function FuelPricesPage() {
         </button>
       </form>
 
-      <div className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 [&::-webkit-scrollbar]:hidden">
+      <div className="filter-scroll -mx-3 -mt-1 -mb-3 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
         {FUEL_TYPES.map((f) => (
           <button
             key={f.key}

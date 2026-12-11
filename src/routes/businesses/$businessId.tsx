@@ -285,7 +285,7 @@ function BusinessPage() {
           </p>
         )}
 
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
+        <div className="filter-scroll -mx-4 mt-0 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
           {business.phone && (
             <ActionButton
               href={`tel:${business.phone.replace(/\s+/g, "")}`}

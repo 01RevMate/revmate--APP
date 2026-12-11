@@ -120,7 +120,7 @@ function SearchPage() {
       </form>
 
       {q.length >= 2 && data && (
-        <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+        <div className="filter-scroll -mx-4 -mt-1 -mb-3 flex gap-1.5 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
           {(["all", ...(Object.keys(labels) as Exclude<Tab, "all">[])] as Tab[])
             .filter((t) => t === "all" || counts[t as Exclude<Tab, "all">] > 0)
             .map((t) => (

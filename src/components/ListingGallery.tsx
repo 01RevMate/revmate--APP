@@ -99,7 +99,7 @@ export function ListingGallery({
         )}
       </div>
       {photos.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto px-4 sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <div className="-mb-1.5 mt-1.5 flex gap-2 overflow-x-auto px-4 py-1.5 sm:px-1.5 [&::-webkit-scrollbar]:hidden">
           {photos.map((url, i) => (
             <button
               key={url + i}

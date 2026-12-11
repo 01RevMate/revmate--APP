@@ -64,7 +64,7 @@ function IndependentShops() {
           All shops
         </Link>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+      <div className="filter-scroll -mx-4 -mt-4 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
         {SHOP_CATEGORIES.map((c) => (
           <Link
             key={c.id}

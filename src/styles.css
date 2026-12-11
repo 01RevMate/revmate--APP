@@ -825,8 +825,8 @@ body:not(.charge-theme)
 .filter-scroll {
   scroll-padding-inline: 1rem;
   /* Soft fade at both ends so pills glide out of view instead of being chopped. */
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1rem, #000 calc(100% - 2.75rem), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 1rem, #000 calc(100% - 2.75rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 0.75rem, #000 calc(100% - 2.75rem), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 0.75rem, #000 calc(100% - 2.75rem), transparent 100%);
 }
 .filter-scroll::after {
   content: "";

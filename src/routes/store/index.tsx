@@ -101,7 +101,7 @@ function StorePage() {
         />
       </label>
 
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden">
+      <div className="filter-scroll -mx-4 -mt-1 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
         {myMakes.size > 0 && (
           <button type="button" className={chip(fitsMine)} onClick={() => setFitsMine((v) => !v)}>
             🚗 Fits my car
