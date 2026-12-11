@@ -250,18 +250,45 @@ export async function fetchBusiness(id: string) {
 }
 
 export async function fetchMyBusinesses(userId: string) {
-  const { data, error } = await supabase.from("businesses").select("*").eq("owner_user_id", userId).order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("businesses")
+    .select("*")
+    .eq("owner_user_id", userId)
+    .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
 }
 
-export async function createMyBusiness(fields: Pick<TablesInsert<"businesses">, "name" | "category" | "description" | "town" | "contact_name" | "email" | "phone" | "logo_url">) {
+export async function createMyBusiness(
+  fields: Pick<
+    TablesInsert<"businesses">,
+    "name" | "category" | "description" | "town" | "contact_name" | "email" | "phone" | "logo_url"
+  > &
+    Partial<Pick<TablesInsert<"businesses">, "address" | "postcode_district" | "website">> &
+    // Service areas (0091): only sent once that update is installed.
+    {
+      service_mode?: string;
+      covers_areas?: string[];
+      excluded_areas?: string[];
+      booking_url?: string | null;
+      coverage_url?: string | null;
+    },
+) {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) throw new Error("Please sign in to add your business.");
   const id = crypto.randomUUID();
   // A new business always starts as a private draft; it only goes public once an admin approves it
   // (see businessFoundation.ts). The database enforces this regardless of what is sent here.
-  const { error } = await looseDb.from("businesses").insert({ ...fields, id, owner_user_id: auth.user.id, verified: false, approval_status: "draft", tier: "listing" });
+  const { error } = await looseDb
+    .from("businesses")
+    .insert({
+      ...fields,
+      id,
+      owner_user_id: auth.user.id,
+      verified: false,
+      approval_status: "draft",
+      tier: "listing",
+    });
   if (error) throw new Error(error.message);
   return id;
 }
@@ -448,13 +475,15 @@ export type DayKey = (typeof DAYS)[number][0];
 export type OpeningHours = Partial<Record<DayKey, { open: string; close: string } | null>>;
 
 /** The profile fields 0070 adds (not in the generated types until it runs). */
-export type BusinessProfile = Business & BusinessApproval & BusinessTrustFields & {
-  serves_nationwide?: boolean;
-  address?: string | null;
-  email?: string | null;
-  opening_hours?: OpeningHours | null;
-  services?: string[];
-};
+export type BusinessProfile = Business &
+  BusinessApproval &
+  BusinessTrustFields & {
+    serves_nationwide?: boolean;
+    address?: string | null;
+    email?: string | null;
+    opening_hours?: OpeningHours | null;
+    services?: string[];
+  };
 
 export type BusinessPhoto = {
   id: string;
@@ -601,6 +630,13 @@ export async function saveBusinessProfile(
     opening_hours: OpeningHours | null;
     /** Only sent once the discovery update (0082) is installed. */
     serves_nationwide?: boolean;
+    postcode_district?: string | null;
+    /** Service areas (0091), only sent once that update is installed. */
+    service_mode?: string;
+    covers_areas?: string[];
+    excluded_areas?: string[];
+    booking_url?: string | null;
+    coverage_url?: string | null;
   },
 ) {
   const { error } = await looseDb.from("businesses").update(fields).eq("id", id);

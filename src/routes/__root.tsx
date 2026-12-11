@@ -23,6 +23,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { AuthModalProvider } from "@/hooks/useAuthModal";
 import { AuthPromptModal } from "@/components/AuthPromptModal";
 import { InstallAppPrompt } from "@/components/InstallAppPrompt";
+import { DeferDuringBusinessSetup } from "@/components/DeferDuringBusinessSetup";
 import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { AuthGate } from "@/components/AuthGate";
@@ -223,7 +224,9 @@ function RootComponent() {
           <TooltipProvider>
             <div className="min-h-screen bg-background pb-16 md:pb-0">
               <TopNav />
-              <PushNotificationPrompt />
+              <DeferDuringBusinessSetup>
+                <PushNotificationPrompt />
+              </DeferDuringBusinessSetup>
               {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
               <AuthGate>
                 <Outlet />
@@ -231,14 +234,20 @@ function RootComponent() {
             </div>
             <BottomNav />
             <Toaster />
-            <InstallAppPrompt />
+            <DeferDuringBusinessSetup>
+              <InstallAppPrompt />
+            </DeferDuringBusinessSetup>
             <ThemeWatcher />
             <AuthPromptModal />
-            <EngagementPulse />
-            <OnboardingDialog />
+            <DeferDuringBusinessSetup>
+              <EngagementPulse />
+              <OnboardingDialog />
+            </DeferDuringBusinessSetup>
             <ConsentGate />
             <AdsConsent />
-            <AnnouncementPopup />
+            <DeferDuringBusinessSetup>
+              <AnnouncementPopup />
+            </DeferDuringBusinessSetup>
             <SplashScreen />
           </TooltipProvider>
         </AuthModalProvider>

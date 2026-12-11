@@ -12,6 +12,20 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt B2 — business service areas (pending)
+
+Run after B1.
+
+> Run `sql-to-run/44_business_service_areas.sql` exactly as written on the live database. Don't change it; it's
+> safe to re-run. It adds service_mode, excluded_areas, booking_url and coverage_url to businesses, area
+> validation and a coverage-review guard, updates submit_business_revision and admin_review_revision, and adds
+> search_businesses_v2 and business_service_areas_ready. Afterwards regenerate the Supabase types and confirm
+> `SELECT public.business_service_areas_ready();` returns true and
+> `SELECT service_mode, count(*) FROM public.businesses GROUP BY 1;` returns counts. Then move the file to
+> `sql-to-run/applied/` and its entry to "Applied" in `PENDING_SQL.md`.
+
+---
+
 ## Prompt B1 — no first-day wait before adding a business (pending)
 
 Only needed if the draft that carries it was not accepted (accepting the draft runs it automatically).

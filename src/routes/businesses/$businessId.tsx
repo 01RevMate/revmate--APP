@@ -15,6 +15,7 @@ import {
   Share2,
   Star,
   Truck,
+  CalendarCheck,
   UserCheck,
   UserPlus,
   X,
@@ -71,6 +72,8 @@ import { displayUsername } from "@/lib/usernames";
 import { BusinessProCard } from "@/components/BusinessProCard";
 import { usePaidReturn } from "@/hooks/usePaidReturn";
 import { Button } from "@/components/ui/button";
+import { directionsUrl } from "@/lib/businessDiscovery";
+import type { ServiceFields } from "@/lib/businessSetup";
 import { PageSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
 
@@ -84,7 +87,8 @@ function schemaTypeFor(category: string) {
 }
 
 export const Route = createFileRoute("/businesses/$businessId")({
-  validateSearch: (search: Record<string, unknown>): { manage?: boolean } => search["manage"] === true || search["manage"] === "true" ? { manage: true } : {},
+  validateSearch: (search: Record<string, unknown>): { manage?: boolean } =>
+    search["manage"] === true || search["manage"] === "true" ? { manage: true } : {},
   loader: ({ params }) => fetchBusinessSeo(params.businessId),
   head: ({ params, loaderData: b }) => {
     const path = `/businesses/${params.businessId}`;
@@ -109,37 +113,48 @@ export const Route = createFileRoute("/businesses/$businessId")({
           { name: b.name, path },
         ]),
         {
-        "@context": "https://schema.org",
-        "@type": schemaTypeFor(b.category),
-        name: b.name,
-        url: absoluteUrl(path),
-        ...(b.logo_url ? { image: b.logo_url } : {}),
-        ...(b.town
-          ? { address: { "@type": "PostalAddress", addressLocality: b.town, addressCountry: "GB" } }
-          : {}),
-        ...(b.phone ? { telephone: b.phone } : {}),
-        ...(b.reviews_count > 0
-          ? {
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: Number(b.rating_avg),
-                reviewCount: b.reviews_count,
-                bestRating: 5,
-                worstRating: 1,
-              },
-            }
-          : {}),
-        ...(b.reviews.length > 0
-          ? {
-              review: b.reviews.map((r) => ({
-                "@type": "Review",
-                reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
-                datePublished: r.created_at.slice(0, 10),
-                reviewBody: r.body.slice(0, 500),
-                author: { "@type": "Person", name: r.username ?? "RevMate member" },
-              })),
-            }
-          : {}),
+          "@context": "https://schema.org",
+          "@type": schemaTypeFor(b.category),
+          name: b.name,
+          url: absoluteUrl(path),
+          ...(b.logo_url ? { image: b.logo_url } : {}),
+          ...(b.town
+            ? {
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: b.town,
+                  addressCountry: "GB",
+                },
+              }
+            : {}),
+          ...(b.phone ? { telephone: b.phone } : {}),
+          ...(b.reviews_count > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: Number(b.rating_avg),
+                  reviewCount: b.reviews_count,
+                  bestRating: 5,
+                  worstRating: 1,
+                },
+              }
+            : {}),
+          ...(b.reviews.length > 0
+            ? {
+                review: b.reviews.map((r) => ({
+                  "@type": "Review",
+                  reviewRating: {
+                    "@type": "Rating",
+                    ratingValue: r.rating,
+                    bestRating: 5,
+                    worstRating: 1,
+                  },
+                  datePublished: r.created_at.slice(0, 10),
+                  reviewBody: r.body.slice(0, 500),
+                  author: { "@type": "Person", name: r.username ?? "RevMate member" },
+                })),
+              }
+            : {}),
         },
       ],
     });
@@ -198,12 +213,14 @@ function BusinessPage() {
     ...photos.filter((p) => p.source === "customer"),
   ];
   const status = openStatus(business.opening_hours);
-  const where = business.address || business.town;
-  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    [business.name, business.address || business.town || business.postcode_district]
-      .filter(Boolean)
-      .join(", "),
-  )}`;
+  // A mobile-only business never shows an address or Directions; Directions only go to a real
+  // address customers visit, never a guessed town.
+  const svc = business as BusinessProfile & ServiceFields;
+  const mobileOnly = svc.service_mode === "mobile";
+  const travels = svc.service_mode === "mobile" || svc.service_mode === "both";
+  const visitAddress = !mobileOnly ? business.address?.trim() || null : null;
+  const where = mobileOnly ? business.town : business.address || business.town;
+  const directions = visitAddress ? directionsUrl(business.name, visitAddress) : null;
   const filtered =
     photoFilter === "all" ? gallery : gallery.filter((p) => p.source === photoFilter);
 
@@ -230,7 +247,8 @@ function BusinessPage() {
       {foundation && isAdmin && !isOwner && !isLive(business) && (
         <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           Not public: {APPROVAL_LABELS[approvalOf(business).approval_status]}
-          {business.suspended_at ? " (suspended)" : ""}. Only the owner and admins can see this page.
+          {business.suspended_at ? " (suspended)" : ""}. Only the owner and admins can see this
+          page.
         </p>
       )}
       <div className="mt-3">
@@ -243,12 +261,19 @@ function BusinessPage() {
       </div>
 
       <section className="mt-4">
-        {canManage && <Button variant="outline" className="mb-3" onClick={() => setTab("manage")}>Manage business</Button>}
+        {canManage && (
+          <Button variant="outline" className="mb-3" onClick={() => setTab("manage")}>
+            Manage business
+          </Button>
+        )}
         <h1 className="flex items-center gap-1.5 text-2xl font-bold leading-tight">
           {business.name}
           {business.verified && (
             <span title="RevMate checked this is a genuine car business. It isn't a guarantee of the quality of their work.">
-              <BadgeCheck className="size-6 shrink-0 text-primary" aria-label="Verified by RevMate" />
+              <BadgeCheck
+                className="size-6 shrink-0 text-primary"
+                aria-label="Verified by RevMate"
+              />
             </span>
           )}
         </h1>
@@ -286,15 +311,32 @@ function BusinessPage() {
         )}
 
         <div className="filter-scroll -mx-4 mt-0 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
+          {svc.booking_url && (
+            <ActionButton
+              href={svc.booking_url}
+              icon={CalendarCheck}
+              label="Book or enquire"
+              primary
+              external
+            />
+          )}
           {business.phone && (
             <ActionButton
               href={`tel:${business.phone.replace(/\s+/g, "")}`}
               icon={Phone}
               label="Call"
-              primary
+              primary={!svc.booking_url}
             />
           )}
-          {where && (
+          {travels && svc.coverage_url && (
+            <ActionButton
+              href={svc.coverage_url}
+              icon={MapPin}
+              label="Check your postcode"
+              external
+            />
+          )}
+          {directions && (
             <ActionButton href={directions} icon={Navigation} label="Directions" external />
           )}
           {business.website && (
@@ -302,11 +344,17 @@ function BusinessPage() {
           )}
           <ActionButton onClick={() => void share()} icon={Share2} label="Share" />
           {foundation && isLive(business) && !isOwner && (
-            <FollowAction businessId={business.id} userId={user?.id ?? null} onLogin={() => openAuthModal("Create a free account to follow businesses.")} />
+            <FollowAction
+              businessId={business.id}
+              userId={user?.id ?? null}
+              onLogin={() => openAuthModal("Create a free account to follow businesses.")}
+            />
           )}
         </div>
         {foundation && isLive(business) && <FollowerCount businessId={business.id} />}
-        {foundation && trustReady && isLive(business) && <BusinessActivityRow businessId={business.id} />}
+        {foundation && trustReady && isLive(business) && (
+          <BusinessActivityRow businessId={business.id} />
+        )}
       </section>
 
       <nav className="sticky top-0 z-10 -mx-4 mt-4 flex border-b border-border bg-background/95 px-4 backdrop-blur">
@@ -340,11 +388,16 @@ function BusinessPage() {
           )}
           <ul className="mt-4 divide-y divide-border rounded-2xl border border-border">
             {where && (
-              <InfoRow icon={MapPin}>
-                <a href={directions} target="_blank" rel="noreferrer" className="hover:underline">
-                  {business.address ||
-                    [business.town, business.postcode_district].filter(Boolean).join(", ")}
-                </a>
+              <InfoRow icon={mobileOnly ? Truck : MapPin}>
+                {mobileOnly ? (
+                  <>Mobile service{business.town ? ` · based in ${business.town}` : ""}</>
+                ) : directions ? (
+                  <a href={directions} target="_blank" rel="noreferrer" className="hover:underline">
+                    {visitAddress}
+                  </a>
+                ) : (
+                  [business.town, business.postcode_district].filter(Boolean).join(", ")
+                )}
               </InfoRow>
             )}
             {business.opening_hours && Object.keys(business.opening_hours).length > 0 && (
@@ -378,9 +431,29 @@ function BusinessPage() {
                 </a>
               </InfoRow>
             )}
-            {business.contact_name && <InfoRow icon={Mail}>Contact: {business.contact_name}</InfoRow>}
-            {business.covers_areas.length > 0 && (
-              <InfoRow icon={Truck}>Covers {business.covers_areas.join(", ")}</InfoRow>
+            {business.contact_name && (
+              <InfoRow icon={Mail}>Contact: {business.contact_name}</InfoRow>
+            )}
+            {business.covers_areas.length > 0 && (svc.service_mode === undefined || travels) && (
+              <InfoRow icon={Truck}>
+                Travels to {business.covers_areas.join(", ")}
+                {(svc.excluded_areas ?? []).length > 0 && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · not {svc.excluded_areas!.join(", ")}
+                  </span>
+                )}
+                {svc.coverage_url && (
+                  <a
+                    href={svc.coverage_url}
+                    target="_blank"
+                    rel="noreferrer nofollow"
+                    className="ml-1 font-semibold text-primary hover:underline"
+                  >
+                    Check your postcode
+                  </a>
+                )}
+              </InfoRow>
             )}
           </ul>
           {(business.services?.length ?? 0) > 0 && (
@@ -521,7 +594,12 @@ function BusinessPage() {
           onIndex={(index) => setViewer((v) => (v ? { ...v, index } : v))}
           onClose={() => setViewer(null)}
           {...(foundation
-            ? { reporting: { userId: user?.id ?? null, onLogin: () => openAuthModal("Create a free account to report a photo.") } }
+            ? {
+                reporting: {
+                  userId: user?.id ?? null,
+                  onLogin: () => openAuthModal("Create a free account to report a photo."),
+                },
+              }
             : {})}
         />
       )}
@@ -529,7 +607,15 @@ function BusinessPage() {
   );
 }
 
-function ReportReviewControl({ reviewId, userId, onLogin }: { reviewId: string; userId: string | null; onLogin: () => void }) {
+function ReportReviewControl({
+  reviewId,
+  userId,
+  onLogin,
+}: {
+  reviewId: string;
+  userId: string | null;
+  onLogin: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("fake");
   const [details, setDetails] = useState("");
@@ -564,9 +650,15 @@ function ReportReviewControl({ reviewId, userId, onLogin }: { reviewId: string; 
     >
       <label className="block text-xs font-medium">
         What's wrong with it?
-        <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm">
+        <select
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+        >
           {REVIEW_REPORT_REASONS.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
+            <option key={value} value={value}>
+              {label}
+            </option>
           ))}
         </select>
       </label>
@@ -579,21 +671,33 @@ function ReportReviewControl({ reviewId, userId, onLogin }: { reviewId: string; 
         className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
       />
       <div className="flex gap-2">
-        <button disabled={busy} className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+        <button
+          disabled={busy}
+          className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
           {busy ? "Sending…" : "Send report"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm">Cancel</button>
+        <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm">
+          Cancel
+        </button>
       </div>
     </form>
   );
 }
 
 /** How the owner's edits are handled: live businesses send changes for approval, drafts save directly. */
-function manageMode(foundation: boolean, isOwner: boolean, isAdmin: boolean, business: BusinessProfile) {
+function manageMode(
+  foundation: boolean,
+  isOwner: boolean,
+  isAdmin: boolean,
+  business: BusinessProfile,
+) {
   if (!foundation || isAdmin || !isOwner) return "direct" as const;
   const status = approvalOf(business).approval_status;
   if (status === "approved") return "revision" as const;
-  return status === "draft" || status === "needs_changes" ? ("direct" as const) : ("locked" as const);
+  return status === "draft" || status === "needs_changes"
+    ? ("direct" as const)
+    : ("locked" as const);
 }
 
 function FollowerCount({ businessId }: { businessId: string }) {
@@ -610,7 +714,15 @@ function FollowerCount({ businessId }: { businessId: string }) {
   );
 }
 
-function FollowAction({ businessId, userId, onLogin }: { businessId: string; userId: string | null; onLogin: () => void }) {
+function FollowAction({
+  businessId,
+  userId,
+  onLogin,
+}: {
+  businessId: string;
+  userId: string | null;
+  onLogin: () => void;
+}) {
   const queryClient = useQueryClient();
   const { data: following = false } = useQuery({
     queryKey: ["business-following", businessId, userId],
@@ -943,8 +1055,9 @@ function ReviewsSection({
 
       {trustReady && !preview && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Ratings only count reviews from established accounts. Reviews waiting on a check, or removed by RevMate, don't
-          count. RevMate doesn't vouch for the quality of any business's work.
+          Ratings only count reviews from established accounts. Reviews waiting on a check, or
+          removed by RevMate, don't count. RevMate doesn't vouch for the quality of any business's
+          work.
         </p>
       )}
       <ul className="mt-4 divide-y divide-border">
@@ -958,7 +1071,12 @@ function ReviewsSection({
             businessName={business.name}
             refresh={refresh}
             {...(trustReady && !preview
-              ? { reporting: { userId: user?.id ?? null, onLogin: () => openAuthModal("Create a free account to report a review.") } }
+              ? {
+                  reporting: {
+                    userId: user?.id ?? null,
+                    onLogin: () => openAuthModal("Create a free account to report a review."),
+                  },
+                }
               : {})}
           />
         ))}
@@ -1077,7 +1195,11 @@ function ReviewItem({
         </button>
       )}
       {reporting && reporting.userId !== r.user_id && (
-        <ReportReviewControl reviewId={r.id} userId={reporting.userId} onLogin={reporting.onLogin} />
+        <ReportReviewControl
+          reviewId={r.id}
+          userId={reporting.userId}
+          onLogin={reporting.onLogin}
+        />
       )}
       {replying && (
         <form onSubmit={sendReply} className="mt-2 space-y-2">

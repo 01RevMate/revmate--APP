@@ -25,6 +25,8 @@ export function useBusinessDiscovery(): boolean {
 
 export type DiscoveryFilters = {
   q?: string | undefined;
+  /** Search the whole UK instead of near the area (with the service-areas update). */
+  allUk?: boolean | undefined;
   /** Tapped "what do you need" shortcut: an exact category filter. */
   need?: string | undefined;
   area?: string | undefined;
@@ -171,4 +173,105 @@ export async function searchBusinesses(
   });
   if (error) throw new Error(error.message);
   return (data as DiscoveryResult[] | null) ?? [];
+}
+
+// ---------- Service areas (migration 0091): honest coverage labels ----------
+
+/** True once 0091 is installed: search_businesses_v2 with service modes and coverage. */
+export function useServiceAreas(): boolean {
+  const { data } = useQuery({
+    queryKey: ["feature", "business-service-areas"],
+    queryFn: async () => {
+      try {
+        const { data, error } = await looseDb.rpc("business_service_areas_ready");
+        return !error && data === true;
+      } catch {
+        return false;
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  return data === true;
+}
+
+export type ServiceMode = "premises" | "mobile" | "both";
+export type Coverage = "based_here" | "covers" | "based_nearby" | "check" | "nationwide";
+
+export type SearchResult = Omit<DiscoveryResult, "address" | "match_tier"> & {
+  photo_url: string | null;
+  service_mode: ServiceMode;
+  coverage: Coverage | null;
+  match_tier: number;
+  phone: string | null;
+  website: string | null;
+  booking_url: string | null;
+  coverage_url: string | null;
+  /** Only for businesses customers visit; never for a mobile-only business. */
+  address: string | null;
+  searched_district: string | null;
+};
+
+export const SERVICE_MODE_LABELS: Record<ServiceMode, string> = {
+  premises: "Customers come to us",
+  mobile: "We travel to customers",
+  both: "Both",
+};
+
+/** What a result can honestly say about the searched area. */
+export function coverageLabel(
+  r: Pick<SearchResult, "coverage" | "searched_district" | "town" | "postcode_district">,
+): string | null {
+  switch (r.coverage) {
+    case "based_here":
+      return `Based in ${r.searched_district ?? r.postcode_district ?? "your area"}`;
+    case "covers":
+      return `Covers ${r.searched_district ?? "your area"}`;
+    case "based_nearby":
+      return `Based nearby${r.town ? ` · ${r.town}` : ""}`;
+    case "check":
+      return "Check they cover you";
+    case "nationwide":
+      return "Serves all of the UK";
+    default:
+      return null;
+  }
+}
+
+/** Where a business is or works, for when there's no searched area. */
+export function whereLabel(
+  r: Pick<SearchResult, "service_mode" | "town" | "postcode_district">,
+): string | null {
+  const place = r.town || r.postcode_district;
+  if (r.service_mode === "mobile") return place ? `Mobile · ${place} area` : "Mobile service";
+  return place ?? null;
+}
+
+export async function searchBusinessesV2(
+  f: DiscoveryFilters,
+  offset: number,
+  limit = 24,
+): Promise<SearchResult[]> {
+  const need = NEEDS.find((n) => n.id === f.need);
+  const q = f.q?.trim() || null;
+  const { data, error } = await looseDb.rpc("search_businesses_v2", {
+    p_query: q,
+    p_categories: need ? need.categories : null,
+    p_area: f.area?.trim() || null,
+    p_all_uk: !!f.allUk,
+    p_min_rating: f.minRating ?? 0,
+    p_trusted_only: !!f.trusted,
+    p_open_now: !!f.openNow,
+    p_sort: f.sort ?? "best",
+    p_limit: limit,
+    p_offset: offset,
+    p_intent: q ? intentCategories(q) : null,
+  });
+  if (error) throw new Error(error.message);
+  return (data as SearchResult[] | null) ?? [];
+}
+
+/** Google Maps directions to a business customers visit. */
+export function directionsUrl(name: string, address: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name}, ${address}`)}`;
 }

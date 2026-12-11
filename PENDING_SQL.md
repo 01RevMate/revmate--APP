@@ -11,6 +11,22 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### B2. Business service areas and honest coverage search
+
+- File: `drizzle/migrations/0091_business_service_areas.sql` (`sql-to-run/44_business_service_areas.sql`).
+  Rollback: `drizzle/migrations/0091_business_service_areas_down.sql` (restores the 0080 revision functions,
+  drops the new columns; the directory falls back to the older search). Run after B1.
+- Added: 2026-12-11. **Not** in the Drizzle journal, so it only runs when you run it (see Prompt B2).
+- Adds `service_mode` ('premises' | 'mobile' | 'both'), `excluded_areas`, `booking_url`, `coverage_url` on
+  `businesses`; tidies/validates `covers_areas` and `excluded_areas` to UK postcode areas/districts; sets
+  existing mobile mechanics and businesses with coverage but no address to mobile; makes coverage, postcode area,
+  nationwide and the links on a live business go through the existing reviewed changes; adds
+  `search_businesses_v2()` (only says "Covers your area" for a confirmed district or whole area, exclusions win,
+  broad matches say "Check coverage"; payment never changes order) and `business_service_areas_ready()`.
+- Tested on an in-memory copy: `node scripts/sql-tests/business_service_areas.test.mjs` (31 checks, incl. rollback).
+- Until it runs, the new search page and setup work with the older search; service type, coverage and
+  booking fields stay hidden.
+
 ### B1. No first-day wait before adding a business
 
 - File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).

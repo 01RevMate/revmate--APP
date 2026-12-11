@@ -15,7 +15,9 @@ import {
 import { uploadImage, validateImageFile } from "@/lib/uploads";
 import { Button } from "@/components/ui/button";
 import { submitBusinessRevision } from "@/lib/businessFoundation";
-import { useBusinessDiscovery } from "@/lib/businessDiscovery";
+import { useBusinessDiscovery, useServiceAreas, type ServiceMode } from "@/lib/businessDiscovery";
+import { isHttps, parseAreas, type ServiceFields } from "@/lib/businessSetup";
+import { postcodeDistrict } from "@/lib/businesses";
 
 export const MIN_PHOTOS = 5;
 
@@ -59,6 +61,15 @@ export function BusinessManager({
   const [services, setServices] = useState((business.services ?? []).join(", "));
   const discovery = useBusinessDiscovery();
   const [nationwide, setNationwide] = useState(business.serves_nationwide ?? false);
+  // Service areas (0091): how they serve customers and where a mobile business goes.
+  const serviceAreas = useServiceAreas();
+  const svc = business as BusinessProfile & ServiceFields;
+  const [serviceMode, setServiceMode] = useState<ServiceMode>(svc.service_mode ?? "premises");
+  const [coversText, setCoversText] = useState((svc.covers_areas ?? []).join(", "));
+  const [excludesText, setExcludesText] = useState((svc.excluded_areas ?? []).join(", "));
+  const [booking, setBooking] = useState(svc.booking_url ?? "");
+  const [coverageUrl, setCoverageUrl] = useState(svc.coverage_url ?? "");
+  const [postcode, setPostcode] = useState(business.postcode_district ?? "");
   const [hours, setHours] = useState<OpeningHours>(business.opening_hours ?? {});
   const ownPhotos = photos.filter((p) => p.source === "business");
 
@@ -76,8 +87,12 @@ export function BusinessManager({
     try {
       setLogo(await uploadImage("user-media", userId, file));
       toast.success("Logo uploaded — save your profile to apply it");
-    } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't upload logo"); }
-    finally { setLogoUploading(false); if (logoRef.current) logoRef.current.value = ""; }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't upload logo");
+    } finally {
+      setLogoUploading(false);
+      if (logoRef.current) logoRef.current.value = "";
+    }
   }
 
   async function upload(files: FileList | null) {
@@ -119,6 +134,20 @@ export function BusinessManager({
       toast.error("The website needs to start with https://");
       return;
     }
+    const covers = parseAreas(coversText);
+    const excludes = parseAreas(excludesText);
+    const district = postcode.trim() ? postcodeDistrict(postcode) : null;
+    if (serviceAreas) {
+      const bad = [...covers.bad, ...excludes.bad];
+      if (bad.length)
+        return void toast.error(`These aren't postcode areas or districts: ${bad.join(", ")}`);
+      if (serviceMode !== "premises" && covers.areas.length === 0)
+        return void toast.error("Add at least one area you travel to.");
+      if ((booking.trim() && !isHttps(booking)) || (coverageUrl.trim() && !isHttps(coverageUrl)))
+        return void toast.error("Links need to start with https://");
+    }
+    if (postcode.trim() && !district)
+      return void toast.error("That postcode doesn't look right, e.g. GL52 3AB or GL52.");
     setSaving(true);
     try {
       const cleanHours = Object.fromEntries(
@@ -139,6 +168,19 @@ export function BusinessManager({
           .map((s) => s.trim())
           .filter(Boolean)
           .slice(0, 30),
+        ...(serviceAreas
+          ? {
+              service_mode: serviceMode,
+              covers_areas: serviceMode === "premises" ? [] : covers.areas,
+              excluded_areas: serviceMode === "premises" ? [] : excludes.areas,
+              booking_url: booking.trim() || null,
+              coverage_url: serviceMode === "premises" ? null : coverageUrl.trim() || null,
+              ...(serviceMode === "mobile" ? { address: null } : {}),
+            }
+          : {}),
+        ...(discovery ? { serves_nationwide: nationwide } : {}),
+        // With service areas installed, a live business's postcode area is reviewed too.
+        ...(serviceAreas ? { postcode_district: district } : {}),
       };
       if (mode === "revision" || mode === "locked") {
         // Public details wait for approval; the rest (town, contact name, hours) apply at once.
@@ -152,17 +194,29 @@ export function BusinessManager({
           website: business.website ?? null,
           email: business.email ?? null,
           services: business.services ?? [],
+          ...(serviceAreas
+            ? {
+                service_mode: svc.service_mode ?? "premises",
+                covers_areas: svc.covers_areas ?? [],
+                excluded_areas: svc.excluded_areas ?? [],
+                booking_url: svc.booking_url ?? null,
+                coverage_url: svc.coverage_url ?? null,
+              }
+            : {}),
+          ...(discovery ? { serves_nationwide: business.serves_nationwide ?? false } : {}),
+          ...(serviceAreas ? { postcode_district: business.postcode_district ?? null } : {}),
         };
         const changes: Record<string, unknown> = {};
-        for (const key of Object.keys(proposed) as (keyof typeof proposed)[]) {
-          if (JSON.stringify(proposed[key]) !== JSON.stringify(live[key])) changes[key] = proposed[key];
+        const liveRecord = live as Record<string, unknown>;
+        for (const [key, value] of Object.entries(proposed)) {
+          if (JSON.stringify(value) !== JSON.stringify(liveRecord[key])) changes[key] = value;
         }
         await saveBusinessProfile(business.id, {
           ...live,
           town: town.trim() || null,
+          ...(serviceAreas ? {} : { postcode_district: district }),
           contact_name: contactName.trim() || null,
           opening_hours: anyHours ? cleanHours : null,
-          ...(discovery ? { serves_nationwide: nationwide } : {}),
         });
         if (mode === "locked") {
           toast.success(
@@ -172,7 +226,9 @@ export function BusinessManager({
           );
         } else if (Object.keys(changes).length > 0) {
           await submitBusinessRevision(business.id, changes);
-          toast.success("Changes sent for approval. Your live profile stays as it is until they're approved.");
+          toast.success(
+            "Changes sent for approval. Your live profile stays as it is until they're approved.",
+          );
         } else {
           toast.success("Profile saved");
         }
@@ -180,9 +236,9 @@ export function BusinessManager({
         await saveBusinessProfile(business.id, {
           ...proposed,
           town: town.trim() || null,
+          postcode_district: district,
           contact_name: contactName.trim() || null,
           opening_hours: anyHours ? cleanHours : null,
-          ...(discovery ? { serves_nationwide: nationwide } : {}),
         });
         toast.success("Profile saved");
       }
@@ -202,14 +258,15 @@ export function BusinessManager({
       <p className="text-sm text-muted-foreground">Only you and RevMate's team see this box.</p>
       {mode === "revision" && (
         <p className="mt-2 rounded-md bg-muted/60 p-2 text-sm">
-          Your business is live. Changes to its name, category, description, logo, website, address, phone, email or
-          services are checked by RevMate first; everything else saves at once. New photos are checked too.
+          Your business is live. Changes to its name, category, description, logo, website, address,
+          phone, email or services are checked by RevMate first; everything else saves at once. New
+          photos are checked too.
         </p>
       )}
       {mode === "locked" && (
         <p className="mt-2 rounded-md bg-muted/60 p-2 text-sm">
-          Your business is being reviewed, so its public details can't be changed right now. You can still add photos
-          and set opening hours.
+          Your business is being reviewed, so its public details can't be changed right now. You can
+          still add photos and set opening hours.
         </p>
       )}
 
@@ -282,18 +339,167 @@ export function BusinessManager({
 
       <form onSubmit={save} className="mt-5 space-y-3">
         <div className="flex items-center gap-3">
-          {logo && <img src={logo} alt={`${name} logo`} className="size-16 rounded-md border border-border object-contain" />}
-          <Button type="button" variant="outline" disabled={logoUploading} onClick={() => logoRef.current?.click()}><Camera />{logoUploading ? "Uploading…" : "Change logo"}</Button>
-          {logo && <Button type="button" variant="ghost" onClick={() => setLogo(null)}>Remove logo</Button>}
-          <input ref={logoRef} aria-label="Business logo" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => void uploadLogo(e.target.files?.[0])} />
+          {logo && (
+            <img
+              src={logo}
+              alt={`${name} logo`}
+              className="size-16 rounded-md border border-border object-contain"
+            />
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={logoUploading}
+            onClick={() => logoRef.current?.click()}
+          >
+            <Camera />
+            {logoUploading ? "Uploading…" : "Change logo"}
+          </Button>
+          {logo && (
+            <Button type="button" variant="ghost" onClick={() => setLogo(null)}>
+              Remove logo
+            </Button>
+          )}
+          <input
+            ref={logoRef}
+            aria-label="Business logo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => void uploadLogo(e.target.files?.[0])}
+          />
         </div>
-        <Field label="Business name"><input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></Field>
-        <Field label="Business category"><select value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">{BUSINESS_SECTORS.map(s => <optgroup key={s.id} label={s.label}>{s.categories.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>)}</select></Field>
+        <Field label="Business name">
+          <input
+            required
+            minLength={2}
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          />
+        </Field>
+        <Field label="Business category">
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          >
+            {BUSINESS_SECTORS.map((s) => (
+              <optgroup key={s.id} label={s.label}>
+                {s.categories.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Town"><input maxLength={60} value={town} onChange={e => setTown(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></Field>
-          <Field label="Contact name"><input maxLength={100} value={contactName} onChange={e => setContactName(e.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></Field>
+          <Field label="Town">
+            <input
+              maxLength={60}
+              value={town}
+              onChange={(e) => setTown(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </Field>
+          <Field label="Contact name">
+            <input
+              maxLength={100}
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </Field>
         </div>
-        <p className="text-xs text-muted-foreground">Business contact details are public. Don't add your private home address.</p>
+        <p className="text-xs text-muted-foreground">
+          Business contact details are public. Don't add your private home address.
+        </p>
+        <Field
+          label={
+            serviceMode === "mobile"
+              ? "Postcode area you're based in (optional)"
+              : "Postcode customers come to"
+          }
+        >
+          <input
+            value={postcode}
+            onChange={(e) => setPostcode(e.target.value)}
+            placeholder="e.g. GL52 3AB or GL52"
+            autoComplete="postal-code"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+          />
+        </Field>
+        {serviceAreas && (
+          <fieldset className="space-y-3 rounded-xl border border-border p-3">
+            <legend className="px-1 text-sm font-semibold">How you serve customers</legend>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["premises", "Customers come to us"],
+                  ["mobile", "We travel to customers"],
+                  ["both", "Both"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={serviceMode === value}
+                  onClick={() => setServiceMode(value)}
+                  className={`min-h-10 rounded-full border px-3 text-sm font-medium ${serviceMode === value ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {serviceMode !== "premises" && (
+              <>
+                <Field label="Areas you travel to (postcode districts like GL50, or a whole area like GL)">
+                  <textarea
+                    rows={2}
+                    value={coversText}
+                    onChange={(e) => setCoversText(e.target.value)}
+                    placeholder="GL50, GL51, GL52"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                  />
+                </Field>
+                <Field label="Places you don't go (optional, these always win)">
+                  <input
+                    value={excludesText}
+                    onChange={(e) => setExcludesText(e.target.value)}
+                    placeholder="GL12"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                  />
+                </Field>
+                <Field label="Your coverage page (optional, https://…)">
+                  <input
+                    value={coverageUrl}
+                    onChange={(e) => setCoverageUrl(e.target.value)}
+                    inputMode="url"
+                    placeholder="https://"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                  />
+                </Field>
+              </>
+            )}
+            <Field label="Booking or enquiry link (optional, https://…)">
+              <input
+                value={booking}
+                onChange={(e) => setBooking(e.target.value)}
+                inputMode="url"
+                placeholder="https://"
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              />
+            </Field>
+            {mode === "revision" && (
+              <p className="text-xs text-muted-foreground">
+                Changes here are checked by RevMate before they go live.
+              </p>
+            )}
+          </fieldset>
+        )}
         <Field label="About the business">
           <textarea
             value={description}
@@ -358,8 +564,8 @@ export function BusinessManager({
               className="mt-1"
             />
             <span>
-              We serve customers across the UK (for example online sales or nationwide delivery). We'll show up in
-              "Nationwide" searches as well as locally.
+              We serve customers across the UK (for example online sales or nationwide delivery).
+              We'll show up in "Search all UK" results as well as locally.
             </span>
           </label>
         )}

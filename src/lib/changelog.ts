@@ -24,6 +24,21 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-11",
+    title: "Find a business, rebuilt",
+    status: "needs_database_update",
+    highlights: [
+      "Find a car business has a new layout: tap what you need, type a town or postcode or tap Use my location, and see clear result cards with photos, ratings, opening times and Call or Directions buttons.",
+      "Mobile services only say they cover your area when they really do. Otherwise they say Check they cover you, and you can search the whole UK when nothing is nearby.",
+      "Adding your business is now four short steps: details, how you serve customers, contact and logo, then a preview before you submit. Your progress is kept if you leave.",
+      "Mobile businesses never have to give an address: list the postcode areas you travel to, and any you don't.",
+      "Business pages can show Book or enquire and Check your postcode buttons, and only show Directions for places customers visit.",
+      "No more detour through Settings, and welcome pop-ups wait until you've finished setting up your business.",
+    ],
+    requiredSql: ["drizzle/migrations/0091_business_service_areas.sql"],
+  },
+  {
     version: "1.36.0",
     date: "2026-11-30",
     title: "Car swaps from proposal to handshake",
