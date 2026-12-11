@@ -45,6 +45,7 @@ export const RELEASES: Release[] = [
       "Rate each other after a swap. All your swaps live under My swaps.",
     ],
     fixes: [
+      "Email, password and postcode text has enough height on Login, Fuel prices and EV chargers, so letters are no longer clipped on phones.",
       "Scrolling rows of filters and cards across the app fade softly at the edges and no longer clip their shadows; the Near me button stays on screen on phones.",
       "Feed and business filters keep their sideways scroll with more room for pill glows; buttons and tabs allow longer labels, Essentials icons are round, and photo glows have space without clipped square shadows.",
       "Post a swap takes you back to the swap form after signing in or finishing welcome setup.",

@@ -54,7 +54,7 @@ function LoginPage() {
   const fieldClass =
     "flex items-center gap-3 rounded-full bg-background px-4 py-3 shadow-[var(--neu-field)] transition-shadow focus-within:ring-2 focus-within:ring-ring";
   const inputClass =
-    "w-full min-w-0 bg-transparent! p-0 text-base shadow-none! outline-none placeholder:text-muted-foreground";
+    "h-8 min-h-8 w-full min-w-0 bg-transparent! p-0 text-base leading-8 shadow-none! outline-none placeholder:text-muted-foreground";
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-sm items-center px-4 py-10">
