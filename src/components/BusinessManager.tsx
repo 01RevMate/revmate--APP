@@ -510,15 +510,18 @@ export function BusinessManager({
             className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
           />
         </Field>
-        <Field label="Address">
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            maxLength={200}
-            placeholder="Unit 4, Kirkstall Road, Leeds LS3 1AB"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-          />
-        </Field>
+        {/* A mobile-only business has no place customers visit, so it's never asked for an address. */}
+        {!(serviceAreas && serviceMode === "mobile") && (
+          <Field label="Address">
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              maxLength={200}
+              placeholder="Unit 4, Kirkstall Road, Leeds LS3 1AB"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            />
+          </Field>
+        )}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Phone">
             <input
