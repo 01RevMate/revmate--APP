@@ -9,6 +9,7 @@ import {
   Flag,
   Flame,
   MessageCircle,
+  Pencil,
   Repeat2,
   Share2,
   Tag,
@@ -54,7 +55,9 @@ import {
   unlikeGarageCar,
 } from "@/lib/garage";
 import {
+  canEditPost,
   deletePost,
+  editPost,
   fetchComments,
   likePost,
   unlikePost,
@@ -93,7 +96,12 @@ export function PostCard({
   // pushing the rest of the card (photos, actions) far down the feed.
   const BODY_TRUNCATE_LENGTH = 400;
   const [bodyExpanded, setBodyExpanded] = useState(false);
-  const bodyIsLong = (post.body?.length ?? 0) > BODY_TRUNCATE_LENGTH;
+  const [displayBody, setDisplayBody] = useState(post.body);
+  const [editedAt, setEditedAt] = useState(post.edited_at);
+  const [editing, setEditing] = useState(false);
+  const [editBody, setEditBody] = useState(post.body);
+  const [editSaving, setEditSaving] = useState(false);
+  const bodyIsLong = displayBody.length > BODY_TRUNCATE_LENGTH;
   const isCarLike = post.category === "showcase" && !!post.posted_as_garage_car;
   const isForSale = post.category === "for_sale";
   const { data: carRank } = useQuery({
@@ -166,6 +174,11 @@ export function PostCard({
   // Like state arrives asynchronously (and some pages load it late), so keep
   // the heart in sync with the server data instead of freezing the first value.
   useEffect(() => setLiked(initiallyLiked), [initiallyLiked, post.id]);
+  useEffect(() => {
+    setDisplayBody(post.body);
+    setEditedAt(post.edited_at);
+    setEditing(false);
+  }, [post.id, post.body, post.edited_at]);
   useEffect(() => setLikesCount(post.likes_count), [post.likes_count, post.id]);
   useEffect(() => setCommentsCount(post.comments_count), [post.comments_count, post.id]);
   useEffect(() => setIssueStatus(post.issue_status), [post.issue_status, post.id]);
@@ -387,6 +400,53 @@ export function PostCard({
     }
   }
 
+  async function handleEdit(event: React.FormEvent) {
+    event.preventDefault();
+    const nextBody = editBody.trim();
+    if (!nextBody) {
+      toast.error("Write something or cancel the edit.");
+      return;
+    }
+    if (nextBody === displayBody) {
+      setEditing(false);
+      return;
+    }
+    if (!canEditPost(post, user?.id)) {
+      setEditing(false);
+      toast.error("The 24-hour edit window has closed. You can still delete this post.");
+      return;
+    }
+
+    setEditSaving(true);
+    try {
+      const updated = await editPost(post.id, nextBody);
+      setDisplayBody(updated.body);
+      setEditedAt(updated.edited_at);
+      setEditBody(updated.body);
+      setEditing(false);
+      for (const key of [
+        "feed",
+        "posts-by-user",
+        "posts-by-garage-car",
+        "posts-by-car",
+        "post",
+        "groups",
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      toast.success("Post updated");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Couldn't update post";
+      toast.error(
+        message.includes("within 24 hours")
+          ? "The 24-hour edit window has closed. You can still delete this post."
+          : message,
+      );
+    } finally {
+      setEditSaving(false);
+    }
+  }
+
   async function handleDelete() {
     if (!window.confirm("Delete this post?")) return;
     try {
@@ -504,6 +564,7 @@ export function PostCard({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
+                  {editedAt ? " · Edited" : ""}
                 </p>
               </div>
             </Link>
@@ -524,6 +585,7 @@ export function PostCard({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
+                  {editedAt ? " · Edited" : ""}
                 </p>
               </div>
             </Link>
@@ -550,13 +612,30 @@ export function PostCard({
             >
               {isForSale && <Tag className="size-2.5" />}
               {isCarLike && <Flame className="size-2.5" fill="currentColor" />}
-              {isForSale && post.listings?.open_to_swaps ? "Car swap" : POST_CATEGORY_LABELS[post.category]}
+              {isForSale && post.listings?.open_to_swaps
+                ? "Car swap"
+                : POST_CATEGORY_LABELS[post.category]}
             </span>
+          )}
+          {canEditPost(post, user?.id) && !editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditBody(displayBody);
+                setEditing(true);
+              }}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label="Edit post"
+              title="Edit post (available for 24 hours)"
+            >
+              <Pencil className="size-4" />
+            </button>
           )}
           {user?.id === post.user_id && (
             <button
               onClick={handleDelete}
               className="text-muted-foreground hover:text-destructive"
+              aria-label="Delete post"
               title="Delete post"
             >
               <Trash2 className="size-4" />
@@ -646,14 +725,14 @@ export function PostCard({
         </div>
       )}
 
-      {post.body && (
+      {displayBody && !editing && (
         <div className="mt-3 text-[15px]">
           <p className="whitespace-pre-wrap">
             <RichText
               text={
                 bodyExpanded || !bodyIsLong
-                  ? post.body
-                  : `${post.body.slice(0, BODY_TRUNCATE_LENGTH)}…`
+                  ? displayBody
+                  : `${displayBody.slice(0, BODY_TRUNCATE_LENGTH)}…`
               }
             />
           </p>
@@ -667,6 +746,48 @@ export function PostCard({
             </button>
           )}
         </div>
+      )}
+
+      {editing && (
+        <form
+          onSubmit={handleEdit}
+          className="mt-3 space-y-2 rounded-md border border-border bg-muted/30 p-3"
+        >
+          <label htmlFor={`edit-post-${post.id}`} className="text-sm font-semibold">
+            Edit post
+          </label>
+          <textarea
+            id={`edit-post-${post.id}`}
+            value={editBody}
+            onChange={(event) => setEditBody(event.target.value)}
+            maxLength={10000}
+            rows={Math.min(10, Math.max(3, editBody.split("\n").length))}
+            autoFocus
+            className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-muted-foreground">
+            You can edit your post for 24 hours after publishing. Photos stay the same.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditBody(displayBody);
+                setEditing(false);
+              }}
+              disabled={editSaving}
+              className="min-h-9 rounded-md px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              disabled={editSaving || !editBody.trim()}
+              className="min-h-9 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {editSaving ? "Saving…" : "Save edit"}
+            </button>
+          </div>
+        </form>
       )}
 
       {post.issue_status && (

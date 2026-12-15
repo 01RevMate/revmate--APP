@@ -15,7 +15,7 @@ import {
   type NewsPost,
 } from "@/lib/news";
 import { isVideoUrl, uploadPostVideo, validateVideoFile } from "@/lib/social";
-import { uploadImage, validateImageFile } from "@/lib/uploads";
+import { MAX_POST_IMAGE_BYTES, uploadImage, validateImageFile } from "@/lib/uploads";
 
 const MAX_MEDIA = 10;
 const toLocalInput = (iso: string | null | undefined) =>
@@ -65,7 +65,9 @@ export function AdminNews({ userId }: { userId: string }) {
     try {
       for (const file of files.slice(0, MAX_MEDIA - media.length)) {
         const video = file.type.startsWith("video/");
-        const problem = video ? validateVideoFile(file) : validateImageFile(file);
+        const problem = video
+          ? validateVideoFile(file)
+          : validateImageFile(file, MAX_POST_IMAGE_BYTES);
         if (problem) {
           toast.error(problem);
           continue;

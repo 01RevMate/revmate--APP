@@ -20,8 +20,8 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   else works normally.
 - Setup, once:
   1. Run the SQL file above.
-  2. Create a set of Web Push keys (Lovable can do this: *"generate a VAPID
-     key pair for web push"*, or run `npx web-push generate-vapid-keys`).
+  2. Create a set of Web Push keys (Lovable can do this: _"generate a VAPID
+     key pair for web push"_, or run `npx web-push generate-vapid-keys`).
   3. Add these edge function secrets in Lovable Cloud / Supabase:
      - `VAPID_PUBLIC_KEY` — the public key
      - `VAPID_PRIVATE_KEY` — the private key
@@ -38,6 +38,13 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### C1. Twenty-four-hour post editing
+
+- Files: `drizzle/migrations/0094_apply_post_edit_window_step_47.sql` and `0095_harden_post_edit_window_step_47.sql`; final ready-to-run copy: `sql-to-run/applied/47_post_edit_window.sql`.
+- Applied: 2026-12-15. Types regenerated automatically.
+- Adds an optional edited timestamp and protects member-facing post content after the author's 24-hour edit window. The original publish time cannot be reset by a member. Deletion, moderation, counters and fault-resolution workflows keep their existing rules.
+- Verified live: the column and trigger exist; a recent post edited successfully, an expired post edit was rejected, and a publish-time reset was rejected. No existing posts were changed by the update.
 
 ### B1. No first-day wait before adding a business
 
@@ -120,7 +127,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 - The app checks `business_discovery_ready()`. It returns `true` now.
 - Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
 
-
 - 2026-12-15: Business notifications applied from `sql-to-run/46_business_notifications.sql`, recorded by Lovable as `drizzle/migrations/0093_apply_business_notifications_step_46.sql`. Every statement was unchanged; the migration runner supplied the transaction in place of the file's `BEGIN`/`COMMIT` wrapper. Types regenerated; `SELECT public.business_notifications_ready();` returned `true`; `send-push` redeployed. Original SQL moved unchanged to `sql-to-run/applied/46_business_notifications.sql`.
 
 - 2026-12-15: Business service areas applied exactly from `sql-to-run/44_business_service_areas.sql`, recorded by Lovable as `drizzle/migrations/0092_apply_business_service_areas_step_44.sql` (same SQL as the unjournaled `drizzle/migrations/0091_business_service_areas.sql`; rollback is still `0091_business_service_areas_down.sql`). Types regenerated; `SELECT public.business_service_areas_ready();` returned `true`. The directory was empty, so no existing listing changed. Original SQL moved unchanged to `sql-to-run/applied/44_business_service_areas.sql`.
@@ -149,7 +155,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   store (0067), auctions (0068), feed & badges (0069). Files moved to
   `sql-to-run/applied/`.
 - Group icons (`sql-to-run/applied/22_group_icons.sql`, 0060) — applied by Lovable by 19 October 2026.
-
 
 - 2026-10-05: remove location from posts — 0057 (`sql-to-run/20`). Found
   already applied to the live database by hand: `posts.latitude` /

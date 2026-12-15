@@ -12,6 +12,12 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt C1 — twenty-four-hour post editing (applied)
+
+Applied on 15 December 2026 as `0094_apply_post_edit_window_step_47.sql`, then hardened as `0095_harden_post_edit_window_step_47.sql`. Types regenerated. Recent edits work; expired edits and member attempts to reset the publish time are rejected. The final SQL is at `sql-to-run/applied/47_post_edit_window.sql`. No further run is needed.
+
+---
+
 ## Prompt B3 — business notifications (applied)
 
 Applied on 15 December 2026. The runner supplied its own transaction instead of the file's `BEGIN`/`COMMIT`; every other statement ran unchanged. Types regenerated, `SELECT public.business_notifications_ready();` returned `true` and `send-push` was redeployed. The SQL is at `sql-to-run/applied/46_business_notifications.sql`. No further run is needed.

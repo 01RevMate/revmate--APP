@@ -3718,6 +3718,7 @@ export type Database = {
           category: Database["public"]["Enums"]["post_category"]
           comments_count: number
           created_at: string
+          edited_at: string | null
           group_id: string | null
           has_poll: boolean
           id: string
@@ -3750,6 +3751,7 @@ export type Database = {
           category?: Database["public"]["Enums"]["post_category"]
           comments_count?: number
           created_at?: string
+          edited_at?: string | null
           group_id?: string | null
           has_poll?: boolean
           id?: string
@@ -3781,6 +3783,7 @@ export type Database = {
           category?: Database["public"]["Enums"]["post_category"]
           comments_count?: number
           created_at?: string
+          edited_at?: string | null
           group_id?: string | null
           has_poll?: boolean
           id?: string
@@ -5524,6 +5527,7 @@ export type Database = {
           category: Database["public"]["Enums"]["post_category"]
           comments_count: number
           created_at: string
+          edited_at: string | null
           group_id: string | null
           has_poll: boolean
           id: string
@@ -5572,6 +5576,7 @@ export type Database = {
           category: Database["public"]["Enums"]["post_category"]
           comments_count: number
           created_at: string
+          edited_at: string | null
           group_id: string | null
           has_poll: boolean
           id: string
@@ -5927,6 +5932,7 @@ export type Database = {
           category: Database["public"]["Enums"]["post_category"]
           comments_count: number
           created_at: string
+          edited_at: string | null
           group_id: string | null
           has_poll: boolean
           id: string
@@ -6055,6 +6061,7 @@ export type Database = {
           category: Database["public"]["Enums"]["post_category"]
           comments_count: number
           created_at: string
+          edited_at: string | null
           group_id: string | null
           has_poll: boolean
           id: string

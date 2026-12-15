@@ -31,7 +31,7 @@ import {
   POST_CATEGORY_LABELS,
   type Post,
 } from "@/lib/posts";
-import { validateImageFile, warnAboutImage } from "@/lib/uploads";
+import { MAX_POST_IMAGE_BYTES, validateImageFile, warnAboutImage } from "@/lib/uploads";
 import { useEngagementFeatures, useSocialFeatures } from "@/lib/features";
 import {
   createPollOptions,
@@ -200,7 +200,7 @@ export function PostComposer({
 
     const accepted: { file: File; previewUrl: string }[] = [];
     for (const file of files.slice(0, room)) {
-      const problem = validateImageFile(file);
+      const problem = validateImageFile(file, MAX_POST_IMAGE_BYTES);
       if (problem) {
         toast.error(problem);
         continue;

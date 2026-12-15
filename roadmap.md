@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Done
+
 - [x] Let existing members replay both welcome screens through Settings without resetting their account.
 - [x] Simplify signup welcome into a goal choice and short icon-led walkthrough; all five guides checked at 430px with a temporary member, swap choice opens /swaps, completion persists, and install windows wait until welcome finishes. Nine destination/notification tests passed.
 - [x] Add an optional signed-in notification invitation after welcome setup, with per-member/device dismissal and iPhone home-screen setup.
@@ -12,8 +13,9 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
-- [ ] Let post photos up to the existing 50 MB storage limit through the app's photo picker; keep other photo limits unchanged and test a photo over 5 MB.
-- [ ] Let members edit their own posts for 24 hours, then allow deletion only; enforce the deadline in access rules and test both sides of it.
+
+- [x] Let post photos up to the existing 50 MB storage limit through the app's photo picker; other photo limits unchanged. A real 7.1 MB mobile upload passed, and temporary content was removed.
+- [x] Let members edit their own post text for 24 hours, then allow deletion only; live rules reject expired edits and publish-time resets. Mobile edit/delete checks and 97 rule tests passed.
 - [x] Fix the reported wonky iPhone start-time field on Post a meet and check the neighbouring date/time fields; 393px browser check shows the full value inside a 44px field with no horizontal overflow.
 - [x] Declutter the Meets location tabs on iPhone with shorter labels and one spaced row; Upcoming, My meets and Nearest all fit at 393px.
 - [x] Make coarse location easy to set across Settings, Meets, Buy & Sell, selling and Lendawatt, with explicit permission guidance and postcode fallback; real browser tap saved only LA4 and two privacy-flow tests pass. Fuel/EV and business searches retain their existing direct location flow with clearer guidance.

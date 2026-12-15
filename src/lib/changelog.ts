@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Post photos can now be up to 50 MB, so normal phone photos no longer get stopped at 5 MB. Other photo limits stay the same.",
+      "You can edit your own post text for 24 hours after publishing, with an Edited marker. After that, editing closes and you can still delete the post.",
       "Profiles are tidier: seller score, badges and achievements sit in one row you swipe sideways, under the stats.",
       "Lendawatt: Find a charge is now on screen straight away on smaller phones, and its step screens fit the iPhone screen properly.",
       "Business owners now get a notification when their business is approved, needs changes or isn't approved (with the reason), when edits or upgrades are decided, and when someone leaves a review. Admins get one when something needs checking.",
@@ -56,6 +58,8 @@ export const RELEASES: Release[] = [
     requiredSql: [
       "drizzle/migrations/0092_charger_reports.sql",
       "drizzle/migrations/0093_business_notifications.sql",
+      "drizzle/migrations/0094_apply_post_edit_window_step_47.sql",
+      "drizzle/migrations/0095_harden_post_edit_window_step_47.sql",
     ],
   },
   {
@@ -110,7 +114,13 @@ export const RELEASES: Release[] = [
       "The top search bar has evenly spaced text and icons, without an extra inset box around the words.",
       "Detailed swap ratings and comments are private to the member writing the rating and the member being rated.",
     ],
-    requiredSql: ["drizzle/migrations/0085_private_swap_ratings.sql", "drizzle/migrations/0086_swap_invitation_photo.sql", "drizzle/migrations/0087_swap_saved_listing_photo.sql", "drizzle/migrations/0088_listing_damage_marks.sql", "drizzle/migrations/0090_business_remove_first_day_wait.sql"],
+    requiredSql: [
+      "drizzle/migrations/0085_private_swap_ratings.sql",
+      "drizzle/migrations/0086_swap_invitation_photo.sql",
+      "drizzle/migrations/0087_swap_saved_listing_photo.sql",
+      "drizzle/migrations/0088_listing_damage_marks.sql",
+      "drizzle/migrations/0090_business_remove_first_day_wait.sql",
+    ],
   },
   {
     version: "1.35.0",
@@ -122,10 +132,10 @@ export const RELEASES: Release[] = [
       "Search RevMate from the top of the app for adverts, businesses, car research, member cars, people, groups, hashtags, charging and tools. Results respect each person’s access, so private items stay hidden without breaking the search.",
       "Added 19 source-linked editorial faults with descriptions for the Ford Fiesta, Ford Focus, Nissan Qashqai and Volkswagen Golf, dated 22 November 2026; no unsourced repair costs added.",
       "Car pages, the Faults list and fault posts now load with their content ready, so Google and sharing previews can read them.",
-      "Fault search matches words (\"leak footwell\" finds \"water leak in the footwell\") and no longer loses older fixes. Needs a database update.",
+      'Fault search matches words ("leak footwell" finds "water leak in the footwell") and no longer loses older fixes. Needs a database update.',
       "Common faults can now show where each cost comes from, and costs without a source are hidden.",
       "The sitemap lists every car with a fault or public post, and every public fault post.",
-      "A clearly labelled \"Get a fixed-price quote\" ad slot on car pages and fixed fault posts (off until a deal is switched on).",
+      'A clearly labelled "Get a fixed-price quote" ad slot on car pages and fixed fault posts (off until a deal is switched on).',
       "Business pages now tell Google what kind of business they are (garages and MOT centres as repair shops), show recent reviews and a breadcrumb trail, and have a small shareable rating badge once a business has reviews.",
     ],
     requiredSql: [
@@ -173,8 +183,13 @@ export const RELEASES: Release[] = [
       "Business owners can add photos, keep their hours and details up to date, and reply to reviews.",
       "Many more kinds of business, grouped into sectors: every type of dealership, specialists, glass, wraps, wheel refurb, breakers, hire, storage, driving schools and more.",
     ],
-    fixes: ["Listing pages have a fresher RevMate look, with the price and auction details in their own card."],
-    requiredSql: ["drizzle/migrations/0070_business_profiles.sql", "drizzle/migrations/0071_member_business_management.sql"],
+    fixes: [
+      "Listing pages have a fresher RevMate look, with the price and auction details in their own card.",
+    ],
+    requiredSql: [
+      "drizzle/migrations/0070_business_profiles.sql",
+      "drizzle/migrations/0071_member_business_management.sql",
+    ],
   },
   {
     version: "1.32.0",

@@ -22,12 +22,26 @@ export type PostWithAuthor = Post & {
     | "dislikes_count"
     | "ownership_status"
   > | null;
-  listings: Pick<Tables<"listings">, "id" | "price" | "photos" | "status" | "headline"> & Partial<Pick<Tables<"listings">, "open_to_swaps" | "swap_wanted">> | null;
+  listings:
+    | (Pick<Tables<"listings">, "id" | "price" | "photos" | "status" | "headline"> &
+        Partial<Pick<Tables<"listings">, "open_to_swaps" | "swap_wanted">>)
+    | null;
   community_groups: Pick<Tables<"community_groups">, "name" | "slug" | "visibility"> | null;
   post_images: Pick<PostImage, "id" | "image_url" | "position">[];
 };
 
 export const MAX_IMAGES_PER_POST = 5;
+export const POST_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function canEditPost(
+  post: Pick<Post, "user_id" | "created_at">,
+  userId: string | undefined,
+  now = Date.now(),
+): boolean {
+  if (!userId || post.user_id !== userId) return false;
+  const age = now - Date.parse(post.created_at);
+  return age >= 0 && age < POST_EDIT_WINDOW_MS;
+}
 
 export type CommentWithAuthor = PostComment & {
   profiles: Pick<Tables<"profiles">, "username" | "avatar_url"> | null;
@@ -163,6 +177,17 @@ export async function attachImagesToPost(postId: string, imageUrls: string[]) {
     .from("post_images")
     .insert(imageUrls.map((image_url, position) => ({ post_id: postId, image_url, position })));
   if (error) throw error;
+}
+
+export async function editPost(postId: string, body: string) {
+  const { data, error } = await supabase
+    .from("posts")
+    .update({ body: body.trim() })
+    .eq("id", postId)
+    .select("body, edited_at")
+    .single();
+  if (error) throw error;
+  return data;
 }
 
 export async function deletePost(postId: string) {

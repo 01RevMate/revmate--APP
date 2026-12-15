@@ -17,7 +17,7 @@ import {
   type Story,
 } from "@/lib/engagement";
 import { uploadPostImage } from "@/lib/posts";
-import { validateImageFile } from "@/lib/uploads";
+import { MAX_POST_IMAGE_BYTES, validateImageFile } from "@/lib/uploads";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 
 const IMAGE_STORY_MS = 5000;
@@ -79,7 +79,7 @@ export function StoriesRow() {
       toast.error("Pit Stops are for photos — post videos to the feed and they'll show in Revs.");
       return;
     }
-    const problem = validateImageFile(file);
+    const problem = validateImageFile(file, MAX_POST_IMAGE_BYTES);
     if (problem) {
       toast.error(problem);
       return;

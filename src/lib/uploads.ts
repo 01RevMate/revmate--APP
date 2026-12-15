@@ -2,18 +2,20 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 // Client-side guardrails matching the storage buckets' server-side
-// file_size_limit / allowed_mime_types (drizzle/migrations/0008, 0010) —
+// file_size_limit / allowed_mime_types (drizzle/migrations/0008, 0010, 0031) —
 // this just gives instant feedback; the server enforces the real limit
-// regardless of what the browser sends.
+// regardless of what the browser sends. Post storage allows larger files than
+// profile, garage and marketplace photos.
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+export const MAX_POST_IMAGE_BYTES = 50 * 1024 * 1024; // 50MB
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-export function validateImageFile(file: File): string | null {
+export function validateImageFile(file: File, maxBytes: number = MAX_IMAGE_BYTES): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     return `${file.name} isn't a supported image type.`;
   }
-  if (file.size > MAX_IMAGE_BYTES) {
-    return `${file.name} is over ${MAX_IMAGE_BYTES / (1024 * 1024)}MB.`;
+  if (file.size > maxBytes) {
+    return `${file.name} is over ${maxBytes / (1024 * 1024)}MB.`;
   }
   return null;
 }
