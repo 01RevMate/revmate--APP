@@ -38,13 +38,16 @@ export const RELEASES: Release[] = [
       "Recovery businesses can list what they recover (EVs, vans, motorbikes, flatbed, 24/7 and more), and you can filter for recovery that takes EVs.",
       "Fix a problem can start with Electric already picked from EV help.",
     ],
+    fixes: [
+      "Businesses that only travel to customers are no longer shown an address box when they reopen their listing.",
+    ],
     requiredSql: ["drizzle/migrations/0092_charger_reports.sql"],
   },
   {
     version: "1.37.0",
     date: "2026-12-11",
     title: "Find a business, rebuilt",
-    status: "needs_database_update",
+    status: "live",
     highlights: [
       "Find a car business has a new layout: tap what you need, type a town or postcode or tap Use my location, and see clear result cards with photos, ratings, opening times and Call or Directions buttons.",
       "Mobile services only say they cover your area when they really do. Otherwise they say Check they cover you, and you can search the whole UK when nothing is nearby.",

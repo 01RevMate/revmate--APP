@@ -1102,12 +1102,15 @@ export type Database = {
           approval_status: string
           approved_at: string | null
           approved_by: string | null
+          booking_url: string | null
           category: string
           contact_name: string | null
+          coverage_url: string | null
           covers_areas: string[]
           created_at: string
           description: string
           email: string | null
+          excluded_areas: string[]
           id: string
           legacy_approved: boolean
           legacy_approved_at: string | null
@@ -1124,6 +1127,7 @@ export type Database = {
           review_reason: string | null
           reviews_count: number
           serves_nationwide: boolean
+          service_mode: string
           services: string[]
           status: string
           submitted_at: string | null
@@ -1143,12 +1147,15 @@ export type Database = {
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          booking_url?: string | null
           category: string
           contact_name?: string | null
+          coverage_url?: string | null
           covers_areas?: string[]
           created_at?: string
           description?: string
           email?: string | null
+          excluded_areas?: string[]
           id?: string
           legacy_approved?: boolean
           legacy_approved_at?: string | null
@@ -1165,6 +1172,7 @@ export type Database = {
           review_reason?: string | null
           reviews_count?: number
           serves_nationwide?: boolean
+          service_mode?: string
           services?: string[]
           status?: string
           submitted_at?: string | null
@@ -1183,12 +1191,15 @@ export type Database = {
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          booking_url?: string | null
           category?: string
           contact_name?: string | null
+          coverage_url?: string | null
           covers_areas?: string[]
           created_at?: string
           description?: string
           email?: string | null
+          excluded_areas?: string[]
           id?: string
           legacy_approved?: boolean
           legacy_approved_at?: string | null
@@ -1205,6 +1216,7 @@ export type Database = {
           review_reason?: string | null
           reviews_count?: number
           serves_nationwide?: boolean
+          service_mode?: string
           services?: string[]
           status?: string
           submitted_at?: string | null
@@ -5437,6 +5449,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      business_service_areas_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       business_trust_ready: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -5972,6 +5988,50 @@ export type Database = {
           town: string
           trust_level: string
           verified: boolean
+        }[]
+      }
+      search_businesses_v2: {
+        Args: {
+          p_all_uk?: boolean
+          p_area?: string
+          p_categories?: string[]
+          p_intent?: string[]
+          p_limit?: number
+          p_min_rating?: number
+          p_offset?: number
+          p_open_now?: boolean
+          p_query?: string
+          p_sort?: string
+          p_trusted_only?: boolean
+        }
+        Returns: {
+          address: string
+          booking_url: string
+          category: string
+          coverage: string
+          coverage_url: string
+          description: string
+          id: string
+          logo_url: string
+          match_tier: number
+          name: string
+          opening_hours: Json
+          phone: string
+          photo_url: string
+          postcode_district: string
+          promoted: boolean
+          rating_avg: number
+          rating_score: number
+          reviews_count: number
+          searched_district: string
+          serves_nationwide: boolean
+          service_mode: string
+          services: string[]
+          total_count: number
+          town: string
+          trust_level: string
+          verified: boolean
+          website: string
         }[]
       }
       search_issue_posts: {

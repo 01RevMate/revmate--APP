@@ -18,17 +18,9 @@ Applied exactly on 15 December 2026. Types regenerated and `SELECT public.charge
 
 ---
 
-## Prompt B2 — business service areas (pending)
+## Prompt B2 — business service areas (applied)
 
-Run after B1.
-
-> Run `sql-to-run/44_business_service_areas.sql` exactly as written on the live database. Don't change it; it's
-> safe to re-run. It adds service_mode, excluded_areas, booking_url and coverage_url to businesses, area
-> validation and a coverage-review guard, updates submit_business_revision and admin_review_revision, and adds
-> search_businesses_v2 and business_service_areas_ready. Afterwards regenerate the Supabase types and confirm
-> `SELECT public.business_service_areas_ready();` returns true and
-> `SELECT service_mode, count(*) FROM public.businesses GROUP BY 1;` returns counts. Then move the file to
-> `sql-to-run/applied/` and its entry to "Applied" in `PENDING_SQL.md`.
+Applied exactly on 15 December 2026. Types regenerated and `SELECT public.business_service_areas_ready();` returned `true`. The unchanged SQL is at `sql-to-run/applied/44_business_service_areas.sql`. No further run is needed.
 
 ---
 
