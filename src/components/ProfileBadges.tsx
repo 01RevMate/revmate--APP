@@ -11,6 +11,7 @@ const PILL =
 /**
  * Seller score, earned badges and achievements in one row that swipes sideways,
  * so a busy profile stays one line tall instead of a wall of pills.
+ * Used on member profiles (u.$username).
  */
 export function ProfileBadges({ userId }: { userId: string }) {
   const badges = useBadges(userId);
