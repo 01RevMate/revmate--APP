@@ -1,24 +1,26 @@
 import chargerLogo from "@/assets/lendawatt-logo.jpg.asset.json";
-import { ChargingVehiclePicker } from "@/components/ChargingVehiclePicker";
 import { fetchGarage } from "@/lib/garage";
 import { defaultChargingCar, chargingCarLabel, chargeMessage, type ChargingVehicle } from "@/lib/evVehicle";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { searchRadius, bandWithinRadius, RANGE_SAFETY_MILES } from "@/lib/rangeRadius";
 import { fetchChargers, boundsAround, kmBetween, type Charger } from "@/lib/evChargers";
-import { LendawattIntro } from "@/components/LendawattIntro";
 import { ChargeRadar } from "@/components/ChargeRadar";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { fetchOrCreateConversation, sendMessage } from "@/lib/messages";
-import { CompatibilityNote, useChargerCompat } from "@/components/ChargerCompatibility";
 import { CommunityChargerLogo } from "@/components/CommunityChargerLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Check,
+  ChevronDown,
   ChevronLeft,
+  ChevronRight,
+  LocateFixed,
+  Minus,
+  Plus,
+  X,
   Loader2,
   Frown,
-  ArrowUpDown,
   MapPin,
   Phone,
   ShieldAlert,
@@ -112,104 +114,105 @@ function CommunityChargersPage() {
     }
   }, [search.tab, search.group]);
 
-  return (
-    <div className="charge-theme lw-edge min-h-screen">
-      <LendawattIntro />
-    <div className="mx-auto max-w-2xl px-4 py-6 pb-28">
-      <Link to="/ev-chargers" className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-        <ChevronLeft className="size-4" /> EV chargers
-      </Link>
-      <header className="mt-8 text-center text-foreground">
-        <LendawattBrand />
-        <h1 className="mt-5 text-3xl font-extrabold leading-tight">Lendawatt</h1>
-        <p className="mx-auto mt-3 max-w-sm text-base leading-relaxed text-muted-foreground">EV drivers helping each other when the range runs low.</p>
-        <NetworkStats />
-      </header>
+  const subTabs =
+    group === "driver"
+      ? ([["need", "Find a charge"], ["requests", "My requests"]] as const)
+      : ([["host", "My charger"], ["requests", "Requests"], ["settings", "Settings"]] as const);
 
-      {!user ? (
-        <div className="mt-10">
-          <section className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <h2 className="text-lg font-semibold text-foreground">EV run out of charge?</h2>
-            <p>If your electric car is low on battery and there's no public charger in range, Lendawatt helps you look for RevMate members nearby who offer their home charger in an emergency.</p>
-            <p>Tell us how many miles you have left and your postcode. We'll search for hosts within reach, or nearby public chargers if no hosts are found. Availability isn't guaranteed.</p>
-            <p>Hosts approve each request before sharing a temporary meeting place with that driver only. Requests and conversations stay inside RevMate; no phone numbers are shared.</p>
-          </section>
-          <div className="mt-8">
-          <p className="text-base">Sign in to find a member's charger or offer yours. It's for members aged 18 and over.</p>
-          <Button className="mt-3" onClick={() => openAuth("Create a free account to join the community charger network.")}>
-            Sign in or join
-          </Button>
+  return (
+    <div className="charge-theme min-h-screen">
+      <div className="mx-auto max-w-xl px-4 pb-28 pt-3">
+        <Link to="/ev-chargers" className="inline-flex min-h-9 items-center gap-1 text-sm text-muted-foreground">
+          <ChevronLeft className="size-4" /> EV chargers
+        </Link>
+        <header className="mt-3 flex items-center gap-3">
+          <CommunityChargerLogo className="size-12 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold leading-tight">Lendawatt</h1>
+            <p className="text-sm text-muted-foreground">EV drivers helping each other when range runs low.</p>
           </div>
-        </div>
-      ) : (
-        <>
-          <div className="mt-10 grid grid-cols-2 gap-3">
-            {([
-              ["driver", "I need a charge", "Find a host nearby", "need"],
-              ["hosting", "My charger", "Share yours, manage it", "host"],
-            ] as const).map(([g, title, sub, first]) => {
-              const active = g === "driver" ? tab === "need" || (tab === "requests" && group === "driver") : tab === "host" || tab === "settings" || (tab === "requests" && group === "hosting");
-              return (
+        </header>
+        <NetworkStats />
+
+        {!user ? (
+          <div className="mt-6 space-y-4">
+            <div className="rounded-3xl bg-card p-5">
+              <p className="text-lg font-semibold">Run out of range?</p>
+              <ol className="mt-3 space-y-3 text-sm">
+                {[
+                  "Tell us your car and how many miles you've got left.",
+                  "We find members nearby who'll lend their home charger, or the nearest public chargers.",
+                  "Message the host. They share a meeting place with you only, and nobody's phone number is shared.",
+                ].map((t, i) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
+                    <span className="text-muted-foreground">{t}</span>
+                  </li>
+                ))}
+              </ol>
+              <Button className="mt-5 h-12 w-full rounded-full text-base" onClick={() => openAuth("Create a free account to join the community charger network.")}>
+                Sign in or join free
+              </Button>
+              <p className="mt-2 text-center text-xs text-muted-foreground">For members aged 18 and over.</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mt-6 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Lendawatt">
+              {([
+                ["driver", "I need a charge", "need"],
+                ["hosting", "My charger", "host"],
+              ] as const).map(([g, label, first]) => (
                 <button
                   key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={group === g}
                   onClick={() => { setGroup(g); setTab(first); }}
-                  className={`rounded-2xl border-2 p-4 text-center transition-all ${active ? "border-primary bg-primary text-primary-foreground shadow-[0_0_18px_var(--primary)]" : "border-primary/40 bg-primary/15 hover:border-primary"}`}
+                  className={`min-h-11 rounded-full text-sm font-semibold transition-colors ${group === g ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
                 >
-                  <span className="block font-semibold">{title}</span>
-                  <span className={`mt-0.5 block text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{sub}</span>
+                  {label}
                 </button>
-              );
-            })}
-          </div>
-          <nav className="-mx-4 mt-6 flex gap-6 overflow-x-auto border-b border-border px-4 text-sm">
-            {(group === "driver"
-              ? ([["need", "Find a charge"], ["requests", "My requests"]] as const)
-              : ([["host", "My charger"], ["requests", "Requests"], ["settings", "Settings"]] as const)
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setTab(k)}
-                className={`-mb-px shrink-0 border-b-2 pb-3 font-semibold transition-colors ${tab === k ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-          <div className="mt-8">
-          {tab === "need" && <NeedCharge onSent={() => setTab("requests")} />}
-          {tab === "host" && <HostSetup userId={user.id} onSettings={() => { setGroup("hosting"); setTab("settings"); }} />}
-          {tab === "requests" && <Requests group={group} />}
-          {tab === "settings" && <SettingsPanel userId={user.id} onHost={() => { setGroup("hosting"); setTab("host"); }} />}
-          </div>
-        </>
-      )}
+              ))}
+            </div>
+            <nav className="mt-4 flex gap-2" aria-label="Sections">
+              {subTabs.map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setTab(k)}
+                  aria-current={tab === k ? "page" : undefined}
+                  className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${tab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="mt-5">
+              {tab === "need" && <NeedCharge onSent={() => setTab("requests")} />}
+              {tab === "host" && <HostSetup userId={user.id} onSettings={() => { setGroup("hosting"); setTab("settings"); }} />}
+              {tab === "requests" && <Requests group={group} />}
+              {tab === "settings" && <SettingsPanel userId={user.id} onHost={() => { setGroup("hosting"); setTab("host"); }} />}
+            </div>
+          </>
+        )}
 
-      <details className="group mt-14 border-t border-border pt-6 text-sm">
-        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-muted-foreground"><ShieldAlert className="size-4" /> How it works and staying safe <span className="ml-auto text-xs group-open:hidden">Show</span></summary>
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
-          <li>Any arrangement is between members. RevMate doesn't check chargers or homes, and it isn't part of any deal.</li>
-          <li>RevMate never takes or handles money. If a host charges, you agree it with them directly.</li>
-          <li>Hosts are responsible for their own charger and cable. Drivers should use their own cable where they can.</li>
-          <li>If you're in danger, call 999. For a breakdown, call your breakdown cover first.</li>
-          <li>Hosts can see the profile of anyone who asks, and drivers can see the host's profile, so you know who you're meeting.</li>
-          <li>Everything is arranged inside RevMate. Phone numbers are never shared.</li>
-          <li>Hosts' location is kept to about 1 km. An exact meeting place is only shown to the driver the host approves, and it's deleted after 4 hours.</li>
-        </ul>
-      </details>
-      <StrandedPanel />
-    </div>
-    </div>
-  );
-}
-
-function LendawattBrand() {
-  return (
-    <div className="text-center">
-      <p className="mb-4 text-xs font-bold uppercase text-primary">Lendawatt Community · by RevMate</p>
-      <div className="flex items-center justify-center gap-5">
-        <img src="/brand/revmate-logo-dark.png" alt="RevMate" className="h-12 w-20 object-contain" />
-        <span className="text-xl text-muted-foreground" aria-hidden="true">+</span>
-        <CommunityChargerLogo className="size-16" />
+        <details className="group mt-10 rounded-3xl bg-card p-5 text-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+            <ShieldAlert className="size-4 text-primary" /> How it works and staying safe
+            <ChevronDown className="ml-auto size-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
+            <li>Any arrangement is between members. RevMate doesn't check chargers or homes, and it isn't part of any deal.</li>
+            <li>RevMate never takes or handles money. If a host charges, you agree it with them directly.</li>
+            <li>Hosts are responsible for their own charger and cable. Drivers should use their own cable where they can.</li>
+            <li>If you're in danger, call 999. For a breakdown, call your breakdown cover first.</li>
+            <li>Hosts can see the profile of anyone who asks, and drivers can see the host's profile, so you know who you're meeting.</li>
+            <li>Everything is arranged inside RevMate. Phone numbers are never shared.</li>
+            <li>Hosts' location is kept to about 1 km. An exact meeting place is only shown to the driver the host approves, and it's deleted after 4 hours.</li>
+          </ul>
+        </details>
+        <StrandedPanel />
       </div>
     </div>
   );
@@ -217,13 +220,115 @@ function LendawattBrand() {
 
 function StrandedPanel() {
   return (
-    <div className="lw-help mt-8 rounded-lg border border-destructive/60 bg-destructive/10 p-5 text-sm">
-      <p className="flex items-center justify-center gap-2 font-semibold"><Phone className="size-4" /> Stranded right now?</p>
-      <p className="mt-2 text-center leading-relaxed text-muted-foreground">
+    <div className="lw-help mt-4 rounded-3xl bg-card p-5 text-sm">
+      <p className="flex items-center gap-2 font-semibold"><Phone className="size-4 text-destructive" /> Stranded right now?</p>
+      <p className="mt-2 leading-relaxed text-muted-foreground">
         If you're unsafe, call <a className="font-semibold text-foreground underline" href="tel:999">999</a>. On a motorway, National Highways is on{" "}
         <a className="font-semibold text-foreground underline" href="tel:03001235000">0300 123 5000</a>. Many breakdown services can tow an EV to a charger.{" "}
         <Link to="/ev-chargers" className="font-semibold text-foreground underline">See public chargers on the map</Link>.
       </p>
+    </div>
+  );
+}
+
+/** Plain plug check (no AI): what the driver needs to know about this host's charger. */
+function plugFit(carConnector: string, hostConnector: string): { ok: boolean | null; text: string } {
+  if (hostConnector === "three_pin")
+    return carConnector === "three_pin"
+      ? { ok: true, text: "3-pin plug: use your car's portable charging lead. It's slow, about 8–10 miles an hour." }
+      : { ok: null, text: "3-pin plug: you'll need your car's portable charging lead. It's slow, about 8–10 miles an hour." };
+  if (hostConnector === "type2_tethered")
+    return carConnector === "type2"
+      ? { ok: true, text: "The host's Type 2 cable plugs straight into your car." }
+      : { ok: null, text: "A Type 2 cable is attached. It fits almost every EV sold in the UK since about 2015. Some older cars, like early Nissan Leafs, use Type 1." };
+  if (hostConnector === "type2_socket")
+    return { ok: carConnector === "type2" ? true : null, text: "Type 2 socket: bring your own Type 2 charging cable." };
+  return { ok: null, text: "Check plugs and cables with the host before you travel." };
+}
+
+const MILES_QUICK = [5, 10, 20, 30, 50];
+const FLOW_STEPS = ["Your car", "Range", "Location", "Chargers"];
+
+/** Big, friendly miles input: tap to type, − / + (hold to repeat), quick picks and a battery bar. */
+function MilesPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const n = value ? Number(value) : 0;
+  const hold = useRef<number | null>(null);
+  const set = (next: number) => onChange(String(Math.max(0, Math.min(400, next))));
+  const start = (delta: number) => {
+    set(n + delta);
+    let cur = n + delta;
+    const stopAt = Date.now();
+    hold.current = window.setInterval(() => {
+      cur = Math.max(0, Math.min(400, cur + delta * (Date.now() - stopAt > 1200 ? 5 : 1)));
+      onChange(String(cur));
+    }, 120);
+  };
+  const stop = () => {
+    if (hold.current) window.clearInterval(hold.current);
+    hold.current = null;
+  };
+  useEffect(() => stop, []);
+  const pct = Math.min(100, (n / 150) * 100);
+  const tone = n <= 10 ? "bg-red-500" : n <= 25 ? "bg-amber-400" : "bg-primary";
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          aria-label="Fewer miles"
+          onPointerDown={() => start(-1)}
+          onPointerUp={stop}
+          onPointerLeave={stop}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && set(n - 1)}
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-foreground active:scale-95"
+        >
+          <Minus className="size-6" />
+        </button>
+        <label className="flex min-w-0 flex-1 flex-col items-center">
+          <span className="sr-only">Miles left</span>
+          <input
+            key={value === "" ? "empty" : "n"}
+            inputMode="numeric"
+            enterKeyHint="done"
+            value={value}
+            onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 3))}
+            placeholder="0"
+            aria-label="Miles left"
+            className="lw-miles w-full bg-transparent text-center text-7xl font-bold tabular-nums text-foreground outline-none transition-transform duration-150 placeholder:text-muted-foreground/40 focus:scale-105"
+          />
+          <span className="text-sm font-medium text-muted-foreground">miles left</span>
+        </label>
+        <button
+          type="button"
+          aria-label="More miles"
+          onPointerDown={() => start(1)}
+          onPointerUp={stop}
+          onPointerLeave={stop}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && set(n + 1)}
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-card text-foreground active:scale-95"
+        >
+          <Plus className="size-6" />
+        </button>
+      </div>
+      <div className="mx-auto flex max-w-xs items-center gap-1.5" aria-hidden>
+        <div className="h-5 flex-1 overflow-hidden rounded-md border-2 border-muted-foreground/40 p-0.5">
+          <div className={`h-full rounded-sm transition-all duration-500 ease-out ${tone}`} style={{ width: `${Math.max(pct, n > 0 ? 4 : 0)}%` }} />
+        </div>
+        <span className="h-2.5 w-1 rounded-r bg-muted-foreground/40" />
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {MILES_QUICK.map((q) => (
+          <button
+            key={q}
+            type="button"
+            onClick={() => set(q)}
+            aria-pressed={n === q}
+            className={`min-h-10 min-w-14 rounded-full px-4 text-sm font-semibold transition-colors ${n === q ? "bg-primary text-primary-foreground" : "bg-card"}`}
+          >
+            {q}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -246,10 +351,12 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
   const [busy, setBusy] = useState(false);
   const [hosts, setHosts] = useState<NearbyHost[] | null>(null);
   const [picked, setPicked] = useState<NearbyHost | null>(null);
-  const compat = useChargerCompat(picked ? [picked] : null, carId !== "other" ? carId : undefined, vehicle, connector);
-  const [asking, setAsking] = useState<NearbyHost | null>(null);
-
+  const [asking, setAsking] = useState(false);
   const [publicNear, setPublicNear] = useState<{ c: Charger; miles: number }[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   async function search(lat: number, lng: number) {
     setPublicNear(null);
     const found = (await findNearbyHosts(lat, lng, emergency)).filter((h) => bandWithinRadius(h.band_order, radius));
@@ -274,8 +381,10 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
       }
     }
     setHosts(found);
+    setStep(3);
   }
   async function byPostcode() {
+    if (!postcode.trim()) return;
     setBusy(true);
     try {
       const p = await lookupDistrict(postcode);
@@ -299,236 +408,301 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
     }
   }
 
-  const [step, setStep] = useState(0);
-  const miles = milesLeft ? Number(milesLeft) : 0;
-  const goResults = async (fn: () => Promise<void> | void) => {
-    await fn();
-  };
-  useEffect(() => {
-    if (hosts) setStep(2);
-  }, [hosts]);
-  const STEPS = ["Range", "Location", "Hosts", "Charge"];
-
-  const [open, setOpen] = useState(false);
-  const [sub, setSub] = useState(0);
-  const wizardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { wizardRef.current?.scrollTo({ top: 0 }); }, [step, sub]);
-  function close(o: boolean) {
-    setOpen(o);
-    if (!o) { setStep(0); setHosts(null); setPicked(null); setPublicNear(null); }
+  function close() {
+    setOpen(false);
+    setStep(0);
+    setHosts(null);
+    setPicked(null);
+    setAsking(false);
+    setPublicNear(null);
   }
+  function back() {
+    if (asking) return setAsking(false);
+    if (picked) return setPicked(null);
+    if (step === 0) return close();
+    if (step === 3) setHosts(null);
+    setStep(step - 1);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [step, picked, asking]);
+
+  const title = asking && picked ? `Message ${picked.username}` : picked ? picked.username : FLOW_STEPS[step];
+  const fit = picked ? plugFit(connector, picked.connector) : null;
 
   return (
     <>
-    <div className="lw-box lw-magic space-y-4 bg-card p-6 text-center sm:p-8">
-      <p className="text-lg font-semibold">Low on range?</p>
-      <p className="text-sm text-muted-foreground">Find a Lendawatt host or public charger within reach.</p>
-      <Button className="h-14 w-full text-base shadow-[0_0_18px_var(--primary)]" onClick={() => setOpen(true)}>Find a charge</Button>
-    </div>
-    <Dialog open={open} onOpenChange={close}>
-    <DialogContent ref={wizardRef} className="charge-theme lw-wizard lw-magic max-h-[85dvh] max-sm:top-[calc(env(safe-area-inset-top)+1rem)] max-sm:translate-y-0 max-sm:max-h-[calc(100dvh-env(safe-area-inset-top)-2rem)] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg p-5 sm:max-w-xl sm:p-8">
-    <div className="pb-2 pt-2">
-      <div className="flex items-center justify-center gap-3"><img src="/brand/revmate-logo-dark.png" alt="RevMate" className="h-8 w-14 object-contain" /><CommunityChargerLogo className="size-10" /></div>
-      <DialogTitle className="mt-3 text-center text-xl">Find a charge</DialogTitle>
-      <DialogDescription className="sr-only">Find a host using your car and remaining range.</DialogDescription>
-    </div>
-    <div className="space-y-7">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
-        <span className="font-semibold tabular-nums text-primary">{Math.round(((step + 1) / STEPS.length) * 100)}%</span>
+      <div className="rounded-3xl bg-card p-6">
+        <p className="text-xl font-bold">Low on range?</p>
+        <p className="mt-1 text-sm text-muted-foreground">Find a member's home charger or a public charger you can reach. It takes about a minute.</p>
+        <Button className="mt-5 h-14 w-full rounded-full text-base" onClick={() => setOpen(true)}>
+          <Zap className="size-5" /> Find a charge
+        </Button>
       </div>
-      <ol className="-mt-4 flex gap-2" aria-label="Steps">
-        {STEPS.map((s, i) => (
-          <li key={s} className="flex-1">
-            <button
-              type="button"
-              disabled={i > step}
-              onClick={() => { setStep(i); if (i < 3) setPicked(null); }}
-              className={`h-1.5 w-full rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-muted"}`}
-              aria-label={`Step ${i + 1}: ${s}`}
-            />
-            <span className={`mt-1.5 block text-xs ${i === step ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s}</span>
-          </li>
-        ))}
-      </ol>
 
-      <div key={step} className="animate-in fade-in slide-in-from-right-6 duration-300">
-        {step === 0 && (
-          <div className="space-y-6">
-            <ChargingVehiclePicker cars={cars} selectedId={carId} vehicle={vehicle} connector={connector} onSelect={(id) => { setSelectedId(id); setConnector("not_sure"); }} onVehicle={setOtherCar} onConnector={setConnector} />
-            {carsLoading && <p className="text-sm text-muted-foreground">Loading your garage…</p>}
-            {carsError && <p role="alert" className="text-sm text-destructive">Couldn't load your garage. You can enter another car.</p>}
-            <div>
-              <p className="text-center text-xl font-semibold leading-snug">How many miles have you got left?</p>
-              <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">We keep {RANGE_SAFETY_MILES} miles spare in case your range is optimistic.</p>
-            </div>
-            <label className="lw-miles-wrap flex items-baseline justify-center gap-2 py-4">
-              <input
-                inputMode="numeric"
-                enterKeyHint="done"
-                onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
-                value={milesLeft}
-                onChange={(e) => setMilesLeft(e.target.value.replace(/\D/g, "").slice(0, 3))}
-                placeholder="0"
-                aria-label="Miles left"
-                className="lw-miles w-56 bg-transparent text-center text-8xl font-bold tabular-nums text-primary outline-none placeholder:text-primary/30"
-              />
-              <span className="text-lg font-medium text-muted-foreground">miles</span>
-            </label>
-            {milesLeft && (
-              <p className="text-center text-sm text-muted-foreground">
-                {radius > 0 ? `We'll look within ${radius} miles.` : "That's very low — we'll show only the closest hosts. Call your breakdown cover too."}
-              </p>
-            )}
-            <div>
-              <p className="text-center text-sm font-semibold">Is this an emergency?</p>
-              <div className="mt-3 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Is this an emergency?">
-                {([[true, "Yes", "I can't reach a public charger"], [false, "No", "Planning ahead"]] as const).map(([v, t, sub]) => (
-                  <Button
-                    variant="outline"
-                    key={String(v)}
-                    type="button"
-                    role="radio"
-                    aria-checked={emergency === v}
-                    onClick={() => setEmergency(v)}
-                    className={`h-auto min-h-24 flex-col gap-1 whitespace-normal lw-glow rounded-2xl border-0 p-3 text-center transition-all ${emergency === v ? "lw-glow-on bg-primary/25 text-foreground" : "bg-card text-foreground"}`}
-                  >
-                    <span className="block font-semibold">{t}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{sub}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <Button className="h-12 w-full" disabled={!milesLeft || !ready} onClick={() => setStep(1)}>Next</Button>
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label="Find a charge" className="charge-theme fixed inset-0 z-[60] flex flex-col bg-background">
+          <div className="flex items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <button type="button" onClick={back} aria-label="Back" className="flex size-10 items-center justify-center rounded-full hover:bg-card">
+              <ChevronLeft className="size-6" />
+            </button>
+            <p className="min-w-0 flex-1 truncate text-center text-base font-semibold">{title}</p>
+            <button type="button" onClick={close} aria-label="Close" className="flex size-10 items-center justify-center rounded-full hover:bg-card">
+              <X className="size-5" />
+            </button>
           </div>
-        )}
-
-        {step === 1 && busy && <ChargeRadar label="Searching for chargers near you…" />}
-        {step === 1 && !busy && (
-          <div className="space-y-5">
-            <div>
-              <p className="text-lg font-semibold">Where are you?</p>
-              <p className="mt-1 text-sm text-muted-foreground">Rounded to about 1 km, used for this search only and not saved.</p>
-            </div>
-            <Input className="h-12" value={postcode} onChange={(e) => setPostcode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && postcode.trim() && goResults(byPostcode)} placeholder="Postcode or area, e.g. LS6" />
-            <Button className="h-12 w-full" onClick={() => goResults(byPostcode)} disabled={busy || !postcode.trim()}>
-              {busy ? <Loader2 className="size-4 animate-spin" /> : "Next"}
-            </Button>
-            <Button variant="outline" className="h-12 w-full" onClick={byGps} disabled={busy}>
-              <MapPin className="size-4" /> Use where I am
-            </Button>
-            <Button variant="ghost" className="w-full" onClick={() => setStep(0)}>Back</Button>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-5">
-            <div className="flex items-end justify-between">
-              <p className="text-lg font-semibold">Hosts near you</p>
-              <button type="button" className="text-sm text-primary underline" onClick={() => { setHosts(null); setStep(1); }}>Change area</button>
-            </div>
-            {hosts && hosts.length === 0 && publicNear === null && <ChargeRadar label="Checking public chargers nearby…" />}
-            {hosts && hosts.length === 0 && publicNear && publicNear.length > 0 && (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">No Lendawatt hosts in range yet, so here are public chargers you can reach.</p>
-                {publicNear.map(({ c, miles: m }, i) => (
-                  <a
-                    key={c.id}
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ animationDelay: `${i * 60}ms` }}
-                    className="block animate-in fade-in slide-in-from-bottom-2 fill-mode-both rounded-lg border border-border bg-card p-5 transition hover:border-primary"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{c.name}</span>
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{m.toFixed(1)} mi</span>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {[c.operator, c.maxKw ? `${c.maxKw} kW` : null, c.fee === "free" ? "Free" : null].filter(Boolean).join(" · ") || "Public charger"} · Tap for directions
-                    </p>
-                  </a>
-                ))}
-              </div>
-            )}
-            {hosts && hosts.length === 0 && publicNear && publicNear.length === 0 && (
-              <div className="animate-in fade-in zoom-in-95 rounded-lg border border-border bg-card p-8 text-center">
-                <Frown className="mx-auto size-14 text-primary" aria-hidden />
-                <p className="mt-3 text-lg font-semibold">We're really sorry</p>
-                <p className="mt-1 text-sm text-muted-foreground">We couldn't find a Lendawatt host or a public charger within reach. Here's who can help right now.</p>
-                <div className="mt-5 grid gap-2">
-                  <Button asChild className="h-12"><a href="tel:999">Unsafe? Call 999</a></Button>
-                  <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal"><a href="tel:03001235000">Motorway: National Highways 0300 123 5000</a></Button>
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">Many breakdown services can tow an EV to a charger, so call your breakdown cover too.</p>
-              </div>
-            )}
-            {hosts?.map((h, i) => (
-              <button
-                key={h.host_id}
-                type="button"
-                onClick={() => { setPicked(h); setSub(0); setStep(3); }}
-                style={{ animationDelay: `${i * 80}ms` }}
-                className="flex w-full animate-in fade-in slide-in-from-bottom-2 fill-mode-both items-center gap-4 lw-magic p-4 text-left"
-              >
-                <HostAvatar name={h.username} src={h.avatar_url} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{h.username}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{h.kw} kW · {h.cost === "free" ? "Free" : "Small fee"}</p>
-                </div>
-                <span className="shrink-0 text-sm font-semibold text-primary">{h.band}</span>
-              </button>
+          <div className="mx-auto flex w-full max-w-md gap-1.5 px-4" aria-label={`Step ${step + 1} of ${FLOW_STEPS.length}`}>
+            {FLOW_STEPS.map((s, i) => (
+              <span key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= step ? "bg-primary" : "bg-muted"}`} />
             ))}
-            <Button variant="ghost" className="w-full" onClick={() => { setHosts(null); setStep(1); }}>Back</Button>
           </div>
-        )}
 
-        {step === 3 && picked && (
-          <div className="space-y-6">
-            <div className="flex justify-center gap-1.5" aria-hidden>
-              {[0, 1].map((i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-500 ${i === sub ? "w-8 bg-primary" : "w-1.5 bg-muted"}`} />)}
-            </div>
-
-            {sub === 0 && (
-              <div key="s0" className="animate-in fade-in slide-in-from-right-6 duration-500 space-y-6">
-                <div className="flex items-center justify-center gap-3">
-                  <HostAvatar name={picked.username} src={picked.avatar_url} />
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+            <div key={`${step}-${picked?.host_id ?? ""}-${asking}`} className="mx-auto w-full max-w-md animate-in fade-in slide-in-from-right-4 px-4 pb-8 pt-6 duration-300">
+              {step === 0 && (
+                <div className="space-y-6">
                   <div>
-                    <p className="font-bold">{picked.username}</p>
-                    <p className="text-sm font-semibold text-primary">{picked.band}</p>
+                    <h2 className="text-2xl font-bold">Which car needs a charge?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">So we can check it fits the charger.</p>
+                  </div>
+                  <div className="grid gap-2" role="radiogroup" aria-label="Car needing a charge">
+                    {[...cars.filter((c) => c.ownership_status === "current").map((c) => ({ id: c.id, label: chargingCarLabel(c), sub: c.nickname })), { id: "other", label: "Another car", sub: "Helping a friend or a car not in your garage" }].map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={carId === o.id}
+                        onClick={() => { setSelectedId(o.id); setConnector("not_sure"); }}
+                        className={`flex min-h-16 items-center gap-3 rounded-2xl p-4 text-left transition-colors ${carId === o.id ? "bg-primary text-primary-foreground" : "bg-card"}`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{o.label || "Your car"}</span>
+                          {o.sub && <span className={`block truncate text-xs ${carId === o.id ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{o.sub}</span>}
+                        </span>
+                        {carId === o.id && <Check className="size-5 shrink-0" aria-hidden />}
+                      </button>
+                    ))}
+                  </div>
+                  {carId === "other" && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {([["make", "Make", 40], ["model", "Model", 60]] as const).map(([k, ph, max]) => (
+                        <Input
+                          key={k}
+                          aria-label={`Car ${k}`}
+                          placeholder={ph}
+                          maxLength={max}
+                          value={otherCar?.[k] ?? ""}
+                          onChange={(e) => setOtherCar({ make: "", model: "", year: null, trim: null, spec: null, ...otherCar, [k]: e.target.value })}
+                          className="h-12 rounded-2xl"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold">How does it charge at home?</p>
+                    <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Your car's AC connection">
+                      {([["type2", "Type 2"], ["three_pin", "3-pin lead"], ["not_sure", "Not sure"]] as const).map(([v, l]) => (
+                        <button
+                          key={v}
+                          type="button"
+                          role="radio"
+                          aria-checked={connector === v}
+                          onClick={() => setConnector(v)}
+                          className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${connector === v ? "bg-primary text-primary-foreground" : "bg-card"}`}
+                        >
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">Most EVs in the UK use Type 2.</p>
+                  </div>
+                  {carsLoading && <p className="text-sm text-muted-foreground">Loading your garage…</p>}
+                  {carsError && <p role="alert" className="text-sm text-destructive">Couldn't load your garage. You can enter another car.</p>}
+                </div>
+              )}
+
+              {step === 1 && (
+                <div className="space-y-8">
+                  <div className="text-center">
+                    <h2 className="text-2xl font-bold">How far can you go?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">We keep {RANGE_SAFETY_MILES} miles spare in case the range is optimistic.</p>
+                  </div>
+                  <MilesPicker value={milesLeft} onChange={setMilesLeft} />
+                  <p className="min-h-5 text-center text-sm text-muted-foreground" aria-live="polite">
+                    {milesLeft
+                      ? radius > 0
+                        ? `We'll look within ${radius} miles.`
+                        : "That's very low. We'll show only the closest help, and call your breakdown cover too."
+                      : " "}
+                  </p>
+                  <div>
+                    <p className="text-sm font-semibold">Can you reach a public charger?</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Is this an emergency?">
+                      {([[true, "No, it's urgent", "Show hosts who help in emergencies"], [false, "Yes, planning ahead", "Show all hosts"]] as const).map(([v, t, sub]) => (
+                        <button
+                          key={String(v)}
+                          type="button"
+                          role="radio"
+                          aria-checked={emergency === v}
+                          onClick={() => setEmergency(v)}
+                          className={`min-h-20 rounded-2xl p-3 text-left transition-colors ${emergency === v ? "bg-primary text-primary-foreground" : "bg-card"}`}
+                        >
+                          <span className="block text-sm font-semibold">{t}</span>
+                          <span className={`mt-0.5 block text-xs ${emergency === v ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{sub}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-                <div className="rounded-lg bg-card p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Your car</p>
-                  <p className="mt-2 text-lg font-semibold">{carLabel || "Which car needs a charge?"}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{CONNECTOR_LABEL[connector]}</p>
-                  {milesLeft && <p className="text-sm text-muted-foreground">{milesLeft} miles left</p>}
-                  <Button variant="ghost" className="mt-3" onClick={() => { setPicked(null); setStep(0); }}>Change car</Button>
-                </div>
-                <ArrowUpDown className="mx-auto size-5 text-primary" aria-hidden />
-                <div className="rounded-lg bg-card p-4 text-center">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{picked.username}'s charger</p>
-                  <p className="mt-2 text-lg font-semibold">{CONNECTOR_LABEL[picked.connector]}</p>
-                  <p className="text-sm text-muted-foreground">{picked.kw} kW · {FITS_LABEL[picked.fits]} · {picked.cost === "free" ? "Free" : picked.price_note || "Small fee"}</p>
-                </div>
-                <CompatibilityNote state={compat} hostId={picked.host_id} />
-                <Button disabled={!ready} className="mx-auto flex h-12 w-full max-w-xs rounded-full" onClick={() => setSub(1)}>Message {picked.username}</Button>
-                <Button variant="ghost" className="mx-auto flex" onClick={() => { setPicked(null); setStep(2); }}>Back</Button>
-              </div>
-            )}
+              )}
 
-            {sub === 1 && (
-              <div key="s1" className="animate-in fade-in zoom-in-95 duration-500">
-                <AskForm host={picked} emergency={emergency} initialRange={milesLeft} initialCar={carLabel} connector={connector} onClose={() => setSub(0)} onSent={() => { close(false); onSent(); }} />
-              </div>
-            )}
+              {step === 2 && (busy ? (
+                <ChargeRadar label="Searching for chargers near you…" />
+              ) : (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="text-2xl font-bold">Where are you?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Rounded to about 1 km, used for this search only and not saved.</p>
+                  </div>
+                  <Button className="h-14 w-full rounded-full text-base" onClick={byGps} disabled={busy}>
+                    <LocateFixed className="size-5" /> Use where I am
+                  </Button>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <form onSubmit={(e) => { e.preventDefault(); void byPostcode(); }} className="flex gap-2">
+                    <Input className="h-12 flex-1 rounded-full px-5 text-base" value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="Postcode, e.g. GL52" autoComplete="postal-code" />
+                    <Button type="submit" variant="outline" className="h-12 rounded-full px-5" disabled={!postcode.trim()}>Search</Button>
+                  </form>
+                </div>
+              ))}
+
+              {step === 3 && !picked && (
+                <div className="space-y-4">
+                  <h2 className="text-2xl font-bold">{hosts && hosts.length > 0 ? `${hosts.length} host${hosts.length === 1 ? "" : "s"} in reach` : "Chargers near you"}</h2>
+                  {hosts && hosts.length === 0 && publicNear === null && <ChargeRadar label="Checking public chargers nearby…" />}
+                  {hosts?.map((h, i) => (
+                    <button
+                      key={h.host_id}
+                      type="button"
+                      onClick={() => setPicked(h)}
+                      style={{ animationDelay: `${i * 60}ms` }}
+                      className="flex w-full animate-in fade-in slide-in-from-bottom-2 fill-mode-both items-center gap-3 rounded-2xl bg-card p-4 text-left"
+                    >
+                      <HostAvatar name={h.username} src={h.avatar_url} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{h.username}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{h.kw} kW · {h.cost === "free" ? "Free" : "Small fee"}{h.thumbs_up > 0 ? ` · 👍 ${h.thumbs_up}` : ""}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{h.band}</span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  ))}
+                  {hosts && hosts.length === 0 && publicNear && publicNear.length > 0 && (
+                    <>
+                      <p className="text-sm text-muted-foreground">No Lendawatt hosts in range yet. These public chargers are within reach:</p>
+                      {publicNear.map(({ c, miles: m }, i) => (
+                        <a
+                          key={c.id}
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ animationDelay: `${i * 60}ms` }}
+                          className="flex animate-in fade-in slide-in-from-bottom-2 fill-mode-both items-center gap-3 rounded-2xl bg-card p-4"
+                        >
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><Zap className="size-5" /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-semibold">{c.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{[c.operator, c.maxKw ? `${c.maxKw} kW` : null, c.fee === "free" ? "Free" : null].filter(Boolean).join(" · ") || "Public charger"}</span>
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold">{m.toFixed(1)} mi</span>
+                        </a>
+                      ))}
+                    </>
+                  )}
+                  {hosts && hosts.length === 0 && publicNear && publicNear.length === 0 && (
+                    <div className="rounded-3xl bg-card p-6 text-center">
+                      <Frown className="mx-auto size-12 text-primary" aria-hidden />
+                      <p className="mt-3 text-lg font-semibold">Nothing in reach right now</p>
+                      <p className="mt-1 text-sm text-muted-foreground">We couldn't find a host or a public charger within your range. Here's who can help.</p>
+                      <div className="mt-5 grid gap-2">
+                        <Button asChild className="h-12 rounded-full"><a href="tel:999">Unsafe? Call 999</a></Button>
+                        <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full"><a href="tel:03001235000">Motorway: National Highways 0300 123 5000</a></Button>
+                      </div>
+                      <p className="mt-3 text-xs text-muted-foreground">Many breakdown services can tow an EV to a charger, so call your breakdown cover too.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {step === 3 && picked && !asking && (
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3">
+                    <HostAvatar name={picked.username} src={picked.avatar_url} size="lg" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xl font-bold">{picked.username}</p>
+                      <p className="text-sm font-semibold text-primary">{picked.band}</p>
+                    </div>
+                  </div>
+                  <dl className="grid grid-cols-3 divide-x divide-border rounded-2xl bg-card py-3 text-center">
+                    <div className="px-1"><dd className="font-semibold">{picked.kw} kW</dd><dt className="text-[11px] text-muted-foreground">Speed</dt></div>
+                    <div className="px-1"><dd className="font-semibold">{picked.cost === "free" ? "Free" : "Small fee"}</dd><dt className="text-[11px] text-muted-foreground">Cost</dt></div>
+                    <div className="px-1"><dd className="truncate font-semibold">{({ small: "Small car", large: "Most cars", van: "Vans & SUVs" } as Record<string, string>)[picked.fits] ?? FITS_LABEL[picked.fits] ?? "—"}</dd><dt className="text-[11px] text-muted-foreground">Space</dt></div>
+                  </dl>
+                  <div className="rounded-2xl bg-card p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Plug</p>
+                    <p className="mt-1 font-semibold">{CONNECTOR_LABEL[picked.connector]}</p>
+                    {fit && (
+                      <p className={`mt-2 text-sm ${fit.ok ? "text-primary" : "text-muted-foreground"}`}>
+                        {fit.ok ? "✓ " : ""}{fit.text}
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs text-muted-foreground">For {carLabel || "your car"}{milesLeft ? ` · ${milesLeft} miles left` : ""}</p>
+                  </div>
+                  {picked.cost !== "free" && picked.price_note && <p className="text-sm text-muted-foreground">Price: {picked.price_note}</p>}
+                  {picked.notes && <p className="rounded-2xl bg-card p-4 text-sm">{picked.notes}</p>}
+                  <HostReviews hostId={picked.host_id} />
+                </div>
+              )}
+
+              {step === 3 && picked && asking && (
+                <AskForm host={picked} emergency={emergency} initialRange={milesLeft} initialCar={carLabel} connector={connector} onClose={() => setAsking(false)} onSent={() => { close(); onSent(); }} />
+              )}
+            </div>
           </div>
-        )}
-      </div>
-      {asking && <AskForm host={asking} emergency={emergency} initialRange={milesLeft} onClose={() => setAsking(null)} onSent={() => { close(false); onSent(); }} />}
-    </div>
-    </DialogContent>
-    </Dialog>
+
+          {!(step === 3 && (asking || !picked)) && !(step === 2) && (
+            <div className="border-t border-border bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+              <div className="mx-auto max-w-md">
+                {step === 0 && (
+                  <Button className="h-14 w-full rounded-full text-base" disabled={!ready} onClick={() => setStep(1)}>
+                    Next <ChevronRight className="size-5" />
+                  </Button>
+                )}
+                {step === 1 && (
+                  <Button className="h-14 w-full rounded-full text-base" disabled={!milesLeft} onClick={() => setStep(2)}>
+                    Next <ChevronRight className="size-5" />
+                  </Button>
+                )}
+                {step === 3 && picked && !asking && (
+                  <Button className="h-14 w-full rounded-full text-base" disabled={!ready} onClick={() => setAsking(true)}>
+                    Message {picked.username}
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -643,7 +817,7 @@ function AskForm({ host, emergency, initialRange = "", initialCar = "", connecto
         <Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} className="mt-0.5" />
         I'll confirm the connector and cable with the host before travelling. RevMate doesn't handle payments.
       </label>
-      <Button className="mx-auto flex h-12 w-full max-w-xs rounded-full shadow-[0_0_18px_var(--primary)]" onClick={send} disabled={busy || !agree || !car.trim() || !message.trim() || message.length > 500}>
+      <Button className="mx-auto flex h-12 w-full max-w-xs rounded-full" onClick={send} disabled={busy || !agree || !car.trim() || !message.trim() || message.length > 500}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : "Send message"}
       </Button>
       <Button variant="ghost" className="mx-auto flex" onClick={onClose}>Back</Button>
@@ -698,7 +872,7 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
       setBusy(false);
     }
   }
-  async function useCurrentArea() {
+  async function fillCurrentArea() {
     setBusy(true);
     try {
       const place = await getCurrentArea();
@@ -786,7 +960,7 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
     <div className="space-y-3">
       <Field label={f.district ? `Your area: ${f.district} (enter a postcode to change it)` : "Your postcode"}>
         <Input value={postcode} onChange={(e) => setPostcode(e.target.value)} placeholder="Only the area is kept, e.g. LS6" />
-        <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => void useCurrentArea()} disabled={busy}>
+        <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => void fillCurrentArea()} disabled={busy}>
           <MapPin className="size-4" /> Use my location
         </Button>
         <p className="mt-1 text-xs text-muted-foreground">Your browser will ask permission. We keep the first half of your postcode and a point rounded to about 1 km. Drivers only see a distance like "2–5 mi".</p>

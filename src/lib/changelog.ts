@@ -29,6 +29,9 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Lendawatt has a new, simpler design: a clean black-and-green look with no glows, and Find a charge is now four clear full-screen steps: your car, miles left, where you are, then chargers.",
+      "Set your miles left with a big number, − and + buttons (hold to go faster), quick picks and a battery bar.",
+      "Lendawatt checks whether a host's plug suits your car with a simple plug check instead of AI.",
       "A cleaner, flatter look across the app: no more heavy shadows and glows, filled search boxes, and a slimmer notifications bar.",
       "Car profiles now open with a big photo, the car's name and badge on top, a simple stats strip and a swipeable photo gallery. Cars without a photo show their brand badge.",
       "Essentials is tidier, with brand badges on your car cards and an EV help shortcut for EV owners.",
