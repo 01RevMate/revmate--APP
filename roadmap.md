@@ -12,6 +12,8 @@
 - Created @MiaAMG with her Mercedes A45, three posts, replies, car likes, and follows
 
 ## Open
+- [ ] Let post photos up to the existing 50 MB storage limit through the app's photo picker; keep other photo limits unchanged and test a photo over 5 MB.
+- [ ] Let members edit their own posts for 24 hours, then allow deletion only; enforce the deadline in access rules and test both sides of it.
 - [x] Fix the reported wonky iPhone start-time field on Post a meet and check the neighbouring date/time fields; 393px browser check shows the full value inside a 44px field with no horizontal overflow.
 - [x] Declutter the Meets location tabs on iPhone with shorter labels and one spaced row; Upcoming, My meets and Nearest all fit at 393px.
 - [x] Make coarse location easy to set across Settings, Meets, Buy & Sell, selling and Lendawatt, with explicit permission guidance and postcode fallback; real browser tap saved only LA4 and two privacy-flow tests pass. Fuel/EV and business searches retain their existing direct location flow with clearer guidance.
