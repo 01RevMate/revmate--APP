@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { submitBusinessRevision } from "@/lib/businessFoundation";
 import { useBusinessDiscovery, useServiceAreas, type ServiceMode } from "@/lib/businessDiscovery";
 import { isHttps, parseAreas, type ServiceFields } from "@/lib/businessSetup";
+import { ServiceChips } from "@/components/ServiceChips";
 import { postcodeDistrict } from "@/lib/businesses";
 
 export const MIN_PHOTOS = 5;
@@ -555,6 +556,7 @@ export function BusinessManager({
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
           />
         </Field>
+        <ServiceChips category={category} value={services} onChange={setServices} />
         {discovery && (
           <label className="flex items-start gap-2 text-sm">
             <input

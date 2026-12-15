@@ -132,3 +132,39 @@ export function parseAreas(text: string): { areas: string[]; bad: string[] } {
 }
 
 export const isHttps = (url: string) => /^https:\/\/[^\s]+\.[^\s]+/.test(url.trim());
+
+/** Tap-to-add services for kinds of business where drivers search by what's covered. */
+export const SERVICE_SUGGESTIONS: Record<string, string[]> = {
+  recovery: [
+    "Electric cars (EVs)",
+    "Hybrids",
+    "Cars",
+    "Vans",
+    "Motorbikes",
+    "4x4s and SUVs",
+    "Low and prestige cars",
+    "Classic cars",
+    "Flatbed",
+    "Motorway recovery",
+    "Accident recovery",
+    "Jump starts",
+    "24/7",
+  ],
+  ev_specialist: [
+    "EV servicing",
+    "12V battery",
+    "High-voltage battery checks",
+    "Battery health report",
+    "Charging faults",
+    "Brakes and tyres for EVs",
+    "Mobile EV servicing",
+  ],
+  mobile_mechanic: [
+    "Servicing",
+    "Brakes",
+    "Diagnostics",
+    "Batteries",
+    "EVs and hybrids",
+    "Clutches",
+  ],
+};

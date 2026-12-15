@@ -264,7 +264,7 @@ export async function createMyBusiness(
     TablesInsert<"businesses">,
     "name" | "category" | "description" | "town" | "contact_name" | "email" | "phone" | "logo_url"
   > &
-    Partial<Pick<TablesInsert<"businesses">, "address" | "postcode_district" | "website">> &
+    Partial<Pick<TablesInsert<"businesses">, "address" | "postcode_district" | "website" | "services">> &
     // Service areas (0091): only sent once that update is installed.
     {
       service_mode?: string;

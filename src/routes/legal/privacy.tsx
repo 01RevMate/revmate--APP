@@ -97,6 +97,13 @@ function PrivacyPage() {
             rounded and not stored. You can pause or delete your details at any time.
           </li>
           <li>
+            <strong>Charger reports — only if you send one:</strong> which public charger it was,
+            what happened (for example "worked" or "card reader problem") and when. Other drivers
+            only see the outcome and roughly when (to the nearest 5 minutes), never who reported it,
+            and reports older than 7 days are no longer shown. You can delete yours, and they're
+            deleted with your account.
+          </li>
+          <li>
             <strong>Business reviews and reports</strong> you write. Reviews are public; reports are
             only seen by RevMate's team.
           </li>

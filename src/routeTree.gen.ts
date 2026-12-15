@@ -20,6 +20,7 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as DiagnoseRouteImport } from './routes/diagnose'
 import { Route as EssentialsRouteImport } from './routes/essentials'
 import { Route as EvChargersRouteImport } from './routes/ev-chargers'
+import { Route as EvHelpRouteImport } from './routes/ev-help'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FuelPricesRouteImport } from './routes/fuel-prices'
 import { Route as GarageRouteImport } from './routes/garage'
@@ -131,6 +132,11 @@ const EssentialsRoute = EssentialsRouteImport.update({
 const EvChargersRoute = EvChargersRouteImport.update({
   id: '/ev-chargers',
   path: '/ev-chargers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EvHelpRoute = EvHelpRouteImport.update({
+  id: '/ev-help',
+  path: '/ev-help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -434,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
+  '/ev-help': typeof EvHelpRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
@@ -504,6 +511,7 @@ export interface FileRoutesByTo {
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
+  '/ev-help': typeof EvHelpRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
@@ -575,6 +583,7 @@ export interface FileRoutesById {
   '/diagnose': typeof DiagnoseRoute
   '/essentials': typeof EssentialsRoute
   '/ev-chargers': typeof EvChargersRoute
+  '/ev-help': typeof EvHelpRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
@@ -647,6 +656,7 @@ export interface FileRouteTypes {
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
+    | '/ev-help'
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
@@ -717,6 +727,7 @@ export interface FileRouteTypes {
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
+    | '/ev-help'
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
@@ -787,6 +798,7 @@ export interface FileRouteTypes {
     | '/diagnose'
     | '/essentials'
     | '/ev-chargers'
+    | '/ev-help'
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
@@ -858,6 +870,7 @@ export interface RootRouteChildren {
   DiagnoseRoute: typeof DiagnoseRoute
   EssentialsRoute: typeof EssentialsRoute
   EvChargersRoute: typeof EvChargersRoute
+  EvHelpRoute: typeof EvHelpRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   FuelPricesRoute: typeof FuelPricesRoute
   GarageRoute: typeof GarageRoute
@@ -992,6 +1005,13 @@ declare module '@tanstack/react-router' {
       path: '/ev-chargers'
       fullPath: '/ev-chargers'
       preLoaderRoute: typeof EvChargersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ev-help': {
+      id: '/ev-help'
+      path: '/ev-help'
+      fullPath: '/ev-help'
+      preLoaderRoute: typeof EvHelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -1430,6 +1450,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiagnoseRoute: DiagnoseRoute,
   EssentialsRoute: EssentialsRoute,
   EvChargersRoute: EvChargersRoute,
+  EvHelpRoute: EvHelpRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   FuelPricesRoute: FuelPricesRoute,
   GarageRoute: GarageRoute,

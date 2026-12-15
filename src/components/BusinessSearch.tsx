@@ -371,6 +371,18 @@ export function BusinessSearch({
         >
           <ShieldCheck className="size-3.5" aria-hidden /> Trusted by members
         </Chip>
+        {filters.need === "recovery" && (
+          <Chip
+            on={/\bev\b/i.test(filters.q ?? "")}
+            onClick={() => {
+              const on = /\bev\b/i.test(filters.q ?? "");
+              setQ(on ? "" : "EV");
+              onChange({ q: on ? undefined : "EV" });
+            }}
+          >
+            <Zap className="size-3.5" aria-hidden /> Recovers EVs
+          </Chip>
+        )}
         {searchArea && (
           <Chip
             on={!!filters.allUk}

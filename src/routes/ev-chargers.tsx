@@ -47,6 +47,13 @@ import { geocodeAddress } from "@/lib/engagement";
 import { useMyPlace } from "@/lib/myArea";
 import type { LatLngTuple } from "@/lib/leaflet";
 import { DealsStrip } from "@/components/DealsStrip";
+import { ChargerReportPanel } from "@/components/ChargerReportPanel";
+import {
+  statusLine,
+  useChargerReportsFeature,
+  useChargerStatuses,
+  type ChargerStatus,
+} from "@/lib/chargerReports";
 
 export const Route = createFileRoute("/ev-chargers")({
   head: () => ({
@@ -196,6 +203,12 @@ function EvChargersPage() {
       .sort((a, b) => a.km - b.km);
   }, [chargers, area, mode, view, filters, from, radiusKm]);
   const selected = visible.find((v) => v.c.id === selectedId) ?? null;
+  // What RevMate drivers said about the chargers on screen (anonymous check-ins, 0092).
+  const reportsOn = useChargerReportsFeature();
+  const { data: statuses } = useChargerStatuses(
+    visible.slice(0, 200).map((v) => v.c.id),
+    reportsOn,
+  );
   const loading = isFetching && (!chargers || visible.length === 0);
 
   async function runSearch(e: React.FormEvent) {
@@ -249,6 +262,7 @@ function EvChargersPage() {
           </span>
           EV chargers
         </h1>
+
         <div
           role="tablist"
           aria-label="View"
@@ -276,6 +290,13 @@ function EvChargersPage() {
           ))}
         </div>
       </div>
+      <Link
+        to="/ev-help"
+        className="mt-2 flex min-h-10 items-center justify-between gap-2 rounded-2xl bg-muted/70 px-3 text-sm font-semibold hover:bg-accent"
+      >
+        <span>Charger not working, card reader down or car problem?</span>
+        <ChevronRight className="size-4 shrink-0" aria-hidden />
+      </Link>
 
       <form onSubmit={runSearch} className="mt-3 flex gap-2">
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-input bg-background px-4">
@@ -393,6 +414,8 @@ function EvChargersPage() {
           {selected && (
             <ChargerCard
               charger={selected.c}
+              status={statuses?.get(selected.c.id)}
+              reportsOn={reportsOn}
               km={from ? selected.km : null}
               onClose={() => setSelectedId(null)}
               onAsk={() => ask(selected.c)}
@@ -465,6 +488,8 @@ function EvChargersPage() {
                 <li key={c.id}>
                   <ChargerCard
                     charger={c}
+                    status={statuses?.get(c.id)}
+                    reportsOn={reportsOn}
                     km={from ? km : null}
                     onClose={() => setSelectedId(null)}
                     onShowOnMap={() => showOnMap(c)}
@@ -475,6 +500,7 @@ function EvChargersPage() {
                 <li key={c.id}>
                   <ChargerRow
                     charger={c}
+                    status={reportsOn ? statuses?.get(c.id) : undefined}
                     km={from ? km : null}
                     active={c.id === selectedId}
                     onOpen={() => {
@@ -560,8 +586,8 @@ function EvChargersPage() {
             </a>
           </>
         )}
-        , mapped by volunteers. Distances are as the crow flies. We can't show whether a charger is
-        in use or working right now — check the operator's app before a long trip. Your location
+        , mapped by volunteers. Distances are as the crow flies. Driver reports show what RevMate
+        members saw recently, not live status — check the operator's app before a long trip. Your location
         stays on your phone.
       </p>
       <div className="mt-6">
@@ -579,11 +605,13 @@ function EvChargersPage() {
 
 function ChargerRow({
   charger: c,
+  status,
   km,
   active,
   onOpen,
 }: {
   charger: Charger;
+  status?: ChargerStatus | undefined;
   km: number | null;
   active: boolean;
   onOpen: () => void;
@@ -608,6 +636,13 @@ function ChargerRow({
               .filter(Boolean)
               .join(" · ") || SPEED_INFO[c.speed].label}
           </span>
+          {statusLine(status) && (
+            <span
+              className={`mt-0.5 block truncate text-xs font-semibold ${statusLine(status)!.tone === "good" ? "text-emerald-700 dark:text-emerald-400" : statusLine(status)!.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`}
+            >
+              {statusLine(status)!.text}
+            </span>
+          )}
           {c.connectors.length > 0 && (
             <span className="mt-1.5 flex flex-wrap gap-1">
               {c.connectors.slice(0, 3).map((k) => (
@@ -699,12 +734,16 @@ function SpeedBadge({ charger }: { charger: Charger }) {
 
 function ChargerCard({
   charger: c,
+  status,
+  reportsOn,
   km,
   onClose,
   onShowOnMap,
   onAsk,
 }: {
   charger: Charger;
+  status: ChargerStatus | undefined;
+  reportsOn: boolean;
   km: number | null;
   onClose: () => void;
   /** Start a post asking other drivers about this charger. */
@@ -786,6 +825,8 @@ function ChargerCard({
         {c.capacity && <DetailRow label="Bays" value={String(c.capacity)} />}
         {c.payment.length > 0 && <DetailRow label="Pay by" value={c.payment.join(", ")} />}
       </dl>
+
+      <ChargerReportPanel chargerId={c.id} status={status} enabled={reportsOn} />
 
       <div className="mt-4">
         <DirectionsButton lat={c.lat} lng={c.lng} name={c.name} />

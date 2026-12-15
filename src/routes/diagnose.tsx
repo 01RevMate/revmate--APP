@@ -45,6 +45,9 @@ import {
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/diagnose")({
+  // ?power=electric (from EV help) starts with Electric picked.
+  validateSearch: (search: Record<string, unknown>): { power?: Powertrain } =>
+    search["power"] === "electric" || search["power"] === "hybrid" ? { power: search["power"] } : {},
   head: () =>
     seo({
       title: "What's wrong with my car? Free step-by-step diagnosis — RevMate",
@@ -80,7 +83,7 @@ function DiagnosePage() {
   const [pickModel, setPickModel] = useState("");
   // Petrol/diesel/hybrid/electric: filled in from the car when we can tell,
   // and the member can change it. EVs get EV causes and no engine ones.
-  const [powertrain, setPowertrain] = useState<Powertrain | null>(null);
+  const [powertrain, setPowertrain] = useState<Powertrain | null>(Route.useSearch().power ?? null);
   const [description, setDescription] = useState("");
   const [ai, setAi] = useState<AiResult | null>(null);
   const [followups, setFollowups] = useState<{ question: string; answer: string }[]>([]);

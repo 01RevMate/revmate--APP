@@ -24,6 +24,20 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "1.38.0",
+    date: "2026-12-15",
+    title: "Help for EV drivers",
+    status: "needs_database_update",
+    highlights: [
+      "Tell other drivers how a public charger went in one tap: worked, slow, card reader problem, wouldn't start, out of order, blocked or queue. The map and list show the latest report. Reports are anonymous.",
+      "Quick fixes right on the charger for a card reader that won't work, a charge that won't start, or slow charging.",
+      "New EV help page: charger problems, your rights at public chargers, EV car problems and what to do if you're stuck.",
+      "Recovery businesses can list what they recover (EVs, vans, motorbikes, flatbed, 24/7 and more), and you can filter for recovery that takes EVs.",
+      "Fix a problem can start with Electric already picked from EV help.",
+    ],
+    requiredSql: ["drizzle/migrations/0092_charger_reports.sql"],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-11",
     title: "Find a business, rebuilt",

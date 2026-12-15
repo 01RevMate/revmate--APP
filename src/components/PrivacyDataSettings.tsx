@@ -44,6 +44,7 @@ const EXPORT_TABLES: [string, string][] = [
   ["member_areas", "user_id"],
   ["business_reviews", "user_id"],
   ["business_reports", "reporter_id"],
+  ["charger_reports", "user_id"],
 ];
 
 async function exportMyData(userId: string, email: string | undefined) {
