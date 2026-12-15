@@ -38,13 +38,11 @@ import { RichText } from "@/components/RichText";
 import { LevelBadge } from "@/components/LevelBadge";
 import { FoundingBadge } from "@/components/FoundingMember";
 import { PlusBadge } from "@/components/PlusBadge";
-import { BadgesRow } from "@/components/BadgesRow";
+import { ProfileBadges } from "@/components/ProfileBadges";
 import { useVerifiedProfiles, VerifiedBadge } from "@/components/VerifiedBadge";
 import { useSocialFeatures } from "@/lib/features";
 import { fetchSavedPosts, VERIFIED_LABELS } from "@/lib/social";
 import { SocialLinksDisplay, SocialLinksEditor } from "@/components/SocialLinks";
-import { AchievementBadges } from "@/components/AchievementBadges";
-import { SellerScoreBadge } from "@/components/SellerScoreBadge";
 import { FollowButton } from "@/components/FollowButton";
 import { ProfileConnections, ProfileStatsBar } from "@/components/ProfileSocial";
 import { EditableImage } from "@/components/EditableImage";
@@ -317,7 +315,6 @@ function GarageProfilePage() {
         <LevelBadge userId={profile.user_id} streak={profile.current_streak} />
         <FoundingBadge userId={profile.user_id} />
         <PlusBadge userId={profile.user_id} />
-        <BadgesRow userId={profile.user_id} />
         {profile.bio && (
           <p className="mt-2 max-w-2xl whitespace-pre-wrap break-words text-[15px]">
             <RichText text={profile.bio} />
@@ -327,11 +324,8 @@ function GarageProfilePage() {
         <div className="mt-3">
           <SocialLinksDisplay profile={profile} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <AchievementBadges userId={profile.user_id} />
-          <SellerScoreBadge userId={profile.user_id} />
-        </div>
         <ProfileStatsBar userId={profile.user_id} />
+        <ProfileBadges userId={profile.user_id} />
 
         {isOwner && editing && (
           <>

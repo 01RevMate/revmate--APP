@@ -128,13 +128,12 @@ function CommunityChargersPage() {
           <ChevronLeft className="size-4" /> EV chargers
         </Link>
         <header className="mt-3 flex items-center gap-3">
-          <CommunityChargerLogo className="size-12 shrink-0" />
+          <CommunityChargerLogo className="size-10 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-2xl font-bold leading-tight">Lendawatt</h1>
             <p className="text-sm text-muted-foreground">EV drivers helping each other when range runs low.</p>
           </div>
         </header>
-        <NetworkStats />
 
         {!user ? (
           <div className="mt-6 space-y-4">
@@ -160,7 +159,7 @@ function CommunityChargersPage() {
           </div>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Lendawatt">
+            <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Lendawatt">
               {([
                 ["driver", "I need a charge", "need"],
                 ["hosting", "My charger", "host"],
@@ -199,7 +198,10 @@ function CommunityChargersPage() {
           </>
         )}
 
-        <details className="group mt-10 rounded-3xl bg-card p-5 text-sm">
+        {/* Network numbers sit below the main action so "Find a charge" is on screen first. */}
+        <NetworkStats />
+
+        <details className="group mt-6 rounded-3xl bg-card p-5 text-sm">
           <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
             <ShieldAlert className="size-4 text-primary" /> How it works and staying safe
             <ChevronDown className="ml-auto size-4 transition-transform group-open:rotate-180" />
@@ -452,7 +454,7 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
       </div>
 
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="Find a charge" className="charge-theme fixed inset-0 z-[60] flex flex-col bg-background">
+        <div role="dialog" aria-modal="true" aria-label="Find a charge" className="charge-theme fixed inset-x-0 top-0 z-[60] flex h-[100dvh] flex-col overscroll-contain bg-background">
           <div className="flex items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <button type="button" onClick={back} aria-label="Back" className="flex size-10 items-center justify-center rounded-full hover:bg-card">
               <ChevronLeft className="size-6" />

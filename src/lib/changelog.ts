@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Profiles are tidier: seller score, badges and achievements sit in one row you swipe sideways, under the stats.",
+      "Lendawatt: Find a charge is now on screen straight away on smaller phones, and its step screens fit the iPhone screen properly.",
       "Business owners now get a notification when their business is approved, needs changes or isn't approved (with the reason), when edits or upgrades are decided, and when someone leaves a review. Admins get one when something needs checking.",
       "Admin approvals show how many things are waiting, open on the first queue with something in it, and have tap-to-fill reasons.",
       "Essentials is tidier: one heading style, smaller quick buttons three across, and a slim Lendawatt row instead of a big card. Personalise still controls what shows and in what order.",
