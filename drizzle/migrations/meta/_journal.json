@@ -638,6 +638,13 @@
       "when": 1797008202569,
       "tag": "0090_business_remove_first_day_wait",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797365213545,
+      "tag": "0091_apply_charger_reports_step_45",
+      "breakpoints": true
     }
   ]
 }

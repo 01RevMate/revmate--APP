@@ -11,18 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### E1. Charger check-ins (anonymous driver reports)
-
-- File: `drizzle/migrations/0092_charger_reports.sql` (`sql-to-run/45_charger_reports.sql`).
-  Rollback: `drizzle/migrations/0092_charger_reports_down.sql` (drops the table and functions).
-- Added: 2026-12-15. **Not** in the Drizzle journal, so it only runs when you run it (see Prompt E1). Independent of B1/B2.
-- Adds `charger_reports` (charger id, outcome, optional connector, time; who and when are set by the database;
-  one report per charger per 10 minutes and 30 a day per member; members read and delete only their own),
-  `charger_status(text[])` (latest outcome and counts per charger from the last 7 days, times rounded to 5 minutes,
-  never who reported) and `charger_reports_ready()`.
-- Tested on an in-memory copy: `node scripts/sql-tests/charger_reports.test.mjs` (17 checks, incl. rollback).
-- Until it runs, chargers show the quick-fix help but no "How did it go?" buttons or driver reports.
-
 ### B2. Business service areas and honest coverage search
 
 - File: `drizzle/migrations/0091_business_service_areas.sql` (`sql-to-run/44_business_service_areas.sql`).
@@ -140,6 +128,8 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+- 2026-12-15: Charger check-ins applied exactly from `sql-to-run/45_charger_reports.sql`, recorded by Lovable as `drizzle/migrations/0091_apply_charger_reports_step_45.sql`. Types regenerated; `SELECT public.charger_reports_ready();` returned `true`. Original SQL moved unchanged to `sql-to-run/applied/45_charger_reports.sql`.
 
 - 2026-12-01: Phone push notifications switched on: push table/trigger were already live; notification keys stored as backend secrets, send-push deployed, database told where to send. The sender only pushes notifications under 5 minutes old to their own recipient (no shared password needed).
 

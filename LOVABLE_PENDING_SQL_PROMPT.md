@@ -12,13 +12,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt E1 — charger check-ins (pending)
+## Prompt E1 — charger check-ins (applied)
 
-> Run `sql-to-run/45_charger_reports.sql` exactly as written on the live database. Don't change it; it's safe to
-> re-run. It adds the charger_reports table with its trigger and policies, and the charger_status and
-> charger_reports_ready functions. Afterwards regenerate the Supabase types and confirm
-> `SELECT public.charger_reports_ready();` returns true and `SELECT count(*) FROM public.charger_reports;` returns 0.
-> Then move the file to `sql-to-run/applied/` and its entry to "Applied" in `PENDING_SQL.md`.
+Applied exactly on 15 December 2026. Types regenerated and `SELECT public.charger_reports_ready();` returned `true`. The unchanged SQL is at `sql-to-run/applied/45_charger_reports.sql`. No further run is needed.
 
 ---
 

@@ -1784,6 +1784,42 @@ export type Database = {
           },
         ]
       }
+      charger_reports: {
+        Row: {
+          charger_id: string
+          connector: string | null
+          created_at: string
+          id: string
+          outcome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          charger_id: string
+          connector?: string | null
+          created_at?: string
+          id?: string
+          outcome: string
+          user_id: string
+        }
+        Update: {
+          charger_id?: string
+          connector?: string | null
+          created_at?: string
+          id?: string
+          outcome?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "charger_reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       charger_searches: {
         Row: {
           created_at: string
@@ -5414,6 +5450,23 @@ export type Database = {
           review: string
           reviewer_avatar: string
           reviewer_username: string
+        }[]
+      }
+      charger_reports_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      charger_status: {
+        Args: { p_ids: string[] }
+        Returns: {
+          charger_id: string
+          last_worked_at: string
+          latest_at: string
+          latest_outcome: string
+          problems_24h: number
+          reports_7d: number
+          top_problem: string
+          worked_24h: number
         }[]
       }
       check_my_rank_changes: {
