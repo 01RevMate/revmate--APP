@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SHOP_CATEGORIES, type ShopCategory, type ShopInput } from "@/lib/shops";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 const input = "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm";
 
@@ -92,7 +93,8 @@ export function ShopForm({
               onClick={() => toggle(c.id)}
               className={`rounded-full border px-3 py-1.5 text-sm ${categories.includes(c.id) ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}
             >
-              {c.emoji} {c.label}
+              <EmojiIcon emoji={c.emoji} className="mr-1.5 inline-block size-4 align-[-0.2em]" />
+              {c.label}
             </button>
           ))}
         </div>

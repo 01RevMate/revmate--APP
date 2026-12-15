@@ -5,6 +5,7 @@ import { fetchShops, isPromotedShop, SHOP_CATEGORIES, shopCategoryLabel } from "
 import { seo } from "@/lib/seo";
 import { CardGridSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 type ShopSearch = { category?: string | undefined };
 
@@ -63,7 +64,8 @@ function ShopsPage() {
             className={chip(search.category === c.id)}
             onClick={() => void navigate({ search: { category: c.id }, replace: true })}
           >
-            {c.emoji} {c.label}
+            <EmojiIcon emoji={c.emoji} className="mr-1.5 inline-block size-4 align-[-0.2em]" />
+            {c.label}
           </button>
         ))}
       </div>

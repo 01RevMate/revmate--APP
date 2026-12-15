@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Loader2, SkipForward } from "lucide-react";
+import { Crown, Loader2, SkipForward, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
@@ -184,8 +184,8 @@ function BattleCard({
       <div className="relative aspect-[3/4] bg-muted sm:aspect-[4/3]">
         <img src={car.photo_url} alt={car.nickname} className="size-full object-cover" />
         {state === "won" && (
-          <span className="absolute inset-0 flex items-center justify-center bg-emerald-500/30 text-4xl">
-            🏆
+          <span className="absolute inset-0 flex items-center justify-center bg-emerald-500/30 text-white">
+            <Trophy className="size-12 drop-shadow" aria-hidden />
           </span>
         )}
       </div>

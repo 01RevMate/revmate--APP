@@ -26,6 +26,8 @@ import {
   ShieldAlert,
   ThumbsDown,
   ThumbsUp,
+  Hand,
+  Lock,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -601,7 +603,7 @@ function NeedCharge({ onSent }: { onSent: () => void }) {
                       <HostAvatar name={h.username} src={h.avatar_url} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{h.username}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{h.kw} kW · {h.cost === "free" ? "Free" : "Small fee"}{h.thumbs_up > 0 ? ` · 👍 ${h.thumbs_up}` : ""}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{h.kw} kW · {h.cost === "free" ? "Free" : "Small fee"}{h.thumbs_up > 0 ? ` · ${h.thumbs_up} thumbs up` : ""}</p>
                       </div>
                       <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-semibold text-primary">{h.band}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -902,9 +904,9 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
       <span className="mx-auto flex size-24 items-center justify-center rounded-2xl bg-foreground text-background"><CommunityChargerLogo className="size-full" /></span>
       <h2 className="text-center text-lg font-bold">Become a Community Charger</h2>
       <ul className="space-y-2 text-muted-foreground">
-        <li>⚡ Help a stranded EV driver with your home charger, for free or for a small fee.</li>
-        <li>🔒 Nobody sees where you live. Drivers only see a rough distance until you approve them.</li>
-        <li>✋ You say yes or no to every request, and you can pause any time.</li>
+        <li className="flex gap-2.5"><Zap className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />Help a stranded EV driver with your home charger, for free or for a small fee.</li>
+        <li className="flex gap-2.5"><Lock className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />Nobody sees where you live. Drivers only see a rough distance until you approve them.</li>
+        <li className="flex gap-2.5"><Hand className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />You say yes or no to every request, and you can pause any time.</li>
       </ul>
       <label className="flex items-start gap-2 text-xs text-muted-foreground">
         <Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} className="mt-0.5" />
@@ -1006,7 +1008,7 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
         <div className="flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-xl bg-foreground text-background"><CommunityChargerLogo className="size-full" /></span>
           <div>
-            <p className="font-bold">You're a Community Charger ⚡</p>
+            <p className="font-bold">You're a Community Charger</p>
             <p className="text-xs text-muted-foreground">{f.paused ? "Paused — nobody can find you" : "Hosting is on"} · Area {f.district}</p>
           </div>
         </div>
@@ -1055,7 +1057,7 @@ function HostSetup({ userId, onSettings }: { userId: string; onSettings: () => v
 }
 
 const DEFAULT_POST =
-  "⚡ I've joined RevMate's Community Chargers! If you're an EV driver who's stuck with low range near me, you can ask to use my home charger in an emergency. Nobody sees where I live unless I say yes. Fancy joining? Find it under EV chargers → Community chargers. #CommunityCharger #EV";
+  "I've joined RevMate's Community Chargers! If you're an EV driver who's stuck with low range near me, you can ask to use my home charger in an emergency. Nobody sees where I live unless I say yes. Fancy joining? Find it under EV chargers → Community chargers. #CommunityCharger #EV";
 
 function ShareStep({ userId, onDone }: { userId: string; onDone: () => void }) {
   const qc = useQueryClient();
@@ -1082,7 +1084,7 @@ function ShareStep({ userId, onDone }: { userId: string; onDone: () => void }) {
   }
   return (
     <div className="space-y-5 text-sm">
-      <p className="text-center text-3xl">⚡</p>
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary"><Zap className="size-6" aria-hidden /></span>
       <h2 className="text-center text-lg font-bold">You've earned the Community Charger badge</h2>
       <p className="text-center text-muted-foreground">Want to tell people? It helps the network grow. This is optional, so skip it if you'd rather keep it quiet.</p>
       <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} maxLength={2000} />
@@ -1325,7 +1327,7 @@ function ThankYou({ onPost, onDone }: { onPost: () => void; onDone: () => void }
           <CommunityChargerLogo className="size-full rounded-full" />
         </span>
       </div>
-      <h2 className="mt-5 text-2xl font-extrabold" style={{ animation: "cc-pop 0.7s ease-out 0.2s both" }}>Thank you! ⚡</h2>
+      <h2 className="mt-5 text-2xl font-extrabold" style={{ animation: "cc-pop 0.7s ease-out 0.2s both" }}>Thank you!</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         You're now a Community Charger and you've earned the badge. You've just made the road a little less lonely for EV drivers near you.
       </p>
@@ -1347,7 +1349,7 @@ function HostReviews({ hostId }: { hostId: string }) {
     <div className="mt-2 space-y-1.5">
       {data.map((v) => (
         <div key={v.id} className="rounded-md bg-muted p-2 text-xs">
-          <p className="font-semibold">{v.rating > 0 ? "👍" : "👎"} {v.reviewer_username}</p>
+          <p className="flex items-center gap-1.5 font-semibold">{v.rating > 0 ? <ThumbsUp className="size-3.5" aria-hidden /> : <ThumbsDown className="size-3.5" aria-hidden />} {v.reviewer_username}</p>
           {v.review && <p className="mt-0.5 text-muted-foreground">{v.review}</p>}
         </div>
       ))}

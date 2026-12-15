@@ -31,8 +31,7 @@ function AskPage() {
         <Stethoscope className="size-6 text-primary" /> Ask for help
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Describe the problem and tag your car. It goes in the feed so owners can help, and you can
-        mark it fixed when it's sorted.
+        Describe it, tag your car, and owners in the feed can help.
       </p>
       <div className="mt-4">
         <PostComposer

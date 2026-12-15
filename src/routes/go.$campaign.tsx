@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
 import { CAMPAIGNS, findCampaign } from "@/lib/campaigns";
 import { trackAdEvent } from "@/lib/tiktokPixel";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 // TikTok / ad landing pages: revmate.co.uk/go/fuel, /go/ev, /go/sell…
 // /go/tiktok (or any unknown name) is a link-in-bio page with everything.
@@ -53,9 +54,9 @@ function CampaignPage() {
         />
         {c ? (
           <>
-            <p className="mt-5 text-4xl" aria-hidden>
-              {c.emoji}
-            </p>
+            <span className="mt-5 flex size-14 items-center justify-center rounded-2xl bg-muted">
+              <EmojiIcon emoji={c.emoji} className="size-7" />
+            </span>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight">
               {c.headline}
             </h1>
@@ -108,8 +109,8 @@ function CampaignPage() {
               to={x.to}
               className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted/50"
             >
-              <span className="text-2xl" aria-hidden>
-                {x.emoji}
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+                <EmojiIcon emoji={x.emoji} className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{x.cta}</span>

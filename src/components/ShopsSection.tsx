@@ -3,6 +3,7 @@ import { Plus, ShoppingBag, Truck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { SHOP_CATEGORIES, useShopCount } from "@/lib/shops";
 import { useStoreOpen } from "@/lib/store";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 /**
  * Essentials → Shop: one row of categories into the Shops directory. Shown
@@ -72,8 +73,8 @@ function IndependentShops() {
             search={{ category: c.id }}
             className="flex w-24 shrink-0 flex-col items-center gap-1 rounded-2xl bg-card p-3 text-center shadow-sm"
           >
-            <span className="text-2xl" aria-hidden>
-              {c.emoji}
+            <span className="flex size-10 items-center justify-center rounded-full bg-muted">
+              <EmojiIcon emoji={c.emoji} className="size-5" />
             </span>
             <span className="text-xs font-medium leading-tight">{c.label}</span>
           </Link>

@@ -75,13 +75,13 @@ async function renderCard(car: GarageCar, rank: number | null | undefined): Prom
   y += 70;
 
   const stats = [
-    `❤️ ${car.likes_count} likes`,
-    car.battle_wins ? `🏆 ${car.battle_wins} battle wins` : null,
-    car.followers_count ? `👀 ${car.followers_count} followers` : null,
+    `${car.likes_count} likes`,
+    car.battle_wins ? `${car.battle_wins} battle wins` : null,
+    car.followers_count ? `${car.followers_count} followers` : null,
   ].filter(Boolean) as string[];
   ctx.fillStyle = "#ffffff";
   ctx.font = "600 38px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText(stats.join("   "), 72, y);
+  ctx.fillText(stats.join("  ·  "), 72, y);
 
   if (logo) {
     const logoWidth = 260;

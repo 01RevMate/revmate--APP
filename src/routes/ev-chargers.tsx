@@ -461,8 +461,7 @@ function EvChargersPage() {
             Use my location
           </button>
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">
-            Your browser will ask permission. Choose Allow while using the site. Your exact position
-            is not saved.
+            Your exact position is never saved.
           </p>
         </section>
       )}
@@ -873,7 +872,7 @@ function ActionTile({
 /** What "Ask drivers" starts the post with. */
 function askText(c: Charger) {
   const where = c.address ? `${c.name}, ${c.address}` : c.name;
-  return `Has anyone used the ${where} charger recently? Is it working OK? ⚡ #EVcharging `;
+  return `Has anyone used the ${where} charger recently? Is it working OK? #EVcharging `;
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {

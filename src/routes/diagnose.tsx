@@ -11,6 +11,8 @@ import {
   Sparkles,
   Store,
   Users,
+  Car,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,6 +45,7 @@ import {
   type AiResult,
 } from "@/lib/aiDiagnosis";
 import { seo } from "@/lib/seo";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 export const Route = createFileRoute("/diagnose")({
   // ?power=electric (from EV help) starts with Electric picked.
@@ -207,8 +210,7 @@ function DiagnosePage() {
       {!area && (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
-            Answer a few quick questions and we'll narrow down what's likely wrong, how urgent it is
-            and roughly what it costs.
+            A few quick questions to find what's wrong, how urgent it is and the rough cost.
           </p>
 
           <section className="mt-5">
@@ -242,7 +244,8 @@ function DiagnosePage() {
                     }}
                     className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium ${active ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
                   >
-                    🚗 {c.nickname || `${c.make} ${c.model}`}
+                    <Car className="mr-1.5 inline-block size-4 align-[-0.2em]" aria-hidden />
+                    {c.nickname || `${c.make} ${c.model}`}
                   </button>
                 );
               })}
@@ -283,7 +286,7 @@ function DiagnosePage() {
                   onClick={() => setPowertrain(powertrain === p ? null : p)}
                   className={`rounded-full border px-3 py-1.5 text-sm font-medium ${powertrain === p ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
                 >
-                  {p === "electric" ? "⚡ " : ""}
+                  {p === "electric" && <Zap className="mr-1 inline-block size-3.5 align-[-0.15em]" aria-hidden />}
                   {POWERTRAIN_LABEL[p]}
                 </button>
               ))}
@@ -302,8 +305,8 @@ function DiagnosePage() {
                 }}
                 className="flex flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3 text-left hover:bg-muted/50 active:scale-[0.98]"
               >
-                <span className="text-2xl" aria-hidden>
-                  {a.emoji}
+                <span className="flex size-10 items-center justify-center rounded-full bg-muted">
+                  <EmojiIcon emoji={a.emoji} className="size-5" />
                 </span>
                 <span className="font-semibold leading-tight">{a.label}</span>
                 <span className="text-xs text-muted-foreground">{a.blurb}</span>
@@ -329,7 +332,8 @@ function DiagnosePage() {
       {area && current && (
         <section className="mt-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {area.emoji} {area.label} · Question {step} of {remaining.length}
+            <EmojiIcon emoji={area.emoji} className="mr-1 inline-block size-3.5 align-[-0.15em]" />
+            {area.label} · Question {step} of {remaining.length}
           </p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
@@ -347,11 +351,7 @@ function DiagnosePage() {
                 onClick={() => answer(current.id, o.id)}
                 className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left font-medium hover:bg-muted/50 active:scale-[0.99]"
               >
-                {o.emoji && (
-                  <span className="text-lg" aria-hidden>
-                    {o.emoji}
-                  </span>
-                )}
+                {o.emoji && <EmojiIcon emoji={o.emoji} className="size-5 text-muted-foreground" />}
                 {o.label}
               </button>
             ))}

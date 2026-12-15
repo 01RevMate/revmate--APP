@@ -27,7 +27,7 @@ export function EngagementPulse() {
         if (cancelled) return;
         for (const code of earned) {
           const b = BADGES[code];
-          if (b) toast.success(`${b.emoji} New badge: ${b.label}`, { description: b.how });
+          if (b) toast.success(`New badge: ${b.label}`, { description: b.how });
         }
         queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
         if (earned.length) queryClient.invalidateQueries({ queryKey: ["badges", user.id] });

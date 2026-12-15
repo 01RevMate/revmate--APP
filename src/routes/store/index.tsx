@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ShoppingBag, Truck } from "lucide-react";
+import { Car, Search, ShoppingBag, Truck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { BasketButton, ProductCard } from "@/components/StoreBits";
 import { fetchGarage } from "@/lib/garage";
@@ -11,6 +11,7 @@ import { useStoreOpen, useStoreProducts } from "@/lib/store";
 import { seo } from "@/lib/seo";
 import { CardGridSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 type StoreSearch = { category?: string | undefined };
 
@@ -104,7 +105,8 @@ function StorePage() {
       <div className="filter-scroll -mx-4 -mt-1 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
         {myMakes.size > 0 && (
           <button type="button" className={chip(fitsMine)} onClick={() => setFitsMine((v) => !v)}>
-            🚗 Fits my car
+            <Car className="mr-1.5 inline-block size-4 align-[-0.2em]" aria-hidden />
+            Fits my car
           </button>
         )}
         <button
@@ -121,7 +123,8 @@ function StorePage() {
             className={chip(search.category === c.id)}
             onClick={() => void navigate({ search: { category: c.id }, replace: true })}
           >
-            {c.emoji} {c.label}
+            <EmojiIcon emoji={c.emoji} className="mr-1.5 inline-block size-4 align-[-0.2em]" />
+            {c.label}
           </button>
         ))}
       </div>

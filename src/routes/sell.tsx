@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useMarketplaceFeatures } from "@/lib/marketplace";
-import { Car, Loader2, Package, Sparkles, Upload, X } from "lucide-react";
+import { Car, ChevronRight, Loader2, Package, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { VehicleSpecsFields } from "@/components/VehicleSpecsFields";
 import { EMPTY_SPECS, useListingDetailsFeature, type ListingSpecs } from "@/lib/vehicleSpecs";
@@ -141,7 +141,9 @@ function SellPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-10 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{search.swap ? "Post a car swap" : "Sell on RevMate"}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {search.swap ? "Post a car swap" : "Sell on RevMate"}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Create a free account to list a car from your garage or sell a part.
         </p>
@@ -157,32 +159,49 @@ function SellPage() {
 
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.selling} feature="Selling" />;
 
-  if (search.swap) return <SwapAdvertWizard userId={user.id} presetGarageCarId={search.garageCarId} />;
+  if (search.swap)
+    return <SwapAdvertWizard userId={user.id} presetGarageCarId={search.garageCarId} />;
 
   if (mode === "choose" && !search.garageCarId) {
     return (
       <div className="mx-auto max-w-xl px-4 py-10">
         <h1 className="text-2xl font-semibold tracking-tight">Create a listing</h1>
         <p className="mt-1 text-sm text-muted-foreground">What are you selling?</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <button
-            onClick={() => setMode("car")}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card p-6 text-center hover:border-primary hover:bg-accent"
-          >
-            <Car className="size-8 text-primary" />
-            <span className="font-medium">A car from your garage</span>
-            <span className="text-xs text-muted-foreground">
-              Prefilled from your garage — quickest way to list.
-            </span>
-          </button>
-          <button
-            onClick={() => setMode("other")}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card p-6 text-center hover:border-primary hover:bg-accent"
-          >
-            <Package className="size-8 text-primary" />
-            <span className="font-medium">Something else</span>
-            <span className="text-xs text-muted-foreground">Parts, mods and other items.</span>
-          </button>
+        <div className="mt-6 space-y-3">
+          {[
+            {
+              mode: "car" as const,
+              icon: Car,
+              colour: "bg-[#007aff]",
+              title: "A car from your garage",
+              hint: "Filled in from your garage, the quickest way to list",
+            },
+            {
+              mode: "other" as const,
+              icon: Package,
+              colour: "bg-[#ff9500]",
+              title: "Something else",
+              hint: "Parts, mods and other items",
+            },
+          ].map((o) => (
+            <button
+              key={o.mode}
+              type="button"
+              onClick={() => setMode(o.mode)}
+              className="flex w-full items-center gap-4 rounded-2xl bg-card p-4 text-left active:scale-[0.99]"
+            >
+              <span
+                className={`app-icon flex size-12 shrink-0 items-center justify-center rounded-full text-white ${o.colour}`}
+              >
+                <o.icon className="size-6" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{o.title}</span>
+                <span className="block text-sm text-muted-foreground">{o.hint}</span>
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
         </div>
       </div>
     );
@@ -203,7 +222,7 @@ function SellPage() {
       userId={user.id}
       presetGarageCarId={search.garageCarId}
       swapMode={search.swap === true}
-      onBack={() => search.swap ? void navigate({ to: "/swaps" }) : setMode("choose")}
+      onBack={() => (search.swap ? void navigate({ to: "/swaps" }) : setMode("choose"))}
       navigate={navigate}
     />
   );
@@ -261,7 +280,9 @@ function SellCarForm({
   usePrefillPlace(place, setPlace, area, setArea);
   const [costs, setCosts] = useState<RunningCosts>(EMPTY_RUNNING_COSTS);
   const [openToOffers, setOpenToOffers] = useState(true);
-  const [swap, setSwap] = useState<SwapDetails>(swapMode ? { open_to_swaps: true, swap_wanted: "" } : EMPTY_SWAP);
+  const [swap, setSwap] = useState<SwapDetails>(
+    swapMode ? { open_to_swaps: true, swap_wanted: "" } : EMPTY_SWAP,
+  );
   const [damage, setDamage] = useState<DamageMark[]>([]);
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
@@ -404,14 +425,14 @@ function SellCarForm({
         extras: {
           ...swapResult.fields,
           ...(upgrade
-          ? {
-              ...costs,
-              open_to_offers: openToOffers,
-              location_district: place?.district ?? null,
-              location_lat: place?.lat ?? null,
-              location_lng: place?.lng ?? null,
-            }
-          : {}),
+            ? {
+                ...costs,
+                open_to_offers: openToOffers,
+                location_district: place?.district ?? null,
+                location_lat: place?.lat ?? null,
+                location_lng: place?.lng ?? null,
+              }
+            : {}),
         },
       });
       if (asAuction && auctionChoice.reserve) {
@@ -451,7 +472,9 @@ function SellCarForm({
       <button onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">
         ← Back
       </button>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">{swapMode ? "Post your car for swaps" : "Sell a car from your garage"}</h1>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight">
+        {swapMode ? "Post your car for swaps" : "Sell a car from your garage"}
+      </h1>
       <EasyListingNote required="your car and one photo are" />
 
       {isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading your garage…</p>}
@@ -650,7 +673,9 @@ function SellCarForm({
               checked={pushToFeed}
               onChange={(e) => setPushToFeed(e.target.checked)}
             />
-            {swap.open_to_swaps ? 'Also share to the community feed as a "Car swap" card' : 'Also post this to the feed as a "For Sale" card'}
+            {swap.open_to_swaps
+              ? 'Also share to the community feed as a "Car swap" card'
+              : 'Also post this to the feed as a "For Sale" card'}
           </label>
 
           {upgrade && (
@@ -665,9 +690,17 @@ function SellCarForm({
           )}
           <CarDamageEditor value={damage} onChange={setDamage} />
           <SwapFields value={swap} onChange={setSwap} />
-          {swap.open_to_swaps && <Field label="Swap tags (optional)">
-            <input value={tags} onChange={(event) => setTags(event.target.value)} maxLength={160} placeholder="#drift #manual #golfr" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-          </Field>}
+          {swap.open_to_swaps && (
+            <Field label="Swap tags (optional)">
+              <input
+                value={tags}
+                onChange={(event) => setTags(event.target.value)}
+                maxLength={160}
+                placeholder="#drift #manual #golfr"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              />
+            </Field>
+          )}
 
           <ListingQualityMeter
             {...listingQuality({
@@ -712,7 +745,11 @@ function SellCarForm({
             disabled={saving}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            {saving ? "Publishing…" : swap.open_to_swaps ? "Publish swap advert" : "Publish listing"}
+            {saving
+              ? "Publishing…"
+              : swap.open_to_swaps
+                ? "Publish swap advert"
+                : "Publish listing"}
           </button>
         </form>
       )}
@@ -814,14 +851,14 @@ function SellSomethingElseForm({
         extras: {
           ...swapResult.fields,
           ...(upgrade
-          ? {
-              ...details,
-              open_to_offers: openToOffers,
-              location_district: place?.district ?? null,
-              location_lat: place?.lat ?? null,
-              location_lng: place?.lng ?? null,
-            }
-          : {}),
+            ? {
+                ...details,
+                open_to_offers: openToOffers,
+                location_district: place?.district ?? null,
+                location_lat: place?.lat ?? null,
+                location_lng: place?.lng ?? null,
+              }
+            : {}),
         },
       });
       if (asAuction && auctionChoice.reserve) {

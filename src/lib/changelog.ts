@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
     status: "needs_database_update",
     highlights: [
       "Essentials is tidier: one heading style, smaller quick buttons three across, and a slim Lendawatt row instead of a big card. Personalise still controls what shows and in what order.",
+      "Emoji across the app are replaced with clean icons (problem finder, badges, categories, charger check-ins and more), and wordy intros on Fix a problem, Ask, fuel and EV chargers are shorter. Feed reactions stay as they are.",
       "Night mode looks richer: deeper backgrounds, cards that lift off the page, coloured icons with a soft glow, and car photos that glow in their own colours.",
       "Garages on profiles now show each car as a photo card with its name, badge and logo; previously owned cars sit in a small swipeable row.",
       "Lendawatt has a new, simpler design: a clean black-and-green look with no glows, and Find a charge is now four clear full-screen steps: your car, miles left, where you are, then chargers.",

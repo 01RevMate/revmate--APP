@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { LogIn, Search, Stethoscope } from "lucide-react";
+import { Car, CircleCheck, LogIn, Search, Stethoscope } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { PostCard } from "@/components/PostCard";
 import { PostCardSkeleton } from "@/components/PostCardSkeleton";
@@ -19,6 +19,7 @@ import {
 import { useIssueSearchFeature } from "@/lib/features";
 import { loadForSsr } from "@/lib/ssrLoad";
 import { seo } from "@/lib/seo";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 type IssueSearch = {
   make?: string | undefined;
@@ -151,7 +152,8 @@ function IssuesPage() {
                   }}
                   className={chip(active)}
                 >
-                  🚗 {car.nickname || `${car.make} ${car.model}`}
+                  <Car className="mr-1.5 inline-block size-4 align-[-0.2em]" aria-hidden />
+                  {car.nickname || `${car.make} ${car.model}`}
                 </button>
               );
             })}
@@ -208,7 +210,8 @@ function IssuesPage() {
           onClick={() => setSearch({ ...search, fixed: search.fixed ? undefined : true })}
           className={chip(!!search.fixed)}
         >
-          ✅ Fixed only
+          <CircleCheck className="mr-1.5 inline-block size-4 align-[-0.2em]" aria-hidden />
+          Fixed only
         </button>
         <button
           type="button"
@@ -224,7 +227,8 @@ function IssuesPage() {
             onClick={() => setSearch({ ...search, system: system.id })}
             className={chip(search.system === system.id)}
           >
-            {system.emoji} {system.label}
+            <EmojiIcon emoji={system.emoji} className="mr-1.5 inline-block size-4 align-[-0.2em]" />
+            {system.label}
           </button>
         ))}
       </div>

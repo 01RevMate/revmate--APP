@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchProfileStats, unlockedAchievements } from "@/lib/achievements";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 export function AchievementBadges({ userId }: { userId: string }) {
   const { data: stats } = useQuery({
@@ -18,7 +19,7 @@ export function AchievementBadges({ userId }: { userId: string }) {
         <Tooltip key={a.id}>
           <TooltipTrigger asChild>
             <span className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium">
-              <span>{a.emoji}</span>
+              <EmojiIcon emoji={a.emoji} className="size-3.5" />
               {a.name}
             </span>
           </TooltipTrigger>

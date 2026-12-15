@@ -15,6 +15,7 @@ import {
   type ChargerStatus,
 } from "@/lib/chargerReports";
 import { helpFor } from "@/lib/evHelp";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 /**
  * On a charger: what RevMate drivers said recently, "How did it go?" in one tap, and the quick fixes
@@ -109,7 +110,7 @@ export function ChargerReportPanel({
                   {sending === o.id ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
                   ) : (
-                    <span aria-hidden>{o.emoji}</span>
+                    <EmojiIcon emoji={o.emoji} className="size-3.5" />
                   )}
                   {o.short}
                 </button>

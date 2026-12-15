@@ -27,6 +27,7 @@ import { seo } from "@/lib/seo";
 import { Button } from "@/components/ui/button";
 import { ListRowsSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
+import { EmojiIcon } from "@/components/EmojiIcon";
 
 type DirSearch = {
   sector?: string | undefined;
@@ -199,7 +200,8 @@ function BusinessesPage() {
             }
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${sector?.id === s.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}
           >
-            {s.emoji} {s.label}
+            <EmojiIcon emoji={s.emoji} className="mr-1.5 inline-block size-4 align-[-0.2em]" />
+            {s.label}
           </button>
         ))}
       </div>

@@ -291,8 +291,7 @@ function FuelPricesPage() {
             Use my location
           </button>
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">
-            Your browser will ask permission. Choose Allow while using the site. Your exact position
-            is not saved.
+            Your exact position is never saved.
           </p>
         </section>
       )}
@@ -508,9 +507,8 @@ function FuelPricesPage() {
         {workingFeeds
           ? ` (${workingFeeds} retailer${workingFeeds === 1 ? "" : "s"} right now)`
           : ""}
-        , so mainly supermarkets and big brands — not every station is listed. Retailers update them
-        through the day; always check the price at the pump. Distances are as the crow flies, and
-        your location stays on your phone.
+        , mostly supermarkets and big brands. Check the price at the pump; distances are as the
+        crow flies.
       </p>
       <div className="mt-6">
         <DealsStrip placement="fuel" title="Save on motoring" />
