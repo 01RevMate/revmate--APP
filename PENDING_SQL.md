@@ -11,18 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### B3. Business notifications (owners and admins)
-
-- File: `drizzle/migrations/0093_business_notifications.sql` (`sql-to-run/46_business_notifications.sql`).
-  Rollback: `drizzle/migrations/0093_business_notifications_down.sql` (removes the triggers; sent notifications stay).
-- Added: 2026-12-15. Tested with `node scripts/sql-tests/business_notifications.test.mjs` (40 checks).
-- Owners get a notification when their business is approved, needs changes, is rejected, is hidden or shown
-  again, when edits or an upgrade are decided, when an appeal is decided, and when someone leaves a review.
-  Admins get one when a business, edit, upgrade or appeal is waiting, or something is reported or flagged.
-  Messages never name the admin or the reporter. A failed notification never blocks the action.
-- Also redeploy the `send-push` edge function for the phone wording.
-- Until it runs, nothing changes: no notifications are sent and the app works as before.
-
 ### B1. No first-day wait before adding a business
 
 - File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).
@@ -124,6 +112,8 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+- 2026-12-15: Business notifications applied from `sql-to-run/46_business_notifications.sql`, recorded by Lovable as `drizzle/migrations/0093_apply_business_notifications_step_46.sql`. Every statement was unchanged; the migration runner supplied the transaction in place of the file's `BEGIN`/`COMMIT` wrapper. Types regenerated; `SELECT public.business_notifications_ready();` returned `true`; `send-push` redeployed. Original SQL moved unchanged to `sql-to-run/applied/46_business_notifications.sql`.
 
 - 2026-12-15: Business service areas applied exactly from `sql-to-run/44_business_service_areas.sql`, recorded by Lovable as `drizzle/migrations/0092_apply_business_service_areas_step_44.sql` (same SQL as the unjournaled `drizzle/migrations/0091_business_service_areas.sql`; rollback is still `0091_business_service_areas_down.sql`). Types regenerated; `SELECT public.business_service_areas_ready();` returned `true`. The directory was empty, so no existing listing changed. Original SQL moved unchanged to `sql-to-run/applied/44_business_service_areas.sql`.
 

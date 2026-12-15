@@ -5449,6 +5449,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      business_notifications_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       business_service_areas_ready: {
         Args: Record<PropertyKey, never>
         Returns: boolean
