@@ -11,80 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### B1. No first-day wait before adding a business
-
-- File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).
-  Rollback: `drizzle/migrations/0090_business_remove_first_day_wait_down.sql` (puts the wait back, touches no data).
-- Added: 2026-12-11. Recorded in the Drizzle journal, so Lovable runs it on the live database when this draft is
-  accepted; no separate run is needed unless the draft is discarded.
-- Replaces `private.guard_business_insert()` without the "New accounts can add a business after their first day"
-  check. Unchanged: confirmed email required, up to 3 businesses, new businesses start as private drafts on the
-  listing tier and still need manual approval, signed-out/admin handling. No tables, rows, policies or grants change.
-- Until it runs, brand-new members still see the first-day message when they try to add a business.
-
-### G3. "Get a fixed-price quote" slot on fault pages (growth foundations)
-
-- File: `drizzle/migrations/0085_fault_quote_deal_slot.sql` (`sql-to-run/38_fault_quote_deal_slot.sql`).
-  Rollback: `drizzle/migrations/0085_fault_quote_deal_slot_down.sql`.
-- Added: 2026-11-22.
-- Adds a `faults` placement to Deals and a starter BookMyGarage deal that is **switched off**, pointing at
-  its normal website. Don't switch it on until it carries your tracking link (Admin → Money → Deals).
-  Anything shown is labelled "Ad" and hidden for Plus members. Until this runs, the slot simply doesn't show.
-
-### G2. Fault library schema (growth foundations, run before importing any faults)
-
-- File: `drizzle/migrations/0084_fault_library_schema.sql` (`sql-to-run/37_fault_library_schema.sql`).
-  Rollback (deletes nothing): `drizzle/migrations/0084_fault_library_schema_down.sql`.
-- Added: 2026-11-22.
-- Adds the `editorial` fault source and two columns on `car_faults`: `cost_source_url` and `last_checked`.
-- **Effect on the live site once the new code is deployed:** car pages only show a cost range when
-  `cost_source_url` is set, so the 11 AI-written cost ranges stop showing (the text stays) until sourced.
-  This applies even before this SQL runs.
-- The fault drafts in `data/fault-library/` are imported separately, after Jordan has reviewed them:
-  `bun run faults:validate`, then `bun run faults:import` (see `data/fault-library/README.md`).
-
-### G1. Fault search that scales and matches words (growth foundations)
-
-- File: `drizzle/migrations/0083_search_issue_posts.sql` (`sql-to-run/36_search_issue_posts.sql`).
-  Rollback (touches no posts): `drizzle/migrations/0083_search_issue_posts_down.sql`.
-- Added: 2026-11-22.
-- Adds `search_issue_posts()` (database filter by make/model/part, word-based full-text matching on the post
-  and its fix, fixed posts first, paged) and a GIN index on fault posts. `SECURITY INVOKER`, so the existing
-  signed-out rules (adults only, no groups) still apply.
-- Until it runs, `/issues` keeps working with its earlier method (newest 300 fault posts, filtered in the
-  browser) and the word-search box stays hidden (`useIssueSearchFeature()` in `src/lib/features.ts`).
-
-### 0. Business foundation: approvals, tiers, follows, photo checks (Phase 1)
-
-- File: `drizzle/migrations/0080_business_foundation.sql` (`sql-to-run/33_business_foundation.sql`).
-  Rollback that keeps all collected data: `drizzle/migrations/0080_business_foundation_down.sql`.
-- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-1` PR is merged.
-- Adds the approval workflow (`draft → pending → approved / needs_changes / rejected / appealed`), suspension,
-  listing/full tiers, reviewed edits to live businesses, personal-account follows (count only), photo review
-  and photo reports, an approval log, and a snapshot table `business_foundation_backup_20261115`.
-  Every business that is live today is kept online and marked as a legacy approval.
-- The app checks `business_foundation_ready()` and treats anything other than `true` as off. It returns `true` now.
-
-### 0b. Business trust and safety (Phase 2, needs 0080 first)
-
-- File: `drizzle/migrations/0081_business_trust_safety.sql` (`sql-to-run/34_business_trust_safety.sql`).
-  Rollback that keeps all collected data: `drizzle/migrations/0081_business_trust_safety_down.sql`.
-- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-2` PR is merged.
-- Adds smoothed ratings and a trust level calculated in the database, upheld-only report counts, review flags
-  (new accounts, same-company email, bursts) that go to an admin queue and never suspend anyone, per-review
-  reports, owner appeals, daily limits on reviews and reports, and a confirmed-email / day-old-account rule for
-  creating a business. Snapshot of the old numbers: `business_trust_backup_20261115`.
-- The app checks `business_trust_ready()`. It returns `true` now.
-
-### 0c. Business discovery: search for every member (Phase 3, needs 0080 and 0081 first)
-
-- File: `drizzle/migrations/0082_business_discovery.sql` (`sql-to-run/35_business_discovery.sql`).
-  Rollback: `drizzle/migrations/0082_business_discovery_down.sql` (keeps the `serves_nationwide` column and data).
-- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-3` PR is merged.
-- Adds `search_businesses()` (ranked by relevance, closeness to the member's area and trust, never by payment;
-  only approved, non-suspended businesses) and a "serves nationwide" option for businesses.
-- The app checks `business_discovery_ready()`. It returns `true` now.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -112,6 +38,88 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### B1. No first-day wait before adding a business
+
+- File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).
+  Rollback: `drizzle/migrations/0090_business_remove_first_day_wait_down.sql` (puts the wait back, touches no data).
+- Added: 2026-12-11. Recorded in the Drizzle journal, so Lovable runs it on the live database when this draft is
+  accepted; no separate run is needed unless the draft is discarded.
+- Replaces `private.guard_business_insert()` without the "New accounts can add a business after their first day"
+  check. Unchanged: confirmed email required, up to 3 businesses, new businesses start as private drafts on the
+  listing tier and still need manual approval, signed-out/admin handling. No tables, rows, policies or grants change.
+- Until it runs, brand-new members still see the first-day message when they try to add a business.
+- Confirmed in place on 2026-12-15 (the live `private.guard_business_insert()` has no first-day check).
+
+### G3. "Get a fixed-price quote" slot on fault pages (growth foundations)
+
+- File: `drizzle/migrations/0085_fault_quote_deal_slot.sql` (`sql-to-run/38_fault_quote_deal_slot.sql`).
+  Rollback: `drizzle/migrations/0085_fault_quote_deal_slot_down.sql`.
+- Added: 2026-11-22.
+- Adds a `faults` placement to Deals and a starter BookMyGarage deal that is **switched off**, pointing at
+  its normal website. Don't switch it on until it carries your tracking link (Admin → Money → Deals).
+  Anything shown is labelled "Ad" and hidden for Plus members. Until this runs, the slot simply doesn't show.
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
+### G2. Fault library schema (growth foundations, run before importing any faults)
+
+- File: `drizzle/migrations/0084_fault_library_schema.sql` (`sql-to-run/37_fault_library_schema.sql`).
+  Rollback (deletes nothing): `drizzle/migrations/0084_fault_library_schema_down.sql`.
+- Added: 2026-11-22.
+- Adds the `editorial` fault source and two columns on `car_faults`: `cost_source_url` and `last_checked`.
+- **Effect on the live site once the new code is deployed:** car pages only show a cost range when
+  `cost_source_url` is set, so the 11 AI-written cost ranges stop showing (the text stays) until sourced.
+  This applies even before this SQL runs.
+- The fault drafts in `data/fault-library/` are imported separately, after Jordan has reviewed them:
+  `bun run faults:validate`, then `bun run faults:import` (see `data/fault-library/README.md`).
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
+### G1. Fault search that scales and matches words (growth foundations)
+
+- File: `drizzle/migrations/0083_search_issue_posts.sql` (`sql-to-run/36_search_issue_posts.sql`).
+  Rollback (touches no posts): `drizzle/migrations/0083_search_issue_posts_down.sql`.
+- Added: 2026-11-22.
+- Adds `search_issue_posts()` (database filter by make/model/part, word-based full-text matching on the post
+  and its fix, fixed posts first, paged) and a GIN index on fault posts. `SECURITY INVOKER`, so the existing
+  signed-out rules (adults only, no groups) still apply.
+- Until it runs, `/issues` keeps working with its earlier method (newest 300 fault posts, filtered in the
+  browser) and the word-search box stays hidden (`useIssueSearchFeature()` in `src/lib/features.ts`).
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
+### 0. Business foundation: approvals, tiers, follows, photo checks (Phase 1)
+
+- File: `drizzle/migrations/0080_business_foundation.sql` (`sql-to-run/33_business_foundation.sql`).
+  Rollback that keeps all collected data: `drizzle/migrations/0080_business_foundation_down.sql`.
+- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-1` PR is merged.
+- Adds the approval workflow (`draft → pending → approved / needs_changes / rejected / appealed`), suspension,
+  listing/full tiers, reviewed edits to live businesses, personal-account follows (count only), photo review
+  and photo reports, an approval log, and a snapshot table `business_foundation_backup_20261115`.
+  Every business that is live today is kept online and marked as a legacy approval.
+- The app checks `business_foundation_ready()` and treats anything other than `true` as off. It returns `true` now.
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
+### 0b. Business trust and safety (Phase 2, needs 0080 first)
+
+- File: `drizzle/migrations/0081_business_trust_safety.sql` (`sql-to-run/34_business_trust_safety.sql`).
+  Rollback that keeps all collected data: `drizzle/migrations/0081_business_trust_safety_down.sql`.
+- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-2` PR is merged.
+- Adds smoothed ratings and a trust level calculated in the database, upheld-only report counts, review flags
+  (new accounts, same-company email, bursts) that go to an admin queue and never suspend anyone, per-review
+  reports, owner appeals, daily limits on reviews and reports, and a confirmed-email / day-old-account rule for
+  creating a business. Snapshot of the old numbers: `business_trust_backup_20261115`.
+- The app checks `business_trust_ready()`. It returns `true` now.
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
+### 0c. Business discovery: search for every member (Phase 3, needs 0080 and 0081 first)
+
+- File: `drizzle/migrations/0082_business_discovery.sql` (`sql-to-run/35_business_discovery.sql`).
+  Rollback: `drizzle/migrations/0082_business_discovery_down.sql` (keeps the `serves_nationwide` column and data).
+- Added: 2026-11-15. **APPLIED to the live database** (run through Lovable; confirmed by `business_*_ready()` returning `true`). Recorded 2026-11-23. The `business-phase-3` PR is merged.
+- Adds `search_businesses()` (ranked by relevance, closeness to the member's area and trust, never by payment;
+  only approved, non-suspended businesses) and a "serves nationwide" option for businesses.
+- The app checks `business_discovery_ready()`. It returns `true` now.
+- Confirmed applied: its `sql-to-run/` file is in `sql-to-run/applied/`.
+
 
 - 2026-12-15: Business notifications applied from `sql-to-run/46_business_notifications.sql`, recorded by Lovable as `drizzle/migrations/0093_apply_business_notifications_step_46.sql`. Every statement was unchanged; the migration runner supplied the transaction in place of the file's `BEGIN`/`COMMIT` wrapper. Types regenerated; `SELECT public.business_notifications_ready();` returned `true`; `send-push` redeployed. Original SQL moved unchanged to `sql-to-run/applied/46_business_notifications.sql`.
 

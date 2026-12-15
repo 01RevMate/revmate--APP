@@ -12,17 +12,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt B3 — business notifications (pending)
+## Prompt B3 — business notifications (applied)
 
-> Run `sql-to-run/46_business_notifications.sql` exactly as written on the live database, then regenerate the
-> Supabase types. It adds three notification kinds (`business_update`, `business_review`, `business_admin`) to
-> `notifications_kind_check` and adds AFTER triggers on `businesses`, `business_revisions`,
-> `business_tier_requests`, `business_appeals`, `business_reviews`, `business_reports`, `review_reports`,
-> `business_photo_reports` and `business_flags` that insert notifications for the business owner or for active
-> admins. No tables, policies, grants or existing functions change. Afterwards confirm
-> `SELECT public.business_notifications_ready();` returns `true`. Then move the file to `sql-to-run/applied/` and
-> its entry to "Applied" in `PENDING_SQL.md`. Also redeploy the `send-push` edge function so phone notifications
-> use the new wording.
+Applied on 15 December 2026. The runner supplied its own transaction instead of the file's `BEGIN`/`COMMIT`; every other statement ran unchanged. Types regenerated, `SELECT public.business_notifications_ready();` returned `true` and `send-push` was redeployed. The SQL is at `sql-to-run/applied/46_business_notifications.sql`. No further run is needed.
 
 ---
 
@@ -38,15 +30,9 @@ Applied exactly on 15 December 2026. Types regenerated and `SELECT public.busine
 
 ---
 
-## Prompt B1 — no first-day wait before adding a business (pending)
+## Prompt B1 — no first-day wait before adding a business (applied)
 
-Only needed if the draft that carries it was not accepted (accepting the draft runs it automatically).
-
-> Run `sql-to-run/43_business_remove_first_day_wait.sql` exactly as written on the live database. It replaces
-> `private.guard_business_insert()` without the first-day account-age check and changes nothing else. Afterwards
-> confirm the function body no longer contains "after their first day" and still contains "Confirm your email
-> address before adding a business" and "You can have up to 3 businesses". Then move the file to
-> `sql-to-run/applied/` and its entry to "Applied" in `PENDING_SQL.md`.
+Already in place: on 15 December 2026 the live `private.guard_business_insert()` had no first-day check. The SQL is at `sql-to-run/applied/43_business_remove_first_day_wait.sql`. No further run is needed.
 
 ---
 
