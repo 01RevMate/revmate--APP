@@ -341,7 +341,7 @@ function EvChargersPage() {
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </Link>
 
-      <CommunityChargerCard className="mt-3" />
+      <CommunityChargerCard compact className="mt-2" />
 
       <div className="filter-scroll -mx-3 -mt-1 -mb-3 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
         {SPEED_FILTERS.map((sp) => (

@@ -29,6 +29,9 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Essentials is tidier: one heading style, smaller quick buttons three across, and a slim Lendawatt row instead of a big card. Personalise still controls what shows and in what order.",
+      "Night mode looks richer: deeper backgrounds, cards that lift off the page, coloured icons with a soft glow, and car photos that glow in their own colours.",
+      "Garages on profiles now show each car as a photo card with its name, badge and logo; previously owned cars sit in a small swipeable row.",
       "Lendawatt has a new, simpler design: a clean black-and-green look with no glows, and Find a charge is now four clear full-screen steps: your car, miles left, where you are, then chargers.",
       "Set your miles left with a big number, − and + buttons (hold to go faster), quick picks and a battery bar.",
       "Lendawatt checks whether a host's plug suits your car with a simple plug check instead of AI.",

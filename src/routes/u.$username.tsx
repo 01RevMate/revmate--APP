@@ -353,56 +353,38 @@ function GarageProfilePage() {
         <ProfileBusinessCard ownerId={profile.user_id} viewerIsOwner={isOwner} />
 
         <Section title="Garage">
-          <div className="relative mt-14 rounded-b-xl border-x border-b border-border bg-card px-3 pb-3 pt-4 shadow-sm sm:px-5 sm:pb-5">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 100 30"
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute -left-px -top-12 h-12 w-[calc(100%+2px)] overflow-visible"
-            >
-              <path
-                d="M 0 30 L 50 1 L 100 30 Z"
-                className="fill-card stroke-border"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            <div className="relative rounded-t-xl border border-border bg-muted/20 p-3 sm:p-4">
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-3 rounded-t-xl border-b border-border bg-muted/60"
-              />
-              <div className="grid grid-cols-2 gap-3 pt-3">
-                {currentGarageCars.map((car) => (
-                  <GarageCarTile
-                    key={car.id}
-                    username={profile.username}
-                    car={car}
-                    forSale={forSaleGarageCarIds.has(car.id)}
-                    advertLabel={(() => {
-                      const adverts = (activeListings ?? []).filter((listing) => listing.garage_car_id === car.id);
-                      const hasSwap = adverts.some((listing) => listing.open_to_swaps);
-                      const hasSale = adverts.some((listing) => !listing.open_to_swaps);
-                      return hasSwap ? hasSale ? "Sale or swap" : "For swap" : "For sale";
-                    })()}
-                  />
-                ))}
-              </div>
-              {currentGarageCars.length === 0 && (
-                <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  No cars parked here yet.
-                </p>
-              )}
+          {currentGarageCars.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {currentGarageCars.map((car) => (
+                <GarageCarTile
+                  key={car.id}
+                  username={profile.username}
+                  car={car}
+                  forSale={forSaleGarageCarIds.has(car.id)}
+                  advertLabel={(() => {
+                    const adverts = (activeListings ?? []).filter((listing) => listing.garage_car_id === car.id);
+                    const hasSwap = adverts.some((listing) => listing.open_to_swaps);
+                    const hasSale = adverts.some((listing) => !listing.open_to_swaps);
+                    return hasSwap ? hasSale ? "Sale or swap" : "For swap" : "For sale";
+                  })()}
+                />
+              ))}
             </div>
-          </div>
+          ) : (
+            <p className="rounded-2xl bg-muted/50 px-4 py-8 text-center text-sm text-muted-foreground">
+              No cars in the garage yet.
+            </p>
+          )}
           {previousGarageCars.length > 0 && (
-            <div className="mt-6 border-t border-border pt-4">
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="mt-5">
+              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
                 Previously owned
               </h3>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
                 {previousGarageCars.map((car) => (
-                  <GarageCarTile key={car.id} username={profile.username} car={car} />
+                  <div key={car.id} className="w-36 shrink-0 snap-start">
+                    <GarageCarTile username={profile.username} car={car} compact />
+                  </div>
                 ))}
               </div>
             </div>

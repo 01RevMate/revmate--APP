@@ -63,6 +63,18 @@ const NEED_ICONS: Record<string, LucideIcon> = {
   tuning: Gauge,
   recovery: Truck,
 };
+/** Friendly icon colours for the category tiles, matching Essentials. */
+const NEED_COLOURS = [
+  "bg-[#007aff]",
+  "bg-[#34c759]",
+  "bg-[#ff9500]",
+  "bg-[#ff3b30]",
+  "bg-[#af52de]",
+  "bg-[#30b0c7]",
+  "bg-[#5856d6]",
+  "bg-[#ff2d55]",
+];
+
 const TOP_NEEDS = ["service", "mot", "tyres", "body", "detail", "ev", "parts", "buy"];
 
 // Before the service-areas update the old search's area tiers are mapped to honest labels: its
@@ -209,8 +221,8 @@ export function BusinessSearch({
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Find a car business</h1>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Garages, MOT centres, detailers, bodyshops, mobile mechanics, dealers and more, with
-            reviews from RevMate members. Ranked by how well they match, never by who pays.
+            Garages, MOT, bodywork and more, reviewed by members. Ranked by match, never by who
+            pays.
           </p>
         </div>
         <Button asChild variant="outline" className="self-start sm:self-auto">
@@ -225,8 +237,9 @@ export function BusinessSearch({
         className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-9"
         aria-label="What do you need?"
       >
-        {needs.map((n) => {
+        {needs.map((n, i) => {
           const Icon = NEED_ICONS[n.id] ?? Wrench;
+          const colour = NEED_COLOURS[i % NEED_COLOURS.length];
           const on = filters.need === n.id;
           return (
             <button
@@ -236,7 +249,11 @@ export function BusinessSearch({
               onClick={() => onChange({ need: on ? undefined : n.id })}
               className={`flex w-[5.5rem] shrink-0 flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-center text-xs font-semibold leading-tight transition-colors sm:w-auto ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent"}`}
             >
-              <Icon className={`size-6 ${on ? "" : "text-primary"}`} aria-hidden />
+              <span
+                className={`app-icon flex size-9 items-center justify-center rounded-full text-white ${colour}`}
+              >
+                <Icon className="size-[18px]" strokeWidth={2.2} aria-hidden />
+              </span>
               {n.label}
             </button>
           );
@@ -330,8 +347,7 @@ export function BusinessSearch({
           </span>
         ) : (
           <span>
-            Your location is only used to find your rough postcode area (via Postcodes.io). RevMate
-            doesn't save or share it.
+            Location only finds your rough area (via Postcodes.io) and isn't saved or shared.
             {saved.available && saved.district && !privateArea && (
               <>
                 {" "}

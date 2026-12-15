@@ -19,7 +19,7 @@ export function CommunityChargerCard({ className = "", compact = false }: { clas
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Lendawatt</span>
-          <span className="block text-xs text-muted-foreground">EV drivers helping each other with home charging</span>
+          <span className="block text-xs text-muted-foreground">Borrow or share a home charger</span>
         </span>
         <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
       </Link>

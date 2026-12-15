@@ -58,6 +58,9 @@ type LinkTarget =
         | "/fuel-prices";
     };
 
+/** One heading style for every Essentials section. */
+const HEADING = "px-1 text-base font-bold";
+
 /** A circular shortcut icon with a centred glyph. */
 function AppIcon({
   icon: Icon,
@@ -70,7 +73,7 @@ function AppIcon({
 }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full text-white ${colour} ${size === "lg" ? "size-12" : "size-8"}`}
+      className={`app-icon flex shrink-0 items-center justify-center rounded-full text-white ${colour} ${size === "lg" ? "size-12" : "size-8"}`}
     >
       <Icon className={size === "lg" ? "size-6" : "size-[18px]"} strokeWidth={2.2} />
     </span>
@@ -215,14 +218,13 @@ function ToolTile({
   return (
     <Link
       {...link}
-      className="flex min-h-32 flex-col gap-5 rounded-3xl bg-card p-4 shadow-sm transition-transform active:scale-[0.98]"
+      aria-label={`${title}: ${hint}`}
+      title={hint}
+      className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-card px-2 py-3 text-center shadow-sm transition-transform active:scale-[0.97]"
     >
       <AppIcon icon={icon} colour={colour} size="lg" />
       {/* Keep the full shortcut label readable on narrow screens. */}
-      <span className="min-w-0">
-        <span className="block text-base font-bold leading-tight">{title}</span>
-        <span className="block text-xs text-muted-foreground">{hint}</span>
-      </span>
+      <span className="min-w-0 text-[13px] font-semibold leading-tight">{title}</span>
     </Link>
   );
 }
@@ -240,9 +242,7 @@ type Row = {
 function Group({ title, rows }: { title: string; rows: Row[] }) {
   return (
     <section>
-      <h2 className="mb-1.5 px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h2>
+      <h2 className={`mb-2 ${HEADING}`}>{title}</h2>
       <ul className="overflow-hidden rounded-2xl bg-card shadow-sm">
         {rows.map((row, i) => {
           const body = (
@@ -339,21 +339,26 @@ export function EssentialsHome() {
     },
   };
   const sections: Record<string, React.ReactNode> = {
-    community: <CommunityChargerCard />,
+    community: <CommunityChargerCard compact />,
     cars: (
       <section className="space-y-2">
-        <h2 className="px-1 text-lg font-bold">My cars</h2>
+        <h2 className={HEADING}>My cars</h2>
         <MyCars />
       </section>
     ),
     tools: (
-      <section className="grid grid-cols-2 gap-3">
-        {preferences.tools
-          .filter((id) => !preferences.hiddenTools.includes(id))
-          .map((id) => {
-            const tool = tools[id];
-            return tool ? <ToolTile key={id} title={HOME_TOOL_LABELS[id] ?? id} {...tool} /> : null;
-          })}
+      <section className="space-y-2">
+        <h2 className={HEADING}>Quick buttons</h2>
+        <div className="grid grid-cols-3 gap-2.5">
+          {preferences.tools
+            .filter((id) => !preferences.hiddenTools.includes(id))
+            .map((id) => {
+              const tool = tools[id];
+              return tool ? (
+                <ToolTile key={id} title={HOME_TOOL_LABELS[id] ?? id} {...tool} />
+              ) : null;
+            })}
+        </div>
       </section>
     ),
     buy: (
@@ -424,7 +429,7 @@ export function EssentialsHome() {
       latest.length > 0 ? (
         <section className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-lg font-bold">
+            <h2 className="text-base font-bold">
               {interests.garage.length || interests.savedFilters.length
                 ? "For sale for you"
                 : "Latest for sale"}
@@ -484,12 +489,9 @@ export function EssentialsHome() {
       ) : null,
   };
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Essentials</h1>
-          <p className="text-sm text-muted-foreground">Everything practical for your car.</p>
-        </div>
+    <div className="space-y-7">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Essentials</h1>
         <PersonaliseEssentials preferences={preferences} onSave={save} />
       </div>
       <FoundingSpotsBanner />

@@ -98,20 +98,21 @@
 }
 
 .dark {
-  /* Neutral dark greys (no blue tint), like iOS dark mode. */
-  --background: oklch(0.18 0 0);
+  /* Deep night greys with the faintest cool tint, so dark mode feels rich rather
+   * than flat grey. Cards sit a step lighter than the page (tonal elevation). */
+  --background: oklch(0.155 0.008 265);
   --foreground: oklch(0.97 0 0);
-  --card: oklch(0.235 0 0);
+  --card: oklch(0.215 0.011 265);
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.235 0 0);
+  --popover: oklch(0.225 0.011 265);
   --popover-foreground: oklch(0.97 0 0);
   --primary: oklch(0.94 0 0);
   --primary-foreground: oklch(0.2 0 0);
-  --secondary: oklch(0.3 0 0);
+  --secondary: oklch(0.28 0.012 265);
   --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.3 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.33 0 0);
+  --muted: oklch(0.28 0.012 265);
+  --muted-foreground: oklch(0.74 0.01 265);
+  --accent: oklch(0.31 0.014 265);
   --accent-foreground: oklch(0.97 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.97 0 0);
@@ -123,11 +124,11 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0 0);
+  --sidebar: oklch(0.19 0.01 265);
   --sidebar-foreground: oklch(0.97 0 0);
   --sidebar-primary: oklch(0.94 0 0);
   --sidebar-primary-foreground: oklch(0.2 0 0);
-  --sidebar-accent: oklch(0.3 0 0);
+  --sidebar-accent: oklch(0.28 0.012 265);
   --sidebar-accent-foreground: oklch(0.97 0 0);
   --sidebar-border: oklch(1 0 0 / 11%);
   --sidebar-ring: oklch(0.6 0 0);
@@ -622,11 +623,13 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   --glow-color: transparent;
   --neu-dark: rgba(0, 0, 0, 0.4);
   --neu-light: rgba(255, 255, 255, 0.06);
-  --neu-card: 0 0 0 1px var(--border);
+  /* Hairline edge, a faint light catch on the top edge and a soft drop. */
+  --neu-card: 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --neu-btn: 0 0 0 1px var(--border);
   --neu-btn-down: 0 0 0 1px var(--border);
   --neu-field: none;
-  --field-bg: oklch(0.27 0 0);
+  --field-bg: oklch(0.255 0.012 265);
 }
 
 body:not(.charge-theme) [class*="bg-card"][class*="rounded-"]:not(
@@ -995,4 +998,27 @@ body:not(.charge-theme)
   [role="switch"] > span {
     transition: none !important;
   }
+}
+
+/* App icons: a soft glow in the icon's own colour (the blurred copy inherits the
+ * icon's background), stronger at night where colour carries more. */
+.app-icon {
+  position: relative;
+  isolation: isolate;
+}
+.app-icon::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  z-index: -1;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(8px);
+  opacity: 0.35;
+  transform: translateY(3px);
+  pointer-events: none;
+}
+.dark .app-icon::after {
+  opacity: 0.7;
+  filter: blur(12px);
 }
