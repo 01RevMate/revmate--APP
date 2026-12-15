@@ -90,6 +90,15 @@ function describe(kind: string, actor: string, message: string | null, group: st
       return message ?? "You won a challenge!";
     case "price_drop":
       return message ?? "Something on your watchlist dropped in price";
+    case "business_update":
+      return message ?? "There's news about your business";
+    case "business_review":
+      return `${actor} ${message ?? "reviewed your business"}`;
+    case "business_admin":
+      return message ?? "A business needs checking";
+    case "swap":
+    case "swap_update":
+      return `${actor} ${message ?? "updated a swap"}`;
     default:
       return "You have a new RevMate notification";
   }

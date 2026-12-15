@@ -34,6 +34,9 @@ import {
   Gavel,
   Award,
   Zap,
+  Store,
+  ShieldAlert,
+  Repeat,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,6 +126,15 @@ function notificationDetails(notification: NotificationWithContext, actorLabel?:
         Icon: ShieldCheck,
         text: `${actor} ${notification.message ?? "reviewed your post in"} ${group}`,
       };
+    case "business_update":
+      return { Icon: Store, text: notification.message ?? "There's news about your business" };
+    case "business_review":
+      return { Icon: Star, text: `${actor} ${notification.message ?? "reviewed your business"}` };
+    case "business_admin":
+      return { Icon: ShieldAlert, text: notification.message ?? "A business needs checking" };
+    case "swap":
+    case "swap_update":
+      return { Icon: Repeat, text: `${actor} ${notification.message ?? "updated a swap"}` };
     case "app_update":
       return { Icon: Megaphone, text: notification.message ?? "There is a new RevMate update" };
     case "mention":

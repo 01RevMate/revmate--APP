@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -107,14 +107,32 @@ export function AdminBusinessApprovals() {
       : []),
   ];
 
+  const waiting = tabs.reduce((sum, [, , count]) => sum + count, 0);
+  // Open on the first queue that has something in it, once the counts arrive.
+  const picked = useRef(false);
+  const firstWithItems = tabs.find(([, , count]) => count > 0)?.[0];
+  useEffect(() => {
+    if (picked.current || !firstWithItems) return;
+    picked.current = true;
+    setTab(firstWithItems);
+  }, [firstWithItems]);
+
   return (
     <section
       className="mt-6 max-w-2xl rounded-2xl border border-border p-4"
       aria-label="Business approvals"
     >
-      <h2 className="text-lg font-semibold">Approvals</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Approvals</h2>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${waiting > 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+        >
+          {waiting > 0 ? `${waiting} waiting for you` : "All clear"}
+        </span>
+      </div>
       <p className="mt-1 text-sm text-muted-foreground">
         Nothing a member adds is public until you approve it. Check it is a genuine car business.
+        Owners get a notification with your decision and reason.
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {tabs.map(([id, label, count]) => (
@@ -453,6 +471,16 @@ function BusinessCard({
   );
 }
 
+/** Tap-to-fill reasons for asking changes or rejecting; the admin can still edit them. */
+const QUICK_REASONS = [
+  "Add a clear photo of the business or your work.",
+  "Add your trading address or the areas you cover.",
+  "Add a phone number or website so drivers can contact you.",
+  "Describe the services you offer in a sentence or two.",
+  "We couldn't confirm this is a genuine car business.",
+  "This looks like a duplicate of another listing.",
+];
+
 function Decision({
   choices,
   onDecide,
@@ -482,6 +510,18 @@ function Decision({
       </div>
       {pick && (
         <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5" aria-label="Quick reasons">
+            {QUICK_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setReason(r)}
+                className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-accent"
+              >
+                {r}
+              </button>
+            ))}
+          </div>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}

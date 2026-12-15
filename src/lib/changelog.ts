@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Business owners now get a notification when their business is approved, needs changes or isn't approved (with the reason), when edits or upgrades are decided, and when someone leaves a review. Admins get one when something needs checking.",
+      "Admin approvals show how many things are waiting, open on the first queue with something in it, and have tap-to-fill reasons.",
       "Essentials is tidier: one heading style, smaller quick buttons three across, and a slim Lendawatt row instead of a big card. Personalise still controls what shows and in what order.",
       "Feels more like an app: dropdowns are filled fields with a soft arrow, links have quieter underlines, taps don't flash grey, and the notifications invite only shows on Home and Messages.",
       "Emoji across the app are replaced with clean icons (problem finder, badges, categories, charger check-ins and more), and wordy intros on Fix a problem, Ask, fuel and EV chargers are shorter. Feed reactions stay as they are.",
@@ -49,7 +51,10 @@ export const RELEASES: Release[] = [
     fixes: [
       "Businesses that only travel to customers are no longer shown an address box when they reopen their listing.",
     ],
-    requiredSql: ["drizzle/migrations/0092_charger_reports.sql"],
+    requiredSql: [
+      "drizzle/migrations/0092_charger_reports.sql",
+      "drizzle/migrations/0093_business_notifications.sql",
+    ],
   },
   {
     version: "1.37.0",

@@ -11,6 +11,18 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### B3. Business notifications (owners and admins)
+
+- File: `drizzle/migrations/0093_business_notifications.sql` (`sql-to-run/46_business_notifications.sql`).
+  Rollback: `drizzle/migrations/0093_business_notifications_down.sql` (removes the triggers; sent notifications stay).
+- Added: 2026-12-15. Tested with `node scripts/sql-tests/business_notifications.test.mjs` (40 checks).
+- Owners get a notification when their business is approved, needs changes, is rejected, is hidden or shown
+  again, when edits or an upgrade are decided, when an appeal is decided, and when someone leaves a review.
+  Admins get one when a business, edit, upgrade or appeal is waiting, or something is reported or flagged.
+  Messages never name the admin or the reporter. A failed notification never blocks the action.
+- Also redeploy the `send-push` edge function for the phone wording.
+- Until it runs, nothing changes: no notifications are sent and the app works as before.
+
 ### B1. No first-day wait before adding a business
 
 - File: `drizzle/migrations/0090_business_remove_first_day_wait.sql` (`sql-to-run/43_business_remove_first_day_wait.sql`).

@@ -12,6 +12,20 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt B3 — business notifications (pending)
+
+> Run `sql-to-run/46_business_notifications.sql` exactly as written on the live database, then regenerate the
+> Supabase types. It adds three notification kinds (`business_update`, `business_review`, `business_admin`) to
+> `notifications_kind_check` and adds AFTER triggers on `businesses`, `business_revisions`,
+> `business_tier_requests`, `business_appeals`, `business_reviews`, `business_reports`, `review_reports`,
+> `business_photo_reports` and `business_flags` that insert notifications for the business owner or for active
+> admins. No tables, policies, grants or existing functions change. Afterwards confirm
+> `SELECT public.business_notifications_ready();` returns `true`. Then move the file to `sql-to-run/applied/` and
+> its entry to "Applied" in `PENDING_SQL.md`. Also redeploy the `send-push` edge function so phone notifications
+> use the new wording.
+
+---
+
 ## Prompt E1 — charger check-ins (applied)
 
 Applied exactly on 15 December 2026. Types regenerated and `SELECT public.charger_reports_ready();` returned `true`. The unchanged SQL is at `sql-to-run/applied/45_charger_reports.sql`. No further run is needed.
