@@ -17,6 +17,9 @@ import { NewPostsPill } from "@/components/NewPostsPill";
 import { HomeModeSwitch } from "@/components/HomeModeSwitch";
 import { EssentialsHome } from "@/components/EssentialsHome";
 import { useHomeMode } from "@/hooks/useHomeMode";
+import { GuestWelcome } from "@/components/GuestWelcome";
+import { useGuestWelcomeDismissed } from "@/hooks/useGuestWelcome";
+import { KNOWN_MEMBER_KEY, shouldShowGuestWelcome } from "@/lib/guestWelcome";
 import { fetchGarage } from "@/lib/garage";
 import { fetchFollowing } from "@/lib/follows";
 import { PullToRefresh } from "@/components/PullToRefresh";
@@ -69,6 +72,27 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const { user, loading } = useAuth();
+  const { view } = Route.useSearch();
+  const dismissed = useGuestWelcomeDismissed();
+  // Lets the next visit skip the welcome before the app has even loaded.
+  useEffect(() => {
+    if (loading) return;
+    try {
+      if (user) localStorage.setItem(KNOWN_MEMBER_KEY, "1");
+      else localStorage.removeItem(KNOWN_MEMBER_KEY);
+    } catch {
+      // Storage blocked: the welcome may flash briefly for a member, nothing more.
+    }
+  }, [user, loading]);
+  // People without an account are welcomed first rather than dropped into the tools.
+  if (shouldShowGuestWelcome({ signedIn: !!user, dismissed, hasViewParam: view !== undefined })) {
+    return <GuestWelcome />;
+  }
+  return <HomeContent />;
+}
+
+function HomeContent() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
@@ -264,9 +288,14 @@ function Home() {
                     {/* Returning from sign-in gets a visible way to resume on mobile too. */}
                     <button
                       type="button"
-                      onClick={() => user
-                        ? setComposerOpen(true)
-                        : openAuthModal("Create a free account to post to the feed.", COMMUNITY_WRITE_URL)}
+                      onClick={() =>
+                        user
+                          ? setComposerOpen(true)
+                          : openAuthModal(
+                              "Create a free account to post to the feed.",
+                              COMMUNITY_WRITE_URL,
+                            )
+                      }
                       className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left text-sm text-muted-foreground hover:bg-accent"
                     >
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -339,8 +368,8 @@ function Home() {
               <div className="feed-list mt-4 divide-y divide-border border-y border-border sm:space-y-4 sm:divide-y-0 sm:border-y-0">
                 {isLoading &&
                   Array.from({ length: 3 }).map((_, i) => (
-                  <PostCardSkeleton key={i} immersive media={i === 0} />
-                ))}
+                    <PostCardSkeleton key={i} immersive media={i === 0} />
+                  ))}
 
                 {!isLoading && !feedError && filteredPosts.length === 0 && (
                   <div className="mx-3 rounded-lg border border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground sm:mx-0">
@@ -354,26 +383,27 @@ function Home() {
                   </div>
                 )}
 
-                {!isLoading && feedWithAds.map((item) =>
-                  item.kind === "ad" ? (
-                    <AdCard key={`ad-${item.ad.id}`} ad={item.ad} />
-                  ) : item.kind === "news" ? (
-                    <NewsCard
-                      key={`news-${item.news.id}`}
-                      news={item.news}
-                      liked={newsLikes?.has(item.news.id) ?? false}
-                    />
-                  ) : (
-                    <div key={item.post.id} ref={seenRef} data-post-id={item.post.id}>
-                      <PostCard
-                        post={item.post}
-                        liked={likedIds?.has(item.post.id) ?? false}
-                        onDeleted={refreshFeed}
-                        immersive
+                {!isLoading &&
+                  feedWithAds.map((item) =>
+                    item.kind === "ad" ? (
+                      <AdCard key={`ad-${item.ad.id}`} ad={item.ad} />
+                    ) : item.kind === "news" ? (
+                      <NewsCard
+                        key={`news-${item.news.id}`}
+                        news={item.news}
+                        liked={newsLikes?.has(item.news.id) ?? false}
                       />
-                    </div>
-                  ),
-                )}
+                    ) : (
+                      <div key={item.post.id} ref={seenRef} data-post-id={item.post.id}>
+                        <PostCard
+                          post={item.post}
+                          liked={likedIds?.has(item.post.id) ?? false}
+                          onDeleted={refreshFeed}
+                          immersive
+                        />
+                      </div>
+                    ),
+                  )}
                 {hasNextPage && (
                   <div className="bg-background px-3 py-3 sm:p-0">
                     <button

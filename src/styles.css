@@ -1062,3 +1062,9 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* Members and returning guests are marked before first paint (see
+   GUEST_BOOT_SCRIPT), so the server-rendered welcome never flashes for them. */
+html[data-rm-known] [data-guest-welcome] {
+  visibility: hidden;
+}

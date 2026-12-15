@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { BrandLogo } from "@/components/BrandLogo";
+import { GuestBanner } from "@/components/GuestBanner";
 import { safeRedirect } from "@/lib/authRedirect";
 import { isPublicPath } from "@/lib/publicPaths";
 import { isPublicReadablePost, type PublicPostCandidate } from "@/lib/publicPost";
 export { isPublicPath } from "@/lib/publicPaths";
-
 
 // What people were trying to open, so the join screen can sell exactly that.
 const PITCHES: { match: RegExp; title: string; pitch: string }[] = [
@@ -85,7 +85,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const href = useRouterState({ select: (state) => state.location.href });
 
-  if (user || isPublicPath(pathname)) return <>{children}</>;
+  // Visitors reading a public page get a slim invitation above it; it hides itself for members.
+  if (user || isPublicPath(pathname)) {
+    return (
+      <>
+        <GuestBanner />
+        {children}
+      </>
+    );
+  }
   // A public fault or advert is decided first, even while sign-in is still being checked, so the server's
   // first HTML (what Google reads) already contains it.
   const postMatch = POST_PAGE.exec(pathname);
@@ -137,9 +145,10 @@ function PublicPostGate({
   // The route's loader has already fetched the post as a signed-out visitor on the server.
   const loaded = useMatches({
     select: (matches) =>
-      (matches.find((m) => m.routeId === "/posts/$postId")?.loaderData as
-        | { full?: { ok: boolean; data?: PublicPostCandidate | null } }
-        | undefined)?.full,
+      (
+        matches.find((m) => m.routeId === "/posts/$postId")?.loaderData as
+          { full?: { ok: boolean; data?: PublicPostCandidate | null } } | undefined
+      )?.full,
   });
   const decided = loaded?.ok === true;
   const { data, isLoading } = useQuery({
@@ -156,7 +165,14 @@ function PublicPostGate({
     staleTime: 5 * 60_000,
   });
   const post = decided ? loaded.data : data;
-  if (isPublicReadablePost(post)) return <>{children}</>;
+  if (isPublicReadablePost(post)) {
+    return (
+      <>
+        <GuestBanner />
+        {children}
+      </>
+    );
+  }
   // Don't flash the join screen at signed-in people while we check.
   if (authLoading || (!decided && isLoading)) return <div className="min-h-[60vh]" />;
   return <JoinWall pathname={pathname} redirect={safeRedirect(href)} />;
@@ -180,7 +196,14 @@ function PublicProfileGate({
     staleTime: 5 * 60_000,
   });
   if (isLoading) return <div className="min-h-[60vh]" />;
-  if (data?.status === "public") return <>{children}</>;
+  if (data?.status === "public") {
+    return (
+      <>
+        <GuestBanner />
+        {children}
+      </>
+    );
+  }
   return <JoinWall pathname={pathname} redirect={safeRedirect(href)} />;
 }
 

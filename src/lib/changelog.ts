@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "People who open RevMate without an account now get a proper welcome with Join free, Log in and Have a look, instead of landing in the tools. Shared links still open what was shared, with a small guest note and a way to join.",
       "Post photos can now be up to 50 MB, so normal phone photos no longer get stopped at 5 MB. Other photo limits stay the same.",
       "You can edit your own post text for 24 hours after publishing, with an Edited marker. After that, editing closes and you can still delete the post.",
       "Profiles are tidier: seller score, badges and achievements sit in one row you swipe sideways, under the stats.",

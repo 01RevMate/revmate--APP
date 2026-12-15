@@ -27,6 +27,7 @@ import { DeferDuringBusinessSetup } from "@/components/DeferDuringBusinessSetup"
 import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { AuthGate } from "@/components/AuthGate";
+import { GUEST_BOOT_SCRIPT } from "@/lib/guestWelcome";
 import { EngagementPulse } from "@/components/EngagementPulse";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { ConsentGate } from "@/components/ConsentGate";
@@ -184,13 +185,13 @@ const REFRESH_PREAMBLE = `(function(){
 function RootShell({ children }: { children: ReactNode }) {
   return (
     // The theme script sets the "dark" class before React loads, so the
-    // server's markup and the browser's can differ on that one attribute.
+    // server's markup and the browser's can differ on that one attribute. The
+    // guest script likewise marks known members and returning guests.
     <html lang="en-GB" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        {import.meta.env.DEV && (
-          <script dangerouslySetInnerHTML={{ __html: REFRESH_PREAMBLE }} />
-        )}
+        <script dangerouslySetInnerHTML={{ __html: GUEST_BOOT_SCRIPT }} />
+        {import.meta.env.DEV && <script dangerouslySetInnerHTML={{ __html: REFRESH_PREAMBLE }} />}
         <HeadContent />
       </head>
       <body>

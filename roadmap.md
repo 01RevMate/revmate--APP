@@ -14,6 +14,7 @@
 
 ## Open
 
+- [x] Friendly welcome for people without an account on Home (Join free, Log in, Have a look), a guest banner on shared public pages, and no change for members. Checked at 440px as a visitor (welcome, look around, reload, shared post and advert, hiding the banner) and with a temporary member; nine rule tests pass.
 - [x] Let post photos up to the existing 50 MB storage limit through the app's photo picker; other photo limits unchanged. A real 7.1 MB mobile upload passed, and temporary content was removed.
 - [x] Let members edit their own post text for 24 hours, then allow deletion only; live rules reject expired edits and publish-time resets. Mobile edit/delete checks and 97 rule tests passed.
 - [x] Fix the reported wonky iPhone start-time field on Post a meet and check the neighbouring date/time fields; 393px browser check shows the full value inside a 44px field with no horizontal overflow.
