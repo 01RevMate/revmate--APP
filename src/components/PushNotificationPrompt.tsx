@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { X, BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,9 @@ export function PushNotificationPrompt() {
   const available = usePushFeature();
   const [visibleFor, setVisibleFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Only on the home and messages screens, so it doesn't sit on top of every page.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const onInvitePage = pathname === "/" || pathname.startsWith("/messages");
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +60,7 @@ export function PushNotificationPrompt() {
     };
   }, [user?.id, profile?.onboarded_at, available]);
 
-  if (!user || visibleFor !== user.id) return null;
+  if (!user || visibleFor !== user.id || !onInvitePage) return null;
   const needsInstall = needsHomeScreenInstall();
 
   function dismiss() {

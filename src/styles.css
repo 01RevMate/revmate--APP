@@ -1022,3 +1022,43 @@ body:not(.charge-theme)
   opacity: 0.7;
   filter: blur(12px);
 }
+
+/* ---------------------------------------------------------------------------
+ * Native app feel. Dropdowns drop the browser's own look for a filled field
+ * with a soft chevron; links that are underlined get a quieter, offset line;
+ * taps don't flash grey and the page doesn't rubber-band behind the app bars.
+ * ------------------------------------------------------------------------- */
+select:not([multiple], [size], .charge-theme *) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.25rem !important;
+  border-radius: 0.75rem;
+}
+select:not([multiple], [size], .charge-theme *):not([class*="bg-"]) {
+  background-color: var(--field-bg);
+  border-color: transparent;
+}
+
+a.underline,
+a[class*=" underline"] {
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  overscroll-behavior-y: none;
+}
+:is(button, [role="button"], [role="tab"], nav a) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
