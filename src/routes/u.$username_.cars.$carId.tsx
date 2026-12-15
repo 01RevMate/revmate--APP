@@ -70,7 +70,7 @@ function CarProfilePage() {
   const isOwner = user?.id === car.user_id;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
+    <div className="mx-auto max-w-2xl px-4 pb-10 pt-3">
       <Link
         to="/u/$username"
         params={{ username }}
@@ -79,7 +79,7 @@ function CarProfilePage() {
         ← Back to {displayUsernameWithoutAt(username)}'s garage
       </Link>
 
-      <div className="mt-4">
+      <div className="mt-3">
         <GarageCarCard
           car={car}
           isOwner={isOwner}

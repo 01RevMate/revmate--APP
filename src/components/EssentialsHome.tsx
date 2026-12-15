@@ -35,6 +35,7 @@ import { DealsStrip } from "@/components/DealsStrip";
 import { ShopsSection } from "@/components/ShopsSection";
 import { useEssentialsPreferences } from "@/hooks/useEssentialsPreferences";
 import { PersonaliseEssentials, HOME_TOOL_LABELS } from "@/components/PersonaliseEssentials";
+import { CarLogo } from "@/components/CarLogo";
 
 // Essentials: the practical, just-for-me side of RevMate, styled like an
 // iOS app — grey background, white rounded cards, big tap targets and
@@ -45,6 +46,7 @@ type LinkTarget =
   | {
       to:
         | "/sell"
+        | "/ev-help"
         | "/ask"
         | "/cars"
         | "/garage"
@@ -158,13 +160,18 @@ function MyCars() {
           <Link
             to="/u/$username/cars/$carId"
             params={{ username: displayUsernameWithoutAt(profile?.username), carId: car.id }}
-            className="relative flex h-44 w-full flex-col justify-between overflow-hidden rounded-3xl bg-slate-900 p-4 text-white"
+            className="relative flex h-48 w-full flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br from-slate-700 via-slate-900 to-black p-4 text-white"
           >
-            {car.photo_url && (
+            {car.photo_url ? (
               <img
                 src={car.photo_url}
                 alt={`${[car.make, car.model].filter(Boolean).join(" ")}${car.nickname ? ` “${car.nickname}”` : ""}`}
                 className="absolute inset-0 size-full object-cover"
+              />
+            ) : (
+              <CarLogo
+                make={car.make}
+                className="absolute right-4 top-4 size-14 rounded-2xl bg-white p-1.5 opacity-95"
               />
             )}
             <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
@@ -386,6 +393,17 @@ export function EssentialsHome() {
             colour: "bg-[#5856d6]",
             link: { to: "/cars" },
           },
+          ...(ownsEv
+            ? [
+                {
+                  title: "EV help",
+                  hint: "Charger problems, EV faults, recovery",
+                  icon: PlugZap,
+                  colour: "bg-[#34c759]",
+                  link: { to: "/ev-help" } as LinkTarget,
+                },
+              ]
+            : []),
           ...(social
             ? [
                 {
@@ -451,7 +469,8 @@ export function EssentialsHome() {
                     )}
                   </div>
                   <div className="p-2.5">
-                    <p className="text-sm font-bold">{listing.open_to_swaps && listing.price == null
+                    <p className="text-sm font-bold">
+                      {listing.open_to_swaps && listing.price == null
                         ? "Swap ideas"
                         : formatPrice(listing.price)}
                     </p>
@@ -466,9 +485,9 @@ export function EssentialsHome() {
   };
   return (
     <div className="space-y-6">
-      <div className="space-y-3 px-1">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Essentials</h1>
+      <div className="flex items-end justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Essentials</h1>
           <p className="text-sm text-muted-foreground">Everything practical for your car.</p>
         </div>
         <PersonaliseEssentials preferences={preferences} onSave={save} />

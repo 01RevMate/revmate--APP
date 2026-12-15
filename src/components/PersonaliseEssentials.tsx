@@ -39,8 +39,8 @@ export function PersonaliseEssentials({ preferences, onSave }: {
     ));
   }
   return <>
-    <Button variant="outline" size="sm" onClick={() => { setDraft(preferences); setOpen(true); }}>
-      <SlidersHorizontal className="size-4" /> Personalise your home
+    <Button variant="ghost" size="sm" className="rounded-full bg-muted" aria-label="Personalise your home" onClick={() => { setDraft(preferences); setOpen(true); }}>
+      <SlidersHorizontal className="size-4" /> Personalise
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="flex max-h-[85dvh] flex-col gap-4">

@@ -580,30 +580,33 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .charge-theme.lw-wizard .lw-miles-wrap { border-radius: 0 !important; background: transparent !important; }
 
 /* ---------------------------------------------------------------------------
- * Soft "neumorphic" cards (adapted from Uiverse.io cards), day and night.
- * Colours are the app's normal ones; only the shadows change, so cards look
- * raised (and fields pressed in) with a light and a dark shadow. The black and green charger sub-brand keeps
- * its own flat style.
+ * Clean, flat app surfaces (minimal, like the big social apps), day and night.
+ * Cards get a hairline edge and the faintest lift, buttons are flat (white ones
+ * keep a hairline outline so they're still visible), and text fields are filled
+ * light grey with no inset shadow. The variable names are kept from the earlier
+ * "neumorphic" style so anything that uses them keeps working. The black and
+ * green charger sub-brand keeps its own style.
  * ------------------------------------------------------------------------- */
 :root:not(.dark) {
-  --glow-color: rgba(59, 130, 246, 0.55);
-  --neu-dark: rgba(15, 23, 42, 0.14);
+  --glow-color: transparent; /* no glows in the flat style */
+  --neu-dark: rgba(15, 23, 42, 0.06);
   --neu-light: #ffffff;
-  --neu-card: 6px 6px 14px var(--neu-dark), -6px -6px 14px var(--neu-light);
-  --neu-btn: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
-  --neu-btn-down: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
-  --neu-field: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+  --neu-card: 0 0 0 1px var(--border), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --neu-btn: 0 0 0 1px var(--border);
+  --neu-btn-down: 0 0 0 1px var(--border);
+  --neu-field: none;
+  --field-bg: oklch(0.965 0.004 264);
 }
 
-/* Night mode: an even shadow on every side (top, bottom, left and right). */
 .dark {
-  --glow-color: rgba(255, 255, 255, 0.4);
-  --neu-dark: rgba(0, 0, 0, 0.75);
-  --neu-light: rgba(255, 255, 255, 0.05);
-  --neu-card: 0 0 16px 3px var(--neu-dark), 0 0 0 1px var(--neu-light);
-  --neu-btn: 0 0 10px 2px var(--neu-dark), 0 0 0 1px var(--neu-light);
-  --neu-btn-down: inset 0 0 8px 2px var(--neu-dark);
-  --neu-field: inset 0 0 10px 2px var(--neu-dark), 0 0 0 1px var(--neu-light);
+  --glow-color: transparent;
+  --neu-dark: rgba(0, 0, 0, 0.4);
+  --neu-light: rgba(255, 255, 255, 0.06);
+  --neu-card: 0 0 0 1px var(--border);
+  --neu-btn: 0 0 0 1px var(--border);
+  --neu-btn-down: 0 0 0 1px var(--border);
+  --neu-field: none;
+  --field-bg: oklch(0.27 0 0);
 }
 
 body:not(.charge-theme) [class*="bg-card"][class*="rounded-"]:not(
@@ -613,55 +616,75 @@ body:not(.charge-theme) [class*="bg-card"][class*="rounded-"]:not(
   ) {
   border-color: transparent;
   border-radius: 1.25rem;
-  box-shadow:
-    var(--neu-card);
+  box-shadow: var(--neu-card);
 }
 
-/* Pressed-in look, for wells and selected states: add class "neu-inset". */
+/* Wells and selected states: class "neu-inset" (now a flat filled surface). */
 .neu-inset {
-  box-shadow:
-    var(--neu-field);
+  background-color: var(--field-bg);
+  box-shadow: none;
 }
 
-/* Buttons: raised like the cards, pressing sinks them in. Filled (primary) buttons
- * keep their colour and just gain the soft shadow. */
+/* Buttons: flat. White/background ones keep a hairline outline; filled ones have
+ * none. Pressing dims them slightly instead of sinking them in. */
+body:not(.charge-theme)
+  :is(button, a, [role="button"]):is([class*="bg-card"], [class*="bg-background"]):not(
+    nav *, aside *, .charge-theme *, [class*="bg-card/"], [class*="bg-background/"],
+    [class*="absolute"], [class*="fixed"], .glow-card > *
+  ) {
+  border-color: transparent;
+  box-shadow: var(--neu-btn);
+}
 body:not(.charge-theme)
   :is(button, a, [role="button"]):is(
     [class*="bg-primary"], [class*="bg-secondary"], [class*="bg-card"],
     [class*="bg-background"], [class*="bg-muted"]
-  ):not(
-    nav *, aside *, .charge-theme *, [class*="bg-primary/"], [class*="bg-secondary/"],
-    [class*="bg-card/"], [class*="bg-background/"], [class*="bg-muted/"], [class*="absolute"],
-    [class*="fixed"], .glow-card > *
-  ) {
-  border-color: transparent;
-  box-shadow:
-    var(--neu-btn);
+  ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"]) {
   transition:
-    box-shadow 0.15s ease,
+    opacity 0.15s ease,
     background-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.1s ease;
 }
 body:not(.charge-theme)
   :is(button, a, [role="button"]):is(
     [class*="bg-primary"], [class*="bg-secondary"], [class*="bg-card"],
     [class*="bg-background"], [class*="bg-muted"]
   ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"]):active {
-  box-shadow:
-    var(--neu-btn-down);
+  opacity: 0.85;
+  transform: scale(0.98);
 }
 
-/* Text fields: pressed in, like a well cut into the surface. */
+/* Text fields: filled light grey, no border or inset shadow; a clear ring on focus. */
 body:not(.charge-theme)
   :is(
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]),
     textarea,
     select
-  ):not(.charge-theme *, .lw-miles, .top-search-input) {
+  ):not(.charge-theme *, .lw-miles, .top-search-input, [class*="bg-transparent"]) {
   border-color: transparent;
   border-radius: 0.9rem;
-  box-shadow:
-    var(--neu-field);
+  background-color: var(--field-bg);
+  box-shadow: none;
+}
+/* A see-through input inside an outlined wrapper (icon + input): the wrapper becomes the
+ * filled field, so there's never a grey box inside a white box. */
+body:not(.charge-theme)
+  :is(label, div):has(> input[class*="bg-transparent"]):is([class*="border"], [class*="bg-background"]):not(
+    .charge-theme *, :has(.top-search-input)
+  ) {
+  border-color: transparent;
+  background-color: var(--field-bg);
+  box-shadow: none;
+}
+body:not(.charge-theme)
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"]),
+    textarea,
+    select
+  ):not(.charge-theme *, .lw-miles, .top-search-input):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 70%, transparent);
 }
 
 /* The header search uses one shared surface, not a second inset field. */

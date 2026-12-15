@@ -29,6 +29,9 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "A cleaner, flatter look across the app: no more heavy shadows and glows, filled search boxes, and a slimmer notifications bar.",
+      "Car profiles now open with a big photo, the car's name and badge on top, a simple stats strip and a swipeable photo gallery. Cars without a photo show their brand badge.",
+      "Essentials is tidier, with brand badges on your car cards and an EV help shortcut for EV owners.",
       "Tell other drivers how a public charger went in one tap: worked, slow, card reader problem, wouldn't start, out of order, blocked or queue. The map and list show the latest report. Reports are anonymous.",
       "Quick fixes right on the charger for a card reader that won't work, a charge that won't start, or slow charging.",
       "New EV help page: charger problems, your rights at public chargers, EV car problems and what to do if you're stuck.",

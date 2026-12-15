@@ -256,8 +256,8 @@ function EvChargersPage() {
   return (
     <main className="mx-auto max-w-3xl px-3 py-4 sm:px-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-[#34c759] text-white">
+        <h1 className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xl font-bold tracking-tight sm:text-2xl">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#34c759] text-white">
             <PlugZap className="size-5" />
           </span>
           EV chargers
@@ -280,7 +280,7 @@ function EvChargersPage() {
               role="tab"
               aria-selected={mode === id}
               onClick={() => setMode(id)}
-              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-semibold ${
+              className={`flex min-h-8 items-center justify-center gap-1 rounded-full px-3 text-sm font-semibold ${
                 mode === id ? "bg-background shadow-sm" : "text-muted-foreground"
               }`}
             >
