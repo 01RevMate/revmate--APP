@@ -12,21 +12,25 @@ const REASONS = [
   {
     icon: Users,
     title: "Real owners, real cars",
+    colour: "bg-[#007aff]",
     text: "See builds, garages and honest answers from people who own the same car as you.",
   },
   {
     icon: CalendarDays,
     title: "Meets near you",
+    colour: "bg-[#30b0c7]",
     text: "Find car meets, see who's going and get a reminder the day before.",
   },
   {
     icon: BadgePoundSterling,
     title: "Free adverts and swaps",
+    colour: "bg-[#ff9500]",
     text: "Sell your car or parts for free, or swap with another owner.",
   },
   {
     icon: Fuel,
     title: "Handy tools",
+    colour: "bg-[#34c759]",
     text: "Fuel prices, EV chargers and help when something goes wrong.",
   },
 ];
@@ -91,9 +95,11 @@ export function GuestWelcome() {
       </p>
 
       <ul className="mt-8 grid gap-2 text-left">
-        {REASONS.map(({ icon: Icon, title, text }) => (
+        {REASONS.map(({ icon: Icon, title, text, colour }) => (
           <li key={title} className="flex items-start gap-3 rounded-2xl bg-muted/60 p-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span
+              className={`app-icon flex size-9 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
+            >
               <Icon className="size-4" />
             </span>
             <span className="min-w-0">
