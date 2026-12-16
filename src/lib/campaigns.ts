@@ -7,6 +7,7 @@ export type CampaignLink =
   | "/fuel-prices"
   | "/ev-chargers"
   | "/sell"
+  | "/sell-free"
   | "/meets"
   | "/marketplace"
   | "/cars"
@@ -53,7 +54,8 @@ export const CAMPAIGNS: Campaign[] = [
     sub: "List a car or parts in a couple of minutes. No fees, ever.",
     points: ["Free adverts", "Offers and messages in the app", "Seen by real UK car people"],
     cta: "Sell for free",
-    to: "/sell",
+    // The paste-your-advert page works before joining; /sell needs an account.
+    to: "/sell-free",
   },
   {
     slug: "meets",

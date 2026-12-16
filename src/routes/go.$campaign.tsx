@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
 import { CAMPAIGNS, findCampaign } from "@/lib/campaigns";
 import { trackAdEvent } from "@/lib/tiktokPixel";
+import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
 import { EmojiIcon } from "@/components/EmojiIcon";
 
 // TikTok / ad landing pages: revmate.co.uk/go/fuel, /go/ev, /go/sell…
@@ -24,6 +25,13 @@ export const Route = createFileRoute("/go/$campaign")({
         },
         { name: "robots", content: "noindex, follow" },
         { property: "og:title", content: title },
+        ...(params.campaign === "sell"
+          ? [
+              { property: "og:image", content: `${PRIMARY_ORIGIN}/og-sell-free.png` },
+              { property: "og:image:width", content: "1200" },
+              { property: "og:image:height", content: "630" },
+            ]
+          : []),
       ],
     };
   },

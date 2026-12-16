@@ -50,6 +50,10 @@ export function AdminMarketing() {
           caption or comments, and the <strong>ad link</strong> as the website in TikTok Ads
           Manager, so ad visits are counted separately.
         </p>
+        <p className="mt-2 rounded-xl bg-muted/60 p-3 text-sm">
+          Posting on Facebook or WhatsApp? Use <strong>Admin → Promote</strong> instead. Its links
+          are short and count each app separately.
+        </p>
         <ul className="mt-3 space-y-2">
           <LinkRow label="Bio link (everything)" url={`${PRIMARY_ORIGIN}/go/tiktok`} />
           {CAMPAIGNS.map((c) => (
@@ -138,7 +142,7 @@ function LinkRow({ label, url, adUrl }: { label: string; url: string; adUrl?: st
             onClick={() => copy(adUrl)}
             className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-semibold"
           >
-            <Copy className="size-3" /> Ad link
+            <Copy className="size-3" /> TikTok ads only
           </button>
         )}
       </div>
