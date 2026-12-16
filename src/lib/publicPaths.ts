@@ -16,6 +16,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/fuel-prices\/?$/,
   /^\/go\/[^/]+\/?$/,
   /^\/plus\/?$/,
+  /^\/sell-free\/?$/,
   /^\/diagnose\/?$/,
   /^\/shops(\/[^/]+)?\/?$/,
   /^\/store(\/[^/]+)?\/?$/,

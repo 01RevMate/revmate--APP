@@ -43,3 +43,10 @@ describe("legacy Shopify product links", () => {
     expect(isPublicPath("/products/mini-original-troublemakers-hoodie-revmate-edition")).toBe(true);
   });
 });
+
+describe("sell your car free link", () => {
+  it("opens for visitors while the sell form stays members-only", () => {
+    expect(isPublicPath("/sell-free")).toBe(true);
+    expect(isPublicPath("/sell")).toBe(false);
+  });
+});

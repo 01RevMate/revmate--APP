@@ -47,6 +47,7 @@ import { SwapFields } from "@/components/SwapBits";
 import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
 import { PasteAdvertBox } from "@/components/PasteAdvertBox";
 import type { PastedAdvert } from "@/lib/advertPaste";
+import { markSellAfterAdd } from "@/lib/pendingAdvert";
 import { CarDamageEditor } from "@/components/CarDamageMap";
 import type { DamageMark } from "@/lib/carDamage";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
@@ -527,13 +528,23 @@ function SellCarForm({
 
       {isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading your garage…</p>}
       {!isLoading && cars?.length === 0 && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          You don't have any currently-owned cars in your garage yet. Add one on your{" "}
-          <Link to="/garage" className="underline">
-            garage
-          </Link>{" "}
-          page first.
-        </p>
+        <div className="mt-6 rounded-2xl bg-muted/60 p-5 text-center">
+          <span className="app-icon mx-auto flex size-12 items-center justify-center rounded-full bg-blue-500 text-white">
+            <Car className="size-6" />
+          </span>
+          <p className="mt-3 font-semibold">First, add your car to your garage</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Pick the make and model and add a photo. We'll bring you straight back here to finish
+            the advert.
+          </p>
+          <Link
+            to="/garage"
+            onClick={markSellAfterAdd}
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+          >
+            Add my car
+          </Link>
+        </div>
       )}
 
       {!garageCarId && cars && cars.length > 0 && (

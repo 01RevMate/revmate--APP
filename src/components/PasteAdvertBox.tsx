@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardPaste, ChevronDown } from "lucide-react";
 import { parsePastedAdvert, type PastedAdvert } from "@/lib/advertPaste";
+import { clearPendingAdvert, readPendingAdvert } from "@/lib/pendingAdvert";
 
 /**
  * "Already posted it somewhere else?" — the member pastes their own advert
@@ -9,6 +10,17 @@ import { parsePastedAdvert, type PastedAdvert } from "@/lib/advertPaste";
 export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => void }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [fromEarlier, setFromEarlier] = useState(false);
+
+  // An advert pasted on /sell-free before joining: open it ready to use.
+  useEffect(() => {
+    const pending = readPendingAdvert();
+    if (pending) {
+      setText(pending);
+      setOpen(true);
+      setFromEarlier(true);
+    }
+  }, []);
 
   async function pasteFromClipboard() {
     try {
@@ -31,12 +43,18 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
           <ClipboardPaste className="size-4" />
         </span>
         <span className="flex-1">
-          <span className="block text-sm font-semibold">Posted it somewhere else?</span>
+          <span className="block text-sm font-semibold">
+            {fromEarlier ? "Your advert is ready" : "Posted it somewhere else?"}
+          </span>
           <span className="block text-xs text-muted-foreground">
-            Paste your advert and we'll fill this in
+            {fromEarlier
+              ? "Tap Fill in for me to use it"
+              : "Paste your advert and we'll fill this in"}
           </span>
         </span>
-        <ChevronDown className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`size-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
       {open && (
         <div className="space-y-2 px-3 pb-3">
@@ -63,6 +81,8 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
               disabled={!text.trim()}
               onClick={() => {
                 onFill(parsePastedAdvert(text));
+                clearPendingAdvert();
+                setFromEarlier(false);
                 setOpen(false);
                 setText("");
               }}
