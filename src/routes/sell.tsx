@@ -45,6 +45,8 @@ import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
 import { SwapFields } from "@/components/SwapBits";
 import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
+import { PasteAdvertBox } from "@/components/PasteAdvertBox";
+import type { PastedAdvert } from "@/lib/advertPaste";
 import { CarDamageEditor } from "@/components/CarDamageMap";
 import type { DamageMark } from "@/lib/carDamage";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
@@ -228,6 +230,17 @@ function SellPage() {
   );
 }
 
+/** Tells the member what the pasted advert filled in. */
+function announcePasteFill(filled: number, advert: PastedAdvert) {
+  if (filled === 0) toast("Nothing new to fill in — check the fields below.");
+  else
+    toast.success(
+      `Filled in ${filled} ${filled === 1 ? "field" : "fields"}. Check them before posting.`,
+    );
+  if (advert.removedContacts > 0)
+    toast("We took out phone numbers and emails — buyers message you on RevMate.");
+}
+
 function SellCarForm({
   userId,
   presetGarageCarId,
@@ -319,6 +332,41 @@ function SellCarForm({
     });
     setSelectedPhotos(car?.photo_url ? [car.photo_url] : []);
     setUploadedPhotos([]);
+  }
+
+  function fillFromAdvert(advert: PastedAdvert) {
+    let filled = 0;
+    if (advert.headline && !headline) {
+      setHeadline(advert.headline);
+      filled++;
+    }
+    if (advert.price != null && !price) {
+      setPrice(String(advert.price));
+      filled++;
+    }
+    if (advert.mileage != null && !mileage) {
+      setMileage(String(advert.mileage));
+      filled++;
+    }
+    if (advert.description && !description.trim()) {
+      setDescription(advert.description);
+      filled++;
+    }
+    if (detailsOn) {
+      const { added } = mergeEmpty(specs, {
+        fuel_type: advert.fuel_type,
+        transmission: advert.transmission,
+      });
+      if (added.length) {
+        setSpecs(
+          (current) =>
+            mergeEmpty(current, { fuel_type: advert.fuel_type, transmission: advert.transmission })
+              .next,
+        );
+        filled += added.length;
+      }
+    }
+    announcePasteFill(filled, advert);
   }
 
   function togglePhoto(url: string) {
@@ -535,6 +583,8 @@ function SellCarForm({
               Change car
             </button>
           </div>
+
+          <PasteAdvertBox onFill={fillFromAdvert} />
 
           <Field label="Ad headline">
             <input
@@ -816,6 +866,23 @@ function SellSomethingElseForm({
     }
   }
 
+  function fillFromAdvert(advert: PastedAdvert) {
+    let filled = 0;
+    if (advert.headline && !title) {
+      setTitle(advert.headline);
+      filled++;
+    }
+    if (advert.price != null && !price) {
+      setPrice(String(advert.price));
+      filled++;
+    }
+    if (advert.description && !description.trim()) {
+      setDescription(advert.description);
+      filled++;
+    }
+    announcePasteFill(filled, advert);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (upgrade && !details.collection_available && !details.postage_available) {
@@ -883,6 +950,7 @@ function SellSomethingElseForm({
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sell a part or other item</h1>
       <EasyListingNote required="a title is" />
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <PasteAdvertBox onFill={fillFromAdvert} />
         <Field label="Which car does it fit? (optional)">
           <CarPicker value={carId} onChange={setCarId} />
         </Field>

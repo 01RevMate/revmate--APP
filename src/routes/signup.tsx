@@ -430,12 +430,7 @@ function SignupPage() {
       )}
 
       {step === "sent" && (
-        <div className="mt-8">
-          <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            We've sent a confirmation link to {email}. Tap it to finish creating your account.
-          </p>
-        </div>
+        <EmailSent email={email} redirectTo={window.location.origin + (redirect ?? "")} />
       )}
 
       {stepIndex >= 0 && (
@@ -446,6 +441,60 @@ function SignupPage() {
           </Link>
         </p>
       )}
+    </div>
+  );
+}
+
+/** After sign-up: the confirm-your-email screen, with a resend and a way to fix a typo. */
+function EmailSent({ email, redirectTo }: { email: string; redirectTo: string }) {
+  const [wait, setWait] = useState(30);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  async function resend() {
+    setSending(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: redirectTo },
+    });
+    setSending(false);
+    if (error) {
+      toast.error("Couldn't resend just now. Try again in a minute.");
+      setWait(60);
+      return;
+    }
+    toast.success("Sent again. Check your inbox and junk folder.");
+    setWait(60);
+  }
+
+  return (
+    <div className="mt-8 space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          We've sent a link to <span className="font-medium text-foreground">{email}</span>. Tap it
+          to finish joining.
+        </p>
+      </div>
+      <ul className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
+        <li>Can't see it? Check your junk or spam folder.</li>
+        <li>It can take a minute or two to arrive.</li>
+      </ul>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={sending || wait > 0}
+        onClick={resend}
+      >
+        {sending ? "Sending…" : wait > 0 ? `Send it again (${wait}s)` : "Send it again"}
+      </Button>
     </div>
   );
 }

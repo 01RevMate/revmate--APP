@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Already advertised your car or part somewhere else? Paste your own advert on the sell page and RevMate fills in the headline, price, mileage, fuel, gearbox and description for you to check. Phone numbers and emails are taken out so buyers message you safely.",
+      "After joining, the check-your-email screen now has a Send it again button and a reminder to look in junk, so fewer people get stuck before they're in.",
       "People who open RevMate without an account now get a proper welcome with Join free, Log in and Have a look, instead of landing in the tools. Shared links still open what was shared, with a small guest note and a way to join.",
       "Post photos can now be up to 50 MB, so normal phone photos no longer get stopped at 5 MB. Other photo limits stay the same.",
       "You can edit your own post text for 24 hours after publishing, with an Edited marker. After that, editing closes and you can still delete the post.",
