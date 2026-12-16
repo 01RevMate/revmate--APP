@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 
-// Long enough that the logo doesn't just flash on a fast connection.
-const MIN_SPLASH_MS = 1200;
+// Just long enough that the logo doesn't flash; any longer only delays the app.
+const MIN_SPLASH_MS = 500;
 // Never keep people on the splash if the network is slow — the app
 // underneath handles its own loading states.
 const MAX_SPLASH_MS = 8000;
@@ -24,7 +25,11 @@ export function SplashScreen() {
   const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [fading, setFading] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  // Shared links (a post, an advert) open straight onto the content: the
+  // splash only greets people opening the app itself.
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const firstPath = useRef(pathname);
+  const [hidden, setHidden] = useState(firstPath.current !== "/");
 
   const dataReady = !authLoading && (!user || !profileLoading);
   const ready = timedOut || (minElapsed && dataReady);
@@ -40,8 +45,8 @@ export function SplashScreen() {
 
   useEffect(() => {
     if (!ready) return;
-    const fadeTimer = window.setTimeout(() => setFading(true), 250);
-    const hideTimer = window.setTimeout(() => setHidden(true), 650);
+    const fadeTimer = window.setTimeout(() => setFading(true), 50);
+    const hideTimer = window.setTimeout(() => setHidden(true), 400);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);

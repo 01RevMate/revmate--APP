@@ -15,13 +15,20 @@ const SCOPES: { id: FeedScope; label: string; icon: typeof Car }[] = [
   { id: "all", label: "All Cars", icon: Globe },
 ];
 
+// The default ("all") leads the compact row so the selected pill is always on screen.
+const COMPACT_ORDER: FeedScope[] = ["all", "for_you", "friends", "my_car", "same_brand", "popular", "my_groups"];
+
 export function FeedScopeBar({
   scope,
   onScopeChange,
   hasGarageCars,
   isAuthenticated,
   showForYou = false,
+  compact = false,
+  className = "",
 }: {
+  compact?: boolean;
+  className?: string;
   scope: FeedScope;
   onScopeChange: (scope: FeedScope) => void;
   hasGarageCars: boolean;
@@ -29,9 +36,13 @@ export function FeedScopeBar({
   showForYou?: boolean;
 }) {
   return (
-    <SlidingTabBar activeId={scope} gliderClassName="bg-foreground">
+    <SlidingTabBar activeId={scope} gliderClassName="bg-foreground" compact={compact} className={className}>
       {(registerRef) =>
-        SCOPES.filter(({ id }) => showForYou || id !== "for_you").map(
+        (compact ? COMPACT_ORDER.map((id) => SCOPES.find((s) => s.id === id)!) : SCOPES)
+          .filter(({ id }) => showForYou || id !== "for_you")
+          // Compact rows hide what can't be used yet rather than showing greyed-out pills.
+          .filter(({ id }) => !compact || (id === "friends" || id === "my_groups" ? isAuthenticated : id === "my_car" || id === "same_brand" ? hasGarageCars : true))
+          .map(
           ({ id, label, icon: Icon }) => {
             const active = scope === id;
             const disabled =
@@ -40,6 +51,7 @@ export function FeedScopeBar({
                 : id === "my_car" || id === "same_brand"
                   ? !hasGarageCars
                   : false;
+            const shown = compact && id === "all" ? "All" : label;
             const button = (
               <button
                 key={id}
@@ -55,7 +67,7 @@ export function FeedScopeBar({
                 }`}
               >
                 <Icon className="size-3" />
-                {label}
+                {shown}
               </button>
             );
 

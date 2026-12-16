@@ -11,8 +11,11 @@ export function SlidingTabBar({
   activeId,
   className = "",
   gliderClassName = "bg-primary",
+  compact = false,
   children,
 }: {
+  /** Less vertical room, for rows that sit beside other controls. */
+  compact?: boolean;
   activeId: string;
   className?: string;
   gliderClassName?: string;
@@ -43,7 +46,7 @@ export function SlidingTabBar({
   }, []);
 
   return (
-    <div ref={containerRef} className={`filter-scroll no-scrollbar relative -mt-2 mb-0 flex gap-3 overflow-x-auto px-4 py-5 ${className}`}>
+    <div ref={containerRef} className={`filter-scroll no-scrollbar relative mb-0 flex gap-3 overflow-x-auto px-4 ${compact ? "py-2" : "-mt-2 py-5"} ${className}`}>
       {rect && (
         <span
           aria-hidden

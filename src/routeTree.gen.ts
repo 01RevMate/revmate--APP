@@ -66,6 +66,7 @@ import { Route as MarketplaceCompareRouteImport } from './routes/marketplace/com
 import { Route as MeetsIndexRouteImport } from './routes/meets/index'
 import { Route as MeetsMeetIdRouteImport } from './routes/meets/$meetId'
 import { Route as MessagesUsernameRouteImport } from './routes/messages.$username'
+import { Route as NIdRouteImport } from './routes/n.$id'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
 import { Route as ProductsSplatRouteImport } from './routes/products.$'
 import { Route as ReviewListingIdRouteImport } from './routes/review.$listingId'
@@ -367,6 +368,11 @@ const MessagesUsernameRoute = MessagesUsernameRouteImport.update({
   path: '/$username',
   getParentRoute: () => MessagesRoute,
 } as any)
+const NIdRoute = NIdRouteImport.update({
+  id: '/n/$id',
+  path: '/n/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PostsPostIdRoute = PostsPostIdRouteImport.update({
   id: '/posts/$postId',
   path: '/posts/$postId',
@@ -493,6 +499,7 @@ export interface FileRoutesByFullPath {
   '/marketplace/compare': typeof MarketplaceCompareRoute
   '/meets/$meetId': typeof MeetsMeetIdRoute
   '/messages/$username': typeof MessagesUsernameRoute
+  '/n/$id': typeof NIdRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/products/$': typeof ProductsSplatRoute
   '/review/$listingId': typeof ReviewListingIdRoute
@@ -566,6 +573,7 @@ export interface FileRoutesByTo {
   '/marketplace/compare': typeof MarketplaceCompareRoute
   '/meets/$meetId': typeof MeetsMeetIdRoute
   '/messages/$username': typeof MessagesUsernameRoute
+  '/n/$id': typeof NIdRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/products/$': typeof ProductsSplatRoute
   '/review/$listingId': typeof ReviewListingIdRoute
@@ -640,6 +648,7 @@ export interface FileRoutesById {
   '/marketplace/compare': typeof MarketplaceCompareRoute
   '/meets/$meetId': typeof MeetsMeetIdRoute
   '/messages/$username': typeof MessagesUsernameRoute
+  '/n/$id': typeof NIdRoute
   '/posts/$postId': typeof PostsPostIdRoute
   '/products/$': typeof ProductsSplatRoute
   '/review/$listingId': typeof ReviewListingIdRoute
@@ -715,6 +724,7 @@ export interface FileRouteTypes {
     | '/marketplace/compare'
     | '/meets/$meetId'
     | '/messages/$username'
+    | '/n/$id'
     | '/posts/$postId'
     | '/products/$'
     | '/review/$listingId'
@@ -788,6 +798,7 @@ export interface FileRouteTypes {
     | '/marketplace/compare'
     | '/meets/$meetId'
     | '/messages/$username'
+    | '/n/$id'
     | '/posts/$postId'
     | '/products/$'
     | '/review/$listingId'
@@ -861,6 +872,7 @@ export interface FileRouteTypes {
     | '/marketplace/compare'
     | '/meets/$meetId'
     | '/messages/$username'
+    | '/n/$id'
     | '/posts/$postId'
     | '/products/$'
     | '/review/$listingId'
@@ -933,6 +945,7 @@ export interface RootRouteChildren {
   MarketplaceListingIdRoute: typeof MarketplaceListingIdRoute
   MarketplaceCompareRoute: typeof MarketplaceCompareRoute
   MeetsMeetIdRoute: typeof MeetsMeetIdRoute
+  NIdRoute: typeof NIdRoute
   PostsPostIdRoute: typeof PostsPostIdRoute
   ProductsSplatRoute: typeof ProductsSplatRoute
   ReviewListingIdRoute: typeof ReviewListingIdRoute
@@ -1355,6 +1368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesUsernameRouteImport
       parentRoute: typeof MessagesRoute
     }
+    '/n/$id': {
+      id: '/n/$id'
+      path: '/n/$id'
+      fullPath: '/n/$id'
+      preLoaderRoute: typeof NIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/posts/$postId': {
       id: '/posts/$postId'
       path: '/posts/$postId'
@@ -1529,6 +1549,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketplaceListingIdRoute: MarketplaceListingIdRoute,
   MarketplaceCompareRoute: MarketplaceCompareRoute,
   MeetsMeetIdRoute: MeetsMeetIdRoute,
+  NIdRoute: NIdRoute,
   PostsPostIdRoute: PostsPostIdRoute,
   ProductsSplatRoute: ProductsSplatRoute,
   ReviewListingIdRoute: ReviewListingIdRoute,

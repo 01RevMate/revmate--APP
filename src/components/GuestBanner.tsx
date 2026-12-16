@@ -30,34 +30,29 @@ export function GuestBanner() {
   const search = redirect ? { redirect } : {};
   return (
     <aside aria-label="Join RevMate" className="border-b border-border bg-muted/60">
-      <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2">
-        <div className="min-w-0">
-          <p className="text-sm">
-            <span className="font-semibold">You're viewing RevMate as a guest.</span>{" "}
-            <span className="text-muted-foreground">Join free to like, comment and message.</span>
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link
-              to="/signup"
-              search={search}
-              className="flex min-h-9 items-center rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-            >
-              Join free
-            </Link>
-            <Link
-              to="/login"
-              search={search}
-              className="flex min-h-9 items-center rounded-full border border-input bg-background px-4 text-sm font-semibold hover:bg-accent"
-            >
-              Log in
-            </Link>
-          </div>
-        </div>
+      <div className="mx-auto flex max-w-2xl items-center gap-2 py-1.5 pl-4 pr-1.5">
+        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+          Browsing as a guest
+        </p>
+        <Link
+          to="/login"
+          search={search}
+          className="flex min-h-9 shrink-0 items-center rounded-full px-3 text-sm font-semibold hover:bg-accent"
+        >
+          Log in
+        </Link>
+        <Link
+          to="/signup"
+          search={search}
+          className="flex min-h-9 shrink-0 items-center rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90"
+        >
+          Join
+        </Link>
         <button
           type="button"
           onClick={closeGuestBanner}
           aria-label="Hide this message"
-          className="flex size-9 shrink-0 items-center justify-center self-start rounded-full text-muted-foreground hover:bg-accent"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
         >
           <X className="size-4" />
         </button>

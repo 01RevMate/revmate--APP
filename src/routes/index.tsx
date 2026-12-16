@@ -31,8 +31,9 @@ import { AdCard } from "@/components/AdCard";
 import { fetchAdsForMe, useBusinessesFeature, type AdForMe } from "@/lib/businesses";
 import { fetchLiveNews, fetchMyNewsLikes, mergeNewsIntoFeed, useNewsFeature } from "@/lib/news";
 import { PostCardSkeleton } from "@/components/PostCardSkeleton";
+import { QuietFeed } from "@/components/QuietFeed";
 import { FeedScopeBar, type FeedScope } from "@/components/FeedScopeBar";
-import { CategoryFilterBar, type CategoryFilter } from "@/components/CategoryFilterBar";
+import { CategoryMenu, type CategoryFilter } from "@/components/CategoryFilterBar";
 import { useAdFree } from "@/lib/money";
 import { useSeenTracker } from "@/lib/impressions";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
@@ -266,17 +267,22 @@ function HomeContent() {
                 <h1 className="sr-only">RevMate — the UK car community</h1>
                 <HomeModeSwitch mode={homeMode} onModeChange={changeHomeMode} />
                 {engagement && <StoriesRow />}
-                <FeedScopeBar
-                  scope={scope}
-                  onScopeChange={changeScope}
-                  hasGarageCars={hasGarageCars}
-                  isAuthenticated={!!user}
-                  showForYou={engagement}
-                />
-                <CategoryFilterBar category={category} onCategoryChange={setCategory} />
+                {/* One row: who the feed is from, plus a Topic menu, so posts start higher up. */}
+                <div className="-mx-3 flex items-center gap-1 pr-3 sm:mx-0 sm:pr-0">
+                  <FeedScopeBar
+                    scope={scope}
+                    onScopeChange={changeScope}
+                    hasGarageCars={hasGarageCars}
+                    isAuthenticated={!!user}
+                    showForYou={engagement}
+                    compact
+                    className="min-w-0 flex-1"
+                  />
+                  <CategoryMenu category={category} onCategoryChange={setCategory} />
+                </div>
                 {engagement && <FeedHighlights />}
 
-                {scope === "my_groups" ? (
+                {!user ? null : scope === "my_groups" ? (
                   <Link
                     to="/groups"
                     className="block rounded-lg border bg-card p-4 text-sm text-primary"
@@ -328,15 +334,18 @@ function HomeContent() {
                 {user && !hasGarageCars && (
                   <Link
                     to="/garage"
-                    className="flex items-center gap-3 rounded-lg border border-dashed border-primary/30 bg-primary/5 p-4 hover:border-primary/60"
+                    className="flex items-center gap-3 rounded-3xl bg-card p-4 active:scale-[0.99]"
                   >
-                    <Car className="size-5 shrink-0 text-primary" />
-                    <div>
-                      <p className="text-sm font-semibold">Add a car to unlock the My Car feed</p>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Car className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">Add your car, it takes 30 seconds</p>
                       <p className="text-xs text-muted-foreground">
-                        See posts from people with the same car as you.
+                        Meet owners of the same car and get MOT and tax reminders.
                       </p>
                     </div>
+                    <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Add</span>
                   </Link>
                 )}
 
@@ -371,7 +380,17 @@ function HomeContent() {
                     <PostCardSkeleton key={i} immersive media={i === 0} />
                   ))}
 
-                {!isLoading && !feedError && filteredPosts.length === 0 && (
+                {!isLoading &&
+                  !feedError &&
+                  filteredPosts.length === 0 &&
+                  (scope === "all" || scope === "for_you" || scope === "popular") &&
+                  category === "all" && (
+                    <QuietFeed onWrite={user ? () => setComposerOpen(true) : undefined} />
+                  )}
+                {!isLoading &&
+                  !feedError &&
+                  filteredPosts.length === 0 &&
+                  !((scope === "all" || scope === "for_you" || scope === "popular") && category === "all") && (
                   <div className="mx-3 rounded-lg border border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground sm:mx-0">
                     {scope === "my_car"
                       ? "No posts about your car yet — be the first."

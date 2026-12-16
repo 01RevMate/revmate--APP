@@ -46,6 +46,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { useSocialFeatures } from "@/lib/features";
 import type { Tables } from "@/integrations/supabase/types";
+import { notificationHref } from "@/lib/notificationLinks";
 
 type NotificationWithContext = Tables<"notifications"> & {
   actor: Pick<Tables<"profiles">, "username"> | null;
@@ -354,7 +355,7 @@ export function NotificationCenter() {
                 className={`flex items-center border-b p-3 ${n.read_at ? "" : "bg-primary/5"}`}
               >
                 <a
-                  href={n.kind === "charge_request" ? "/ev-chargers/community?tab=requests&group=hosting" : n.kind === "charge_update" ? "/ev-chargers/community?tab=requests&group=driver" : n.action_url ?? "/"}
+                  href={notificationHref(n)}
                   onClick={() => {
                     void markRead(ids);
                     setOpen(false);

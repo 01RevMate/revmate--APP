@@ -103,6 +103,9 @@ export function StoriesRow() {
     }
   }
 
+  // A guest with no Pit Stops to watch would only see an empty strip.
+  if (!user && groups.length === 0) return null;
+
   return (
     <>
       <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">

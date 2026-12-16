@@ -18,7 +18,14 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/icon-192.png",
       tag: payload.tag || undefined,
-      data: { url: payload.url || "/" },
+      // Open through /n/<id> so the app works out the exact page (post, chat,
+      // request...) the same way the in-app list does. Falls back to the url.
+      data: {
+        url:
+          payload.tag && /^[0-9a-f-]{36}$/i.test(payload.tag)
+            ? "/n/" + payload.tag
+            : payload.url || "/",
+      },
     }),
   );
 });
