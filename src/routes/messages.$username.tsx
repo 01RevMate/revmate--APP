@@ -412,9 +412,7 @@ function MessageThreadPageContent() {
                           />
                         </button>
                       )}
-                      {message.body && (
-                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                      )}
+                      {message.body && <MessageBody body={message.body} isMine={isMine} />}
                     </div>
                     {isMine && selectedMessageId === message.id && (
                       <button
@@ -560,5 +558,28 @@ function MessageThreadPageContent() {
 
       {openImage && <MessageImageViewer imageUrl={openImage} onClose={() => setOpenImage(null)} />}
     </div>
+  );
+}
+
+// Lendawatt requests copy an in-app link into the chat. Plain text isn't
+// tappable, so turn it into a button and drop the bare path from the text.
+const LENDAWATT_LINK = /\n*[^\n]*?(?:https:\/\/revmate\.co\.uk)?\/ev-chargers\/community(?:\?\S*)?\s*$/;
+
+function MessageBody({ body, isMine }: { body: string; isMine: boolean }) {
+  const match = body.match(LENDAWATT_LINK);
+  if (!match) return <p className="whitespace-pre-wrap break-words">{body}</p>;
+  const text = body.slice(0, match.index).trimEnd();
+  return (
+    <>
+      {text && <p className="whitespace-pre-wrap break-words">{text}</p>}
+      <a
+        href="/ev-chargers/community?tab=requests"
+        className={`mt-2 inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-semibold ${
+          isMine ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+        }`}
+      >
+        {isMine ? "View my request" : "Open request"}
+      </a>
+    </>
   );
 }

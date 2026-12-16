@@ -116,6 +116,34 @@ function CommunityChargersPage() {
     }
   }, [search.tab, search.group]);
 
+  // Open straight onto whatever needs attention, so a host tapping a push
+  // notification (which may only carry the bare page link) lands on the request.
+  const { data: requests = [] } = useChargeRequests();
+  const hostWaiting = requests.filter((r) => r.role === "host" && r.status === "pending").length;
+  const driverLive = requests.filter((r) => r.role === "driver" && isLive(r));
+  const driverApproved = driverLive.filter((r) => r.status === "approved").length;
+  const autoRouted = useRef(false);
+  useEffect(() => {
+    if (autoRouted.current || !requests.length) return;
+    if (search.tab && search.tab !== "requests") return;
+    if (search.tab === "requests" && search.group) return;
+    autoRouted.current = true;
+    if (hostWaiting > 0) {
+      setGroup("hosting");
+      setTab("requests");
+    } else if (driverLive.length > 0 || search.tab === "requests") {
+      const hasHost = requests.some((r) => r.role === "host" && isLive(r));
+      setGroup(driverLive.length > 0 || !hasHost ? "driver" : "hosting");
+      setTab("requests");
+    }
+  }, [requests, hostWaiting, driverLive.length, search.tab, search.group]);
+  function openRequests(g: "driver" | "hosting") {
+    setGroup(g);
+    setTab("requests");
+  }
+  const onHostRequests = group === "hosting" && tab === "requests";
+  const onDriverRequests = group === "driver" && tab === "requests";
+
   const subTabs =
     group === "driver"
       ? ([["need", "Find a charge"], ["requests", "My requests"]] as const)
@@ -159,6 +187,34 @@ function CommunityChargersPage() {
           </div>
         ) : (
           <>
+            {hostWaiting > 0 && !onHostRequests && (
+              <button
+                type="button"
+                onClick={() => openRequests("hosting")}
+                className="mt-4 flex w-full items-center gap-3 rounded-3xl bg-primary p-4 text-left text-primary-foreground shadow-[0_0_24px_-6px_var(--color-primary)]"
+              >
+                <Zap className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{hostWaiting === 1 ? "A driver is waiting for your answer" : `${hostWaiting} drivers are waiting for your answer`}</span>
+                  <span className="block text-sm opacity-90">Tap to say yes or no</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0" />
+              </button>
+            )}
+            {hostWaiting === 0 && driverApproved > 0 && !onDriverRequests && (
+              <button
+                type="button"
+                onClick={() => openRequests("driver")}
+                className="mt-4 flex w-full items-center gap-3 rounded-3xl bg-primary p-4 text-left text-primary-foreground"
+              >
+                <MapPin className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">Your charge is going ahead</span>
+                  <span className="block text-sm opacity-90">Tap to see where to go</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0" />
+              </button>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Lendawatt">
               {([
                 ["driver", "I need a charge", "need"],
@@ -173,6 +229,7 @@ function CommunityChargersPage() {
                   className={`min-h-11 rounded-full text-sm font-semibold transition-colors ${group === g ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
                 >
                   {label}
+                  {g === "hosting" && hostWaiting > 0 && <Count n={hostWaiting} active={group === g} />}
                 </button>
               ))}
             </div>
@@ -186,6 +243,9 @@ function CommunityChargersPage() {
                   className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${tab === k ? "bg-foreground text-background" : "bg-card text-muted-foreground"}`}
                 >
                   {label}
+                  {k === "requests" && (group === "hosting" ? hostWaiting : driverLive.length) > 0 && (
+                    <Count n={group === "hosting" ? hostWaiting : driverLive.length} active={tab === k} />
+                  )}
                 </button>
               ))}
             </nav>
@@ -219,6 +279,17 @@ function CommunityChargersPage() {
         <StrandedPanel />
       </div>
     </div>
+  );
+}
+
+function Count({ n, active }: { n: number; active: boolean }) {
+  return (
+    <span
+      aria-label={`${n} waiting`}
+      className={`ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-5 ${active ? "bg-background text-foreground" : "bg-primary text-primary-foreground"}`}
+    >
+      {n}
+    </span>
   );
 }
 
@@ -767,7 +838,7 @@ function AskForm({ host, emergency, initialRange = "", initialCar = "", connecto
           await sendMessage(
             convo,
             me.user.id,
-            `Lendawatt request${preset !== "planned" && emergency ? " (emergency)" : ""}\nCar: ${car}\nConnection: ${CONNECTOR_LABEL[connector]}${range ? ` · ${range} miles left` : ""}\n\n${message}\n\nApprove or decline in Lendawatt: /ev-chargers/community?tab=requests&group=hosting`,
+            `Lendawatt request${preset !== "planned" && emergency ? " (emergency)" : ""}\nCar: ${car}\nConnection: ${CONNECTOR_LABEL[connector]}${range ? ` · ${range} miles left` : ""}\n\n${message}\n\nAnswer in Lendawatt: /ev-chargers/community?tab=requests`,
           );
           inboxSent = true;
         }
@@ -1114,31 +1185,123 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const STATUS: Record<string, string> = {
-  pending: "Waiting for a reply", approved: "Approved", declined: "Declined",
-  done: "Finished", expired: "Expired", cancelled: "Cancelled",
+/** Plain-English status words, written from the viewer's side of the request. */
+function statusText(r: ChargeRequest): { label: string; tone: "action" | "good" | "wait" | "off" } {
+  const name = r.other_username;
+  switch (r.status) {
+    case "pending":
+      return r.role === "host" ? { label: "Wants to charge", tone: "action" } : { label: `Waiting for ${name}`, tone: "wait" };
+    case "approved":
+      return { label: "Going ahead", tone: "good" };
+    case "declined":
+      return { label: r.role === "host" ? "You said no" : "Can't help this time", tone: "off" };
+    case "done":
+      return { label: "Finished", tone: "off" };
+    case "expired":
+      return { label: r.shared_location || r.expires_at ? "Ended" : "No reply in time", tone: "off" };
+    case "cancelled":
+      return { label: r.role === "host" ? "They cancelled" : "You cancelled", tone: "off" };
+    default:
+      return { label: r.status, tone: "off" };
+  }
+}
+
+const TONE: Record<"action" | "good" | "wait" | "off", string> = {
+  action: "bg-primary text-primary-foreground",
+  good: "border border-primary text-primary",
+  wait: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  off: "bg-muted text-muted-foreground",
 };
 
-function Requests({ group }: { group: "driver" | "hosting" }) {
+const isLive = (r: ChargeRequest) => r.status === "pending" || r.status === "approved";
+
+function ago(iso: string) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr${hrs === 1 ? "" : "s"} ago`;
+  return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+/** Shared query so the page header, badges and list all agree. */
+function useChargeRequests() {
   const { user } = useAuth();
-  const { data: all = [], isLoading, error, refetch } = useQuery({ queryKey: ["charge-requests", user?.id], queryFn: fetchMyRequests, refetchInterval: 15_000 });
-  const data = all.filter((r) => group === "hosting" ? r.role === "host" : r.role === "driver");
+  return useQuery({ queryKey: ["charge-requests", user?.id], queryFn: fetchMyRequests, enabled: !!user, refetchInterval: 15_000 });
+}
+
+function Requests({ group }: { group: "driver" | "hosting" }) {
+  const { data: all = [], isLoading, error, refetch } = useChargeRequests();
+  const [showPast, setShowPast] = useState(false);
+  const data = all.filter((r) => (group === "hosting" ? r.role === "host" : r.role === "driver"));
   if (isLoading) return <Loader2 className="mx-auto mt-6 size-5 animate-spin" />;
-  if (error) return <div role="alert">Couldn't load requests.<Button variant="ghost" onClick={() => void refetch()}>Try again</Button></div>;
-  if (!data.length) return <p className="py-6 text-center text-sm text-muted-foreground">No requests yet.</p>;
-  return <div className="mt-4 space-y-3">{data.map((r) => <RequestCard key={r.id} r={r} />)}</div>;
+  if (error)
+    return (
+      <div role="alert" className="rounded-3xl bg-card p-5 text-center text-sm">
+        Couldn't load requests.
+        <Button variant="ghost" onClick={() => void refetch()}>Try again</Button>
+      </div>
+    );
+  const needs = data.filter((r) => r.role === "host" && r.status === "pending");
+  const live = data.filter((r) => isLive(r) && !needs.includes(r));
+  const past = data.filter((r) => !isLive(r));
+  if (!data.length)
+    return (
+      <div className="rounded-3xl bg-card p-6 text-center">
+        <p className="font-semibold">{group === "hosting" ? "No one has asked yet" : "No requests yet"}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {group === "hosting"
+            ? "When a driver asks to use your charger, it shows here and you get a notification."
+            : "Ask a nearby host from Find a charge. Their answer shows here."}
+        </p>
+      </div>
+    );
+  return (
+    <div className="space-y-6">
+      {needs.length > 0 && (
+        <section aria-label="Needs your answer" className="space-y-3">
+          <h2 className="px-1 text-sm font-semibold">Needs your answer</h2>
+          {needs.map((r) => <RequestCard key={r.id} r={r} />)}
+        </section>
+      )}
+      {live.length > 0 && (
+        <section aria-label="Active" className="space-y-3">
+          <h2 className="px-1 text-sm font-semibold">{group === "hosting" ? "Going ahead" : "Active"}</h2>
+          {live.map((r) => <RequestCard key={r.id} r={r} />)}
+        </section>
+      )}
+      {past.length > 0 && (
+        <section aria-label="Past requests">
+          <button
+            type="button"
+            onClick={() => setShowPast((v) => !v)}
+            aria-expanded={showPast}
+            className="flex min-h-11 w-full items-center gap-2 px-1 text-sm font-semibold text-muted-foreground"
+          >
+            Past ({past.length})
+            <ChevronDown className={`ml-auto size-4 transition-transform ${showPast ? "rotate-180" : ""}`} />
+          </button>
+          {showPast && <div className="mt-2 space-y-3">{past.map((r) => <RequestCard key={r.id} r={r} />)}</div>}
+        </section>
+      )}
+    </div>
+  );
 }
 
 function RequestCard({ r }: { r: ChargeRequest }) {
   const qc = useQueryClient();
   const [location, setLocation] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saying, setSaying] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   async function act(fn: () => Promise<void>, ok: string) {
     setBusy(true);
     try {
       await fn();
       toast.success(ok);
-      qc.invalidateQueries({ queryKey: ["charge-requests"] });
+      setSaying(false);
+      setFinishing(false);
+      await qc.invalidateQueries({ queryKey: ["charge-requests"] });
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -1146,69 +1309,141 @@ function RequestCard({ r }: { r: ChargeRequest }) {
     }
   }
   const handle = r.other_username.replace(/^@/, "");
+  const st = statusText(r);
+  const live = isLive(r);
+  const showPlace = !!r.shared_location && r.status === "approved" && (!r.expires_at || new Date(r.expires_at).getTime() > Date.now());
+  const hostPending = r.role === "host" && r.status === "pending";
+
   return (
-    <div className="border-t border-border pt-5 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold">
-          {r.role === "host" ? `${r.other_username} asked to charge` : `You asked ${r.other_username}`}
-        </span>
-        <span className="flex items-center gap-1 text-xs">
-          {r.emergency && <span className="rounded-full bg-destructive/10 px-2 py-0.5 font-semibold text-destructive">Emergency</span>}
-          <span className="rounded-full bg-muted px-2 py-0.5">{STATUS[r.status] ?? r.status}</span>
-        </span>
+    <article className={`rounded-3xl bg-card p-4 text-sm ${hostPending ? "ring-2 ring-primary" : ""} ${live ? "" : "opacity-80"}`}>
+      <div className="flex items-center gap-3">
+        <Link to="/u/$username" params={{ username: handle }} aria-label={`View ${r.other_username}'s profile`}>
+          <HostAvatar name={r.other_username} src={r.other_avatar} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link to="/u/$username" params={{ username: handle }} className="block truncate text-base font-semibold">
+            {r.other_username}
+          </Link>
+          <p className="text-xs text-muted-foreground">
+            {r.role === "host" ? "Asked to use your charger" : "You asked to charge"} · {ago(r.created_at)}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[st.tone]}`}>{st.label}</span>
       </div>
-      <p className="mt-1 text-muted-foreground">
-        <Zap className="mr-1 inline size-3.5" />{r.car} · {CONNECTOR_LABEL[r.connector]}{r.range_miles != null ? ` · ${r.range_miles} mi left` : ""}
-      </p>
-      {r.message && <p className="mt-1 whitespace-pre-line">{r.message}</p>}
-      {r.role === "driver" && (r.status === "done" || r.status === "expired") && r.expires_at && r.rating == null && (
-        <ReviewForm id={r.id} name={r.other_username} />
+
+      <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+        {r.emergency && <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-semibold text-destructive">Emergency</span>}
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1"><Zap className="size-3" />{r.car}</span>
+        <span className="rounded-full bg-muted px-2.5 py-1">{CONNECTOR_LABEL[r.connector] ?? r.connector}</span>
+        {r.range_miles != null && <span className="rounded-full bg-muted px-2.5 py-1">{r.range_miles} miles left</span>}
+      </div>
+
+      {r.message && live && (
+        <p className="mt-3 whitespace-pre-line rounded-2xl bg-muted px-3.5 py-2.5 leading-snug">{r.message}</p>
       )}
 
-      {r.shared_location && r.status === "approved" && r.expires_at && new Date(r.expires_at).getTime() > Date.now() && (
-        <div className="mt-2 rounded-md bg-primary/10 p-2">
-          <p className="font-semibold"><MapPin className="mr-1 inline size-4" />{r.role === "host" ? "You shared" : "Meet here"}: {r.shared_location}</p>
-          {r.role === "driver" && r.status === "approved" && (
-            <div className="my-2 flex flex-wrap gap-2">
+      {showPlace && (
+        <div className="mt-3 rounded-2xl bg-primary/10 p-3.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">{r.role === "host" ? "You shared" : "Meet here"}</p>
+          <p className="mt-1 flex items-start gap-1.5 text-base font-semibold"><MapPin className="mt-0.5 size-4 shrink-0" />{r.shared_location}</p>
+          {r.role === "driver" && (
+            <div className="mt-3 grid grid-cols-3 gap-2">
               {[
-                ["Google Maps", `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.shared_location)}`],
-                ["Apple Maps", `https://maps.apple.com/?daddr=${encodeURIComponent(r.shared_location)}`],
-                ["Waze", `https://waze.com/ul?q=${encodeURIComponent(r.shared_location)}&navigate=yes`],
+                ["Google", `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.shared_location ?? "")}`],
+                ["Apple", `https://maps.apple.com/?daddr=${encodeURIComponent(r.shared_location ?? "")}`],
+                ["Waze", `https://waze.com/ul?q=${encodeURIComponent(r.shared_location ?? "")}&navigate=yes`],
               ].map(([label, href]) => (
-                <Button key={label} size="sm" asChild>
-                  <a href={href} target="_blank" rel="noopener noreferrer"><MapPin className="size-4" /> {label}</a>
+                <Button key={label} size="sm" className="rounded-full" asChild>
+                  <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
                 </Button>
               ))}
             </div>
           )}
-          <p className="text-xs text-muted-foreground">Only you two can see this. It disappears {r.expires_at ? new Date(r.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "soon"}.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Only you two can see this. It's removed at {r.expires_at ? new Date(r.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "the end"}.
+          </p>
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" asChild>
-          <Link to="/u/$username" params={{ username: r.other_username }}>View profile</Link>
-        </Button>
-        <Button size="sm" variant="outline" asChild>
-          <Link to="/messages/$username" params={{ username: handle }}>Message</Link>
-        </Button>
-        {r.role === "host" && r.status === "pending" && (
-          <>
-            <Input aria-label="Private meeting address" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={300} placeholder="Private meeting address or map-ready place" className="basis-full" />
-            <Button size="sm" disabled={busy || location.trim().length < 3} onClick={() => act(() => respondToRequest(r.id, "approve", location), "Approved — only they can see the location")}>
-              Approve and share location
+      {r.role === "driver" && r.status === "pending" && (
+        <p className="mt-3 text-muted-foreground">We've let {r.other_username} know. You'll get a notification when they answer.</p>
+      )}
+
+      {hostPending && !saying && (
+        <div className="mt-4 grid gap-2">
+          <Button className="h-12 rounded-full text-base" disabled={busy} onClick={() => setSaying(true)}>
+            <Check className="size-5" /> Yes, I can help
+          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="h-11 rounded-full" asChild>
+              <Link to="/messages/$username" params={{ username: handle }}>Reply in chat</Link>
             </Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "decline"), "Declined")}>Can't help</Button>
-          </>
-        )}
-        {r.role === "driver" && r.status === "pending" && (
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "cancel"), "Cancelled")}>Cancel</Button>
-        )}
-        {r.status === "approved" && (
-          <Button size="sm" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "done"), "Marked as done — location removed")}>All done</Button>
-        )}
-      </div>
-    </div>
+            <Button variant="outline" className="h-11 rounded-full" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "decline"), "Sent. They'll look for someone else.")}>
+              Can't help
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {hostPending && saying && (
+        <div className="mt-4 rounded-2xl bg-muted p-3.5">
+          <label htmlFor={`place-${r.id}`} className="font-semibold">Where should they come?</label>
+          <p className="mt-0.5 text-xs text-muted-foreground">An address or postcode their maps app can find. Only {r.other_username} sees it, and it's removed after 4 hours.</p>
+          <Textarea
+            id={`place-${r.id}`}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            maxLength={300}
+            rows={2}
+            autoFocus
+            placeholder="e.g. 12 Oak Road, LS6 2AB"
+            className="mt-2 bg-background"
+          />
+          <Button
+            className="mt-3 h-12 w-full rounded-full text-base"
+            disabled={busy || location.trim().length < 3}
+            onClick={() => act(() => respondToRequest(r.id, "approve", location.trim()), `Done. ${r.other_username} can now see where to come.`)}
+          >
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <MapPin className="size-4" />} Send and say yes
+          </Button>
+          <Button variant="ghost" className="mt-1 w-full rounded-full" onClick={() => setSaying(false)}>Back</Button>
+        </div>
+      )}
+
+      {!hostPending && live && (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-11 rounded-full" asChild>
+            <Link to="/messages/$username" params={{ username: handle }}>Message</Link>
+          </Button>
+          {r.status === "pending" ? (
+            <Button variant="outline" className="h-11 rounded-full" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "cancel"), "Request cancelled")}>
+              Cancel request
+            </Button>
+          ) : (
+            <Button variant="outline" className="h-11 rounded-full" disabled={busy} onClick={() => setFinishing(true)}>
+              Charge finished
+            </Button>
+          )}
+        </div>
+      )}
+
+      {finishing && r.status === "approved" && (
+        <div className="mt-3 rounded-2xl bg-muted p-3.5" role="alertdialog" aria-label="Finish this charge">
+          <p className="font-semibold">Has the charge finished?</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">This closes the request and removes the address for you both.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button variant="ghost" className="h-11 rounded-full" onClick={() => setFinishing(false)}>Not yet</Button>
+            <Button className="h-11 rounded-full" disabled={busy} onClick={() => act(() => respondToRequest(r.id, "done"), "Finished. Thanks for using Lendawatt.")}>
+              Yes, finished
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {r.role === "driver" && (r.status === "done" || r.status === "expired") && r.expires_at && r.rating == null && (
+        <div className="mt-3"><ReviewForm id={r.id} name={r.other_username} /></div>
+      )}
+    </article>
   );
 }
 

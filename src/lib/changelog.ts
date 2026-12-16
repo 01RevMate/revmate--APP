@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Lendawatt requests are much simpler: opening Lendawatt takes you straight to any driver waiting for your answer, with a banner and counts on the tabs. Each request is a clear card with one big \"Yes, I can help\" button, then a single box for where they should come. Drivers see a \"Meet here\" card with map buttons, \"Charge finished\" now asks before closing, and the request link in chat is a proper button.",
       "Swap adverts now read in plain English: \"Up for swap\" with what the owner wants underneath, or the price with \"Or swap for…\". The Swap with my car button sits right under Message, and the confusing parts comparison boxes are gone.",
       "A smarter welcome for visitors: a clean hero card with Join free, Log in and Have a look as proper buttons, plus big tiles to jump straight to cars for sale, swaps, fuel prices and meets.",
       "Every car advert now says clearly what it's for: For sale, Sale or swap, Swap only, or Just looking, with what the owner wants shown on the card. Pick it when you post or edit, and filter the swap feed by it.",
