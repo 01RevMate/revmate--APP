@@ -1,39 +1,50 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BadgePoundSterling, CalendarDays, Fuel, Users } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  BadgePoundSterling,
+  CalendarDays,
+  ChevronRight,
+  Fuel,
+} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { dismissGuestWelcome } from "@/hooks/useGuestWelcome";
 import { setHomeMode } from "@/hooks/useHomeMode";
 import { fetchFeed } from "@/lib/posts";
 
-const REASONS = [
-  {
-    icon: Users,
-    title: "Real owners, real cars",
-    colour: "bg-[#007aff]",
-    text: "See builds, garages and honest answers from people who own the same car as you.",
-  },
-  {
-    icon: CalendarDays,
-    title: "Meets near you",
-    colour: "bg-[#30b0c7]",
-    text: "Find car meets, see who's going and get a reminder the day before.",
-  },
+/** Big tiles so visitors can jump straight to what they came for. */
+const JUMP_IN = [
   {
     icon: BadgePoundSterling,
-    title: "Free adverts and swaps",
+    title: "Cars for sale",
+    text: "Buy & Sell",
+    to: "/marketplace",
     colour: "bg-[#ff9500]",
-    text: "Sell your car or parts for free, or swap with another owner.",
+  },
+  {
+    icon: ArrowLeftRight,
+    title: "Car swaps",
+    text: "Swap your car",
+    to: "/swaps",
+    colour: "bg-[#af52de]",
   },
   {
     icon: Fuel,
-    title: "Handy tools",
+    title: "Cheapest fuel",
+    text: "Near you",
+    to: "/fuel-prices",
     colour: "bg-[#34c759]",
-    text: "Fuel prices, EV chargers and help when something goes wrong.",
   },
-];
+  {
+    icon: CalendarDays,
+    title: "Car meets",
+    text: "What's on",
+    to: "/meets",
+    colour: "bg-[#30b0c7]",
+  },
+] as const;
 
 /** What a visitor without an account sees on Home before they choose to join, log in or look around. */
 export function GuestWelcome() {
@@ -59,62 +70,88 @@ export function GuestWelcome() {
   }
 
   return (
-    <main data-guest-welcome className="mx-auto max-w-md px-5 pb-10 pt-8 text-center">
-      <BrandLogo className="mx-auto h-16 w-32" />
-      <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight">
-        Welcome to RevMate
-      </h1>
-      <p className="mt-2 text-base text-muted-foreground">
-        The UK car community. Share your car, find meets, buy, sell and swap, and get help from real
-        owners.
-      </p>
+    <main data-guest-welcome className="mx-auto max-w-md px-4 pb-10 pt-4">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-slate-800 px-5 pb-5 pt-6 text-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-blue-500/30 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-24 -left-16 size-56 rounded-full bg-emerald-500/15 blur-3xl"
+        />
+        <img
+          src="/brand/revmate-logo-dark.png"
+          alt="RevMate"
+          className="relative h-11 w-auto object-contain"
+        />
+        <h1 className="relative mt-6 text-[2rem] font-extrabold leading-[1.1] tracking-tight">
+          Welcome to RevMate
+        </h1>
+        <p className="relative mt-2 text-[15px] leading-snug text-white/75">
+          The UK car app. Share your car, find meets, buy, sell and swap, and get help from real
+          owners.
+        </p>
 
-      <div className="mt-6 grid gap-2">
-        <Link
-          to="/signup"
-          className="flex min-h-12 items-center justify-center rounded-full bg-primary px-4 text-base font-bold text-primary-foreground hover:bg-primary/90"
-        >
-          Join free
-        </Link>
-        <Link
-          to="/login"
-          className="flex min-h-12 items-center justify-center rounded-full border border-input px-4 text-base font-semibold hover:bg-accent"
-        >
-          Log in
-        </Link>
-        <button
-          type="button"
-          onClick={lookAround}
-          className="min-h-11 rounded-full px-4 text-sm font-semibold text-primary hover:bg-accent"
-        >
-          Have a look first
-        </button>
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Joining is free and takes less than a minute.
-      </p>
-
-      <ul className="mt-8 grid gap-2 text-left">
-        {REASONS.map(({ icon: Icon, title, text, colour }) => (
-          <li key={title} className="flex items-start gap-3 rounded-2xl bg-muted/60 p-3">
-            <span
-              className={`app-icon flex size-9 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
+        <div className="relative mt-6 space-y-2">
+          <Link
+            to="/signup"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-4 text-base font-bold text-neutral-900 active:scale-[0.99]"
+          >
+            Join free <ArrowRight className="size-5" />
+          </Link>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              to="/login"
+              className="flex min-h-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
             >
-              <Icon className="size-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">{title}</span>
-              <span className="block text-sm text-muted-foreground">{text}</span>
-            </span>
+              Log in
+            </Link>
+            <button
+              type="button"
+              onClick={lookAround}
+              className="flex min-h-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
+            >
+              Have a look
+            </button>
+          </div>
+        </div>
+        <p className="relative mt-3 text-center text-xs text-white/60">
+          Free, and joining takes under a minute.
+        </p>
+      </section>
+
+      <h2 className="mt-7 px-1 text-base font-bold">Jump straight in</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-2.5">
+        {JUMP_IN.map(({ icon: Icon, title, text, to, colour }) => (
+          <li key={title}>
+            <Link
+              to={to}
+              onClick={dismissGuestWelcome}
+              className="flex min-h-24 flex-col justify-between rounded-2xl bg-card p-3.5 shadow-[var(--neu-card)] active:scale-[0.98]"
+            >
+              <span className="flex items-start justify-between">
+                <span
+                  className={`app-icon flex size-10 items-center justify-center rounded-full text-white ${colour}`}
+                >
+                  <Icon className="size-5" />
+                </span>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </span>
+              <span className="mt-3 block">
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="block text-xs text-muted-foreground">{text}</span>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
 
       {preview.length > 0 && (
-        <section className="mt-8 text-left" aria-labelledby="guest-welcome-latest">
+        <section className="mt-7 text-left" aria-labelledby="guest-welcome-latest">
           <h2
             id="guest-welcome-latest"
-            className="px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+            className="px-1 text-base font-bold"
           >
             Happening on RevMate
           </h2>

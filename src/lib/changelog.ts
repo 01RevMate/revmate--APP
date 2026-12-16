@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "A smarter welcome for visitors: a clean hero card with Join free, Log in and Have a look as proper buttons, plus big tiles to jump straight to cars for sale, swaps, fuel prices and meets.",
       "Every car advert now says clearly what it's for: For sale, Sale or swap, Swap only, or Just looking, with what the owner wants shown on the card. Pick it when you post or edit, and filter the swap feed by it.",
       "New shareable link: revmate.co.uk/swap-free. Say what you'd swap for, paste your advert if you have one, join, and the swap advert is filled in for you.",
       "Admins get a Promote tool with one-tap share links and ready-written posts for Facebook, WhatsApp, Instagram and TikTok. Short links like revmate.co.uk/sell-free?via=fb show where sign-ups came from.",
