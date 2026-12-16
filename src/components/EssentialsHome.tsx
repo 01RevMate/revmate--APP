@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { dealIntent, INTENT_INFO, intentPriceLabel } from "@/lib/dealIntent";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CommunityChargerCard } from "@/components/CommunityChargerCard";
@@ -458,11 +459,7 @@ export function EssentialsHome() {
                 >
                   <div className="relative aspect-[4/3] bg-muted">
                     <span className="absolute left-2 top-2 z-10 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-bold text-foreground shadow-sm">
-                      {listing.open_to_swaps
-                        ? listing.price == null
-                          ? "For swap"
-                          : "Sale or swap"
-                        : "For sale"}
+                      {INTENT_INFO[dealIntent(listing)].label}
                     </span>
                     {listing.photos?.[0] && (
                       <img
@@ -475,8 +472,8 @@ export function EssentialsHome() {
                   </div>
                   <div className="p-2.5">
                     <p className="text-sm font-bold">
-                      {listing.open_to_swaps && listing.price == null
-                        ? "Swap ideas"
+                      {listing.open_to_swaps
+                        ? intentPriceLabel(dealIntent(listing), listing.price)
                         : formatPrice(listing.price)}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">{listing.title}</p>

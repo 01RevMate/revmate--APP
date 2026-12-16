@@ -37,15 +37,34 @@ function referrerSource(): string | null {
   }
 }
 
+/** Short ?via= codes used on shared links, and the source each one means. */
+export const VIA_SOURCES: Record<string, string> = {
+  fb: "facebook",
+  wa: "whatsapp",
+  ig: "instagram",
+  tt: "tiktok",
+  qr: "inperson",
+  x: "other",
+};
+
+/** "/sell-free" → "sell-free", "/" → "home", "/ev-chargers/community" → "ev-chargers". */
+export function pathCampaign(pathname: string): string {
+  const first = pathname.split("/").filter(Boolean)[0] ?? "home";
+  return clean(first) ?? "home";
+}
+
 /** Reads ?utm_… from the first page someone opens. Call once on load. */
 export function captureAttribution() {
   if (current || typeof window === "undefined") return;
   const url = new URL(window.location.href);
   const p = url.searchParams;
   const goCampaign = /^\/go\/([a-z0-9_-]{1,40})\/?$/.exec(url.pathname)?.[1] ?? null;
+  // Short share links from Admin → Promote: /sell-free?via=fb
+  const via = VIA_SOURCES[p.get("via") ?? ""] ?? null;
+  const pageCampaign = via ? pathCampaign(url.pathname) : null;
   current = {
-    campaign: clean(p.get("utm_campaign")) ?? goCampaign,
-    source: clean(p.get("utm_source")) ?? (p.has("ttclid") ? "tiktok" : referrerSource()),
+    campaign: clean(p.get("utm_campaign")) ?? goCampaign ?? pageCampaign,
+    source: clean(p.get("utm_source")) ?? via ?? (p.has("ttclid") ? "tiktok" : referrerSource()),
     medium: clean(p.get("utm_medium")) ?? (p.has("ttclid") ? "paid" : null),
     landing: url.pathname.slice(0, 100),
   };

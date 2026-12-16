@@ -18,6 +18,7 @@ import {
   Rocket,
   PoundSterling,
   TrendingUp,
+  Share2,
   ShoppingCart as ShoppingCartIcon,
   ArrowLeft,
   ChevronRight,
@@ -53,6 +54,7 @@ import { AdminAds } from "@/components/AdminAds";
 import { AdminLaunch } from "@/components/AdminLaunch";
 import { AdminMoney } from "@/components/AdminMoney";
 import { AdminMarketing } from "@/components/AdminMarketing";
+import { AdminPromote } from "@/components/AdminPromote";
 import { AdminShopsAi } from "@/components/AdminShopsAi";
 import { AdminStore } from "@/components/AdminStore";
 import { useMoneyFeature } from "@/lib/money";
@@ -109,6 +111,7 @@ const ADMIN_SECTIONS = [
   "launch",
   "money",
   "marketing",
+  "promote",
   "shops",
   "store",
   "reports",
@@ -452,6 +455,13 @@ function AdminPage() {
           },
         ]
       : []),
+    {
+      id: "promote",
+      group: "Growth",
+      title: "Promote",
+      blurb: "Share links and ready-made posts",
+      icon: Share2,
+    },
     ...(launchOn
       ? [
           {
@@ -540,6 +550,7 @@ function AdminPage() {
       {section === "launch" && launchOn && <AdminLaunch />}
       {section === "money" && moneyOn && <AdminMoney />}
       {section === "marketing" && moneyOn && <AdminMarketing />}
+      {section === "promote" && <AdminPromote />}
       {section === "store" && moneyOn && <AdminStore />}
       {section === "shops" && moneyOn && <AdminShopsAi />}
 

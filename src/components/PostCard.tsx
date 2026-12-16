@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { dealIntent, INTENT_INFO } from "@/lib/dealIntent";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
@@ -613,7 +614,7 @@ export function PostCard({
               {isForSale && <Tag className="size-2.5" />}
               {isCarLike && <Flame className="size-2.5" fill="currentColor" />}
               {isForSale && post.listings?.open_to_swaps
-                ? "Car swap"
+                ? INTENT_INFO[dealIntent({ ...post.listings, type: "car" })].label
                 : POST_CATEGORY_LABELS[post.category]}
             </span>
           )}

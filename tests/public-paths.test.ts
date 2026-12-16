@@ -47,6 +47,7 @@ describe("legacy Shopify product links", () => {
 describe("sell your car free link", () => {
   it("opens for visitors while the sell form stays members-only", () => {
     expect(isPublicPath("/sell-free")).toBe(true);
+    expect(isPublicPath("/swap-free")).toBe(true);
     expect(isPublicPath("/sell")).toBe(false);
   });
 });

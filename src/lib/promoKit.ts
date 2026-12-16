@@ -1,0 +1,158 @@
+// Admin "Promote" kit: share links and ready-written posts. Every link carries
+// utm_source / utm_campaign so Admin → Marketing can count where visits and
+// sign-ups came from. Plain text only — no tacky emojis.
+import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
+
+export type PromoChannel = "facebook" | "whatsapp" | "instagram" | "tiktok" | "inperson" | "other";
+
+export const PROMO_CHANNELS: { id: PromoChannel; label: string }[] = [
+  { id: "facebook", label: "Facebook" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "instagram", label: "Instagram" },
+  { id: "tiktok", label: "TikTok" },
+  { id: "inperson", label: "In person" },
+  { id: "other", label: "Other" },
+];
+
+export type PromoLink = { id: string; label: string; hint: string; path: string };
+
+export const PROMO_LINKS: PromoLink[] = [
+  {
+    id: "sell-free",
+    label: "Sell your car free",
+    hint: "Paste a Facebook advert, ready in seconds",
+    path: "/sell-free",
+  },
+  { id: "swap-free", label: "Swap your car", hint: "Post a car for swaps", path: "/swap-free" },
+  { id: "marketplace", label: "Cars for sale", hint: "Buy & Sell", path: "/marketplace" },
+  { id: "swaps", label: "Cars up for swaps", hint: "The swap feed", path: "/swaps" },
+  {
+    id: "lendawatt",
+    label: "Lendawatt",
+    hint: "Borrow or share a home EV charger",
+    path: "/ev-chargers/community",
+  },
+  { id: "fuel", label: "Cheapest fuel near you", hint: "Fuel prices", path: "/fuel-prices" },
+  {
+    id: "diagnose",
+    label: "Car fault help",
+    hint: "Describe a problem, get likely causes",
+    path: "/diagnose",
+  },
+  { id: "join", label: "Join RevMate", hint: "Sign-up page", path: "/signup" },
+  { id: "home", label: "RevMate home", hint: "The app", path: "/" },
+];
+
+const VIA_CODES: Record<PromoChannel, string> = {
+  facebook: "fb",
+  whatsapp: "wa",
+  instagram: "ig",
+  tiktok: "tt",
+  inperson: "qr",
+  other: "x",
+};
+
+/** A short link tagged with where it's being shared: revmate.co.uk/sell-free?via=fb */
+export function promoUrl(path: string, channel: PromoChannel): string {
+  return `${cleanUrl(path)}?via=${VIA_CODES[channel]}`;
+}
+
+/** A tidy link for posts people read (no tracking bits). */
+export function cleanUrl(path: string): string {
+  return new URL(path, PRIMARY_ORIGIN).toString().replace(/\/$/, "");
+}
+
+export type PromoPost = {
+  id: string;
+  group: string;
+  title: string;
+  /** {link} is replaced with the tracked link for the chosen channel. */
+  text: string;
+  linkId: string;
+};
+
+export const PROMO_POSTS: PromoPost[] = [
+  {
+    id: "sell-group",
+    group: "Selling",
+    title: "Group post: sell your car free",
+    linkId: "sell-free",
+    text: "Selling a car? You can put it on RevMate for free as well as here. Copy your advert in and it fills itself out in seconds, buyers message you in the app so your number stays private, and adverts show up on Google.\n\n{link}",
+  },
+  {
+    id: "sell-reply",
+    group: "Selling",
+    title: "Reply to someone selling",
+    linkId: "sell-free",
+    text: "Nice car. If you want more eyes on it, you can post it free on RevMate too. Just copy this advert in and it's done: {link}",
+  },
+  {
+    id: "sell-short",
+    group: "Selling",
+    title: "Short one-liner",
+    linkId: "sell-free",
+    text: "Sell your car free, no fees, found on Google: {link}",
+  },
+  {
+    id: "swap-group",
+    group: "Swaps",
+    title: "Group post: swap your car",
+    linkId: "swap-free",
+    text: "Anyone fancy a swap instead of selling? RevMate has a proper car swap feed. Post your car, say what you'd swap for, and people send you swap offers you can accept, decline or chat about. You can mark it Swap only, Sale or swap, or Just looking. Free.\n\n{link}",
+  },
+  {
+    id: "swap-reply",
+    group: "Swaps",
+    title: "Reply to a 'swap or sell' post",
+    linkId: "swap-free",
+    text: "If you're open to swaps, stick it on RevMate's swap feed too. You say what you're after and offers come to you: {link}",
+  },
+  {
+    id: "swap-browse",
+    group: "Swaps",
+    title: "Show the swap feed",
+    linkId: "swaps",
+    text: "Cars up for swaps right now, see if anything takes your fancy: {link}",
+  },
+  {
+    id: "ev-lendawatt",
+    group: "EV",
+    title: "Lendawatt for EV groups",
+    linkId: "lendawatt",
+    text: "EV drivers without a home charger: Lendawatt on RevMate lets you borrow a home charger from someone nearby, and owners can share theirs. Free to look.\n\n{link}",
+  },
+  {
+    id: "fuel",
+    group: "Everyday",
+    title: "Cheapest fuel",
+    linkId: "fuel",
+    text: "Handy one: RevMate shows the cheapest petrol and diesel near you, free and no sign-up needed to look. {link}",
+  },
+  {
+    id: "faults",
+    group: "Everyday",
+    title: "Fault help",
+    linkId: "diagnose",
+    text: "If your car's playing up, describe the problem on RevMate and it gives you the likely causes and what to check first: {link}",
+  },
+  {
+    id: "intro",
+    group: "About RevMate",
+    title: "What is RevMate?",
+    linkId: "home",
+    text: "I've been building RevMate, a free UK car app: show off your garage, sell or swap cars free, cheapest fuel, EV charger sharing, fault help and car meets, all in one place. Would love you to try it and tell me what you think.\n\n{link}",
+  },
+  {
+    id: "meet",
+    group: "About RevMate",
+    title: "Car meet / in person",
+    linkId: "join",
+    text: "We're on RevMate. Add your car to your garage and join us there: {link}",
+  },
+];
+
+export function fillPost(post: PromoPost, channel: PromoChannel): string {
+  const link =
+    PROMO_LINKS.find((l) => l.id === post.linkId) ?? PROMO_LINKS[PROMO_LINKS.length - 1]!;
+  return post.text.replace("{link}", promoUrl(link.path, channel));
+}

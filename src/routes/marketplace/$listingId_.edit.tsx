@@ -1,4 +1,6 @@
 import { SwapFields } from "@/components/SwapBits";
+import { IntentPicker } from "@/components/DealIntentBits";
+import { dealIntent, intentFields, type DealIntent } from "@/lib/dealIntent";
 import { EMPTY_SWAP, swapEditFields, type SwapDetails } from "@/lib/swaps";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +85,11 @@ function EditListingPage() {
   const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
   const [tags, setTags] = useState("");
   const [damage, setDamage] = useState<DamageMark[]>([]);
-  const [valueMode, setValueMode] = useState<"open" | "guide">("open");
+  const [intent, setIntentState] = useState<DealIntent>("sale");
+  function setIntent(next: DealIntent) {
+    setIntentState(next);
+    setSwap((s) => ({ ...s, open_to_swaps: intentFields(next).open_to_swaps }));
+  }
   const [saving, setSaving] = useState(false);
   const [autoFilled, setAutoFilled] = useState(0);
 
@@ -102,7 +108,13 @@ function EditListingPage() {
     setDetails(pick(row, EMPTY_PART_DETAILS));
     setOpenToOffers(listing.open_to_offers ?? true);
     setSwap({ open_to_swaps: listing.type === "car" && (Boolean(startAsSwap) || listing.open_to_swaps), swap_wanted: listing.swap_wanted ?? "" });
-    setValueMode(listing.price == null ? "open" : "guide");
+    setIntentState(
+      listing.type !== "car"
+        ? "sale"
+        : startAsSwap && !listing.open_to_swaps
+          ? "sale_or_swap"
+          : dealIntent(listing),
+    );
     setDamage(readDamageMarks(listing.damage_marks));
     if (listing.location_district && listing.location_lat != null && listing.location_lng != null) {
       setPlace({
@@ -148,9 +160,14 @@ function EditListingPage() {
     let priceValue =
       price.trim() === "" ? null : Math.round(Number(price.replace(/[£,\s]/g, "")));
     if (isCar && swap.open_to_swaps) {
-      try { priceValue = swapAdvertValue(valueMode, price); }
+      try { priceValue = intent === "looking" ? null : swapAdvertValue(price.trim() ? "guide" : "open", price); }
       catch (err) { toast.error(err instanceof Error ? err.message : "Check your guide value."); return; }
+      if (intent === "sale_or_swap" && priceValue == null) {
+        toast.error("Add your asking price, or pick Just looking.");
+        return;
+      }
     }
+    const offersFromIntent = isCar ? intentFields(intent).open_to_offers : undefined;
     if (priceValue !== null && (!Number.isFinite(priceValue) || priceValue < 0)) {
       toast.error("Enter a price in pounds, or leave it blank for POA.");
       return;
@@ -186,6 +203,7 @@ function EditListingPage() {
               location_lng: place?.lng ?? null,
             }
           : {}),
+        ...(offersFromIntent !== undefined ? { open_to_offers: offersFromIntent } : {}),
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["listing", listing.id] }),
@@ -228,11 +246,10 @@ function EditListingPage() {
 
       <form onSubmit={save} className="mt-6 space-y-5">
         <ListingQualityMeter {...quality} />
-        {isCar && listing.sale_format !== "auction" && <fieldset className="space-y-3 rounded-lg bg-muted/50 p-3">
-          <legend className="px-1 text-sm font-semibold">Advert type</legend>
-          <div className="grid grid-cols-2 gap-2"><Button type="button" variant={!swap.open_to_swaps ? "secondary" : "outline"} aria-pressed={!swap.open_to_swaps} onClick={() => setSwap({ ...swap, open_to_swaps: false })}>For sale</Button><Button type="button" variant={swap.open_to_swaps ? "secondary" : "outline"} aria-pressed={swap.open_to_swaps} onClick={() => setSwap({ ...swap, open_to_swaps: true })}>For swap</Button></div>
-          {swap.open_to_swaps && <><SwapFields value={swap} onChange={setSwap} hideToggle /><label className="block space-y-1.5"><span className="text-sm font-medium">Swap tags (optional)</span><input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} className={input} placeholder="#manual #drift" /></label><div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant={valueMode === "open" ? "secondary" : "outline"} aria-pressed={valueMode === "open"} onClick={() => setValueMode("open")}>Open to ideas</Button><Button type="button" variant={valueMode === "guide" ? "secondary" : "outline"} aria-pressed={valueMode === "guide"} onClick={() => setValueMode("guide")}>Use a guide value</Button></div></>}
-        </fieldset>}
+        {isCar && listing.sale_format !== "auction" && <div className="space-y-3 rounded-lg bg-muted/50 p-3">
+          <IntentPicker value={intent} onChange={setIntent} />
+          {swap.open_to_swaps && <><SwapFields value={swap} onChange={setSwap} hideToggle /><label className="block space-y-1.5"><span className="text-sm font-medium">Swap tags (optional)</span><input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} className={input} placeholder="#manual #drift" /></label></>}
+        </div>}
 
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Title</span>
@@ -255,13 +272,13 @@ function EditListingPage() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          {(!isCar || !swap.open_to_swaps || valueMode === "guide") && <label className="block space-y-1.5">
-            <span className="text-sm font-medium">{isCar && swap.open_to_swaps ? "Guide value (£, optional)" : "Price (£)"}</span>
+          {(!isCar || intent !== "looking") && <label className="block space-y-1.5">
+            <span className="text-sm font-medium">{isCar && intent === "swap" ? "Guide value (£, optional)" : isCar && intent === "sale_or_swap" ? "Asking price (£)" : "Price (£)"}</span>
             <input
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               inputMode="numeric"
-              placeholder={isCar && swap.open_to_swaps ? "Blank = open to ideas" : "Blank = POA"}
+              placeholder={isCar && intent === "swap" ? "Blank = open to ideas" : "Blank = POA"}
               className={input}
             />
           </label>}
@@ -319,7 +336,7 @@ function EditListingPage() {
             />
           </label>
         )}
-        {upgrade && (
+        {upgrade && (!isCar || intent === "sale") && (
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

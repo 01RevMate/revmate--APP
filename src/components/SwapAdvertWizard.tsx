@@ -1,5 +1,5 @@
 import { CarLogo } from "@/components/CarLogo";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CarFront, Check, Loader2 } from "lucide-react";
@@ -15,6 +15,8 @@ import { appendSwapTags, swapFields } from "@/lib/swaps";
 import { SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel } from "@/lib/swapAdvert";
 import { CarDamageEditor, CarDamageDisplay } from "@/components/CarDamageMap";
 import type { DamageMark } from "@/lib/carDamage";
+import { parsePastedAdvert } from "@/lib/advertPaste";
+import { clearPendingAdvert, readPendingAdvertDetails } from "@/lib/pendingAdvert";
 
 export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string; presetGarageCarId?: string | undefined }) {
   const navigate = useNavigate();
@@ -42,6 +44,23 @@ export function SwapAdvertWizard({ userId, presetGarageCarId }: { userId: string
   const car = cars?.find((item) => item.id === garageId);
   const title = [year, make.trim(), model.trim()].filter(Boolean).join(" ");
   const wishes = wanted.trim() || "Open to ideas — show me what you’d swap.";
+
+  // Came from revmate.co.uk/swap-free: use what they pasted there.
+  useEffect(() => {
+    const pending = readPendingAdvertDetails();
+    if (!pending) return;
+    const ad = pending.text.trim() ? parsePastedAdvert(pending.text) : null;
+    if (pending.wanted.trim()) setWanted(pending.wanted.trim());
+    if (ad) {
+      setDescription(ad.description.slice(0, 4000));
+      if (ad.mileage != null) setMileage(String(ad.mileage));
+      const year = ad.headline?.match(/\b(19[5-9]\d|20[0-4]\d)\b/)?.[1];
+      if (year) setYear(year);
+      if (ad.price != null) { setValueMode("guide"); setValue(String(ad.price)); }
+    }
+    clearPendingAdvert();
+    toast.success("We’ve added what you pasted. Pick your car, then check each step.");
+  }, []);
 
   async function choose(id: string) {
     const current = ++selection.current;

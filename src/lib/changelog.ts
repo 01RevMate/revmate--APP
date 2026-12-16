@@ -29,6 +29,9 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Every car advert now says clearly what it's for: For sale, Sale or swap, Swap only, or Just looking, with what the owner wants shown on the card. Pick it when you post or edit, and filter the swap feed by it.",
+      "New shareable link: revmate.co.uk/swap-free. Say what you'd swap for, paste your advert if you have one, join, and the swap advert is filled in for you.",
+      "Admins get a Promote tool with one-tap share links and ready-written posts for Facebook, WhatsApp, Instagram and TikTok. Short links like revmate.co.uk/sell-free?via=fb show where sign-ups came from.",
       "New shareable link: revmate.co.uk/sell-free. Sellers paste the advert they already wrote, join free, add their car, and the advert is waiting for them on the sell page. Shares with its own preview picture on Facebook and WhatsApp.",
       "Already advertised your car or part somewhere else? Paste your own advert on the sell page and RevMate fills in the headline, price, mileage, fuel, gearbox and description for you to check. Phone numbers and emails are taken out so buyers message you safely.",
       "After joining, the check-your-email screen now has a Send it again button and a reminder to look in junk, so fewer people get stuck before they're in.",

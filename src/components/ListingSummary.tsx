@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { dealIntent, intentPriceLabel } from "@/lib/dealIntent";
+import { IntentBadge } from "@/components/DealIntentBits";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Gavel, MapPin, ShieldCheck, Star, Timer } from "lucide-react";
@@ -71,7 +73,7 @@ export function ListingSummary({
 
   const price = auction
     ? formatPrice(listing.current_bid ?? listing.start_price ?? listing.price)
-    : listing.type === "car" && listing.open_to_swaps ? swapValueLabel(listing.price == null ? null : Number(listing.price)) : formatPrice(listing.price);
+    : listing.type === "car" && listing.open_to_swaps ? intentPriceLabel(dealIntent(listing), listing.price) : formatPrice(listing.price);
   const area = listing.location_district || listing.location_area;
   const collection = [
     listing.collection_available !== false && area ? `Collection from ${area}` : null,
@@ -150,7 +152,10 @@ export function ListingSummary({
             <Gavel className="size-3.5" /> {ended ? "Auction ended" : "Live auction"}
           </p>
         )}
-        <p className={`break-words font-extrabold tabular-nums ${listing.open_to_swaps && !auction ? "text-xl" : "text-4xl"}`}>{price}</p>
+        {!auction && listing.type === "car" && listing.open_to_swaps && (
+          <IntentBadge intent={dealIntent(listing)} className="mb-1.5" />
+        )}
+        <p className={`break-words font-extrabold tabular-nums ${listing.open_to_swaps && !auction && dealIntent(listing) !== "sale_or_swap" ? "text-2xl" : "text-4xl"}`}>{price}</p>
         {auction ? (
           <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
             <span className="rounded-full bg-background px-2.5 py-1 font-semibold">

@@ -40,6 +40,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SwapFreeRouteImport } from './routes/swap-free'
 import { Route as SwapsRouteImport } from './routes/swaps'
 import { Route as UpdatesDotjsonRouteImport } from './routes/updates[.]json'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
@@ -233,6 +234,11 @@ const SignupRoute = SignupRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwapFreeRoute = SwapFreeRouteImport.update({
+  id: '/swap-free',
+  path: '/swap-free',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SwapsRoute = SwapsRouteImport.update({
@@ -466,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -538,6 +545,7 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -611,6 +619,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -685,6 +694,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap-free'
     | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
@@ -757,6 +767,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap-free'
     | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
@@ -829,6 +840,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap-free'
     | '/swaps'
     | '/updates.json'
     | '/.well-known/assetlinks.json'
@@ -902,6 +914,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SwapFreeRoute: typeof SwapFreeRoute
   SwapsRoute: typeof SwapsRoute
   UpdatesDotjsonRoute: typeof UpdatesDotjsonRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
@@ -1158,6 +1171,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/swap-free': {
+      id: '/swap-free'
+      path: '/swap-free'
+      fullPath: '/swap-free'
+      preLoaderRoute: typeof SwapFreeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/swaps': {
@@ -1490,6 +1510,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SwapFreeRoute: SwapFreeRoute,
   SwapsRoute: SwapsRoute,
   UpdatesDotjsonRoute: UpdatesDotjsonRoute,
   DotwellKnownAssetlinksDotjsonRoute: DotwellKnownAssetlinksDotjsonRoute,

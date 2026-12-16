@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowLeftRight, Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown } from "lucide-react";
+import { Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown } from "lucide-react";
 import {
   formatPrice,
   hasRecentPriceDrop,
@@ -14,7 +14,8 @@ import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { SkeletonImage } from "@/components/SkeletonImage";
 import { roughMiles } from "@/lib/myArea";
 import { auctionEnded, isAuction, timeLeft } from "@/lib/auctions";
-import { swapValueLabel } from "@/lib/swapAdvert";
+import { dealIntent, intentPriceLabel, wantsLine } from "@/lib/dealIntent";
+import { IntentBadge } from "@/components/DealIntentBits";
 
 /**
  * A marketplace tile built to be scanned fast: photo first, price as the
@@ -48,6 +49,9 @@ export function MarketListingCard({
   const car = listing.garage_cars;
   const catalog = listing.cars;
   const drop = hasRecentPriceDrop(listing);
+  const intent = dealIntent(listing);
+  const wants =
+    listing.type === "car" && listing.open_to_swaps ? wantsLine(listing.swap_wanted) : null;
   const featured = isFeatured(listing);
   const saving =
     drop && listing.previous_price != null && listing.price != null
@@ -96,7 +100,7 @@ export function MarketListingCard({
             </div>
           )}
           <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
-            {listing.type === "car" && listing.open_to_swaps && <Badge className="bg-primary text-primary-foreground"><ArrowLeftRight className="size-2.5" /> Car swap</Badge>}
+            {listing.type === "car" && listing.open_to_swaps && <IntentBadge intent={intent} />}
             {isAuction(listing) && listing.auction_ends_at && (
               <Badge className="bg-violet-600 text-white">
                 <Gavel className="size-2.5" />{" "}
@@ -152,7 +156,9 @@ export function MarketListingCard({
         <div className="flex flex-1 flex-col p-2.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">
-              {listing.type === "car" && listing.open_to_swaps ? swapValueLabel(listing.price) : formatPrice(listing.price)}
+              {listing.type === "car" && listing.open_to_swaps
+                ? intentPriceLabel(intent, listing.price)
+                : formatPrice(listing.price)}
             </span>
             {drop && (
               <span className="text-xs text-muted-foreground line-through">
@@ -165,6 +171,7 @@ export function MarketListingCard({
           )}
           {guide && guide.tone !== "high" && <PriceGuideBadge guide={guide} compact />}
           <p className="mt-0.5 line-clamp-1 text-sm font-medium">{listing.title}</p>
+          {wants && <p className="line-clamp-1 text-xs font-medium text-primary">Wants: {wants}</p>}
           <p className="line-clamp-1 text-xs text-muted-foreground">
             {facts.filter(Boolean).join(" · ")}
           </p>

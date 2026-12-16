@@ -17,6 +17,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/go\/[^/]+\/?$/,
   /^\/plus\/?$/,
   /^\/sell-free\/?$/,
+  /^\/swap-free\/?$/,
   /^\/diagnose\/?$/,
   /^\/shops(\/[^/]+)?\/?$/,
   /^\/store(\/[^/]+)?\/?$/,

@@ -24,7 +24,7 @@ export type PostWithAuthor = Post & {
   > | null;
   listings:
     | (Pick<Tables<"listings">, "id" | "price" | "photos" | "status" | "headline"> &
-        Partial<Pick<Tables<"listings">, "open_to_swaps" | "swap_wanted">>)
+        Partial<Pick<Tables<"listings">, "open_to_swaps" | "open_to_offers" | "swap_wanted">>)
     | null;
   community_groups: Pick<Tables<"community_groups">, "name" | "slug" | "visibility"> | null;
   post_images: Pick<PostImage, "id" | "image_url" | "position">[];
@@ -59,7 +59,7 @@ export const POST_CATEGORY_LABELS: Record<Post["category"], string> = {
 };
 
 export const POST_SELECT =
-  "*, profiles!posts_user_id_fkey(username, avatar_url), cars(make, model, generation), posted_as_garage_car:garage_cars!posts_posted_as_garage_car_id_fkey(id, nickname, photo_url, make, model, year, likes_count, dislikes_count, ownership_status), listings(id, price, photos, status, headline, open_to_swaps, swap_wanted), post_images(id, image_url, position), community_groups!posts_group_id_fkey(name, slug, visibility)";
+  "*, profiles!posts_user_id_fkey(username, avatar_url), cars(make, model, generation), posted_as_garage_car:garage_cars!posts_posted_as_garage_car_id_fkey(id, nickname, photo_url, make, model, year, likes_count, dislikes_count, ownership_status), listings(id, price, photos, status, headline, open_to_swaps, open_to_offers, swap_wanted), post_images(id, image_url, position), community_groups!posts_group_id_fkey(name, slug, visibility)";
 
 export async function fetchFeed(
   scope: string,

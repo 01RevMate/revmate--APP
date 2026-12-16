@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { dealIntent, INTENT_INFO, intentPriceLabel, wantsLine } from "@/lib/dealIntent";
 import type { PostWithAuthor } from "@/lib/posts";
 import { swapValueLabel } from "@/lib/swapAdvert";
 
@@ -34,9 +35,14 @@ export function ForSaleListingBox({
             </p>
           )}
           <p className="text-2xl font-bold text-foreground">
-            {post.listings.open_to_swaps ? swapValueLabel(post.listings.price) : post.listings.price != null ? `£${post.listings.price.toLocaleString("en-GB")}` : "POA"}
+            {post.listings.open_to_swaps ? intentPriceLabel(dealIntent({ ...post.listings, type: "car" }), post.listings.price) : post.listings.price != null ? `£${post.listings.price.toLocaleString("en-GB")}` : "POA"}
           </p>
-          {post.listings.open_to_swaps && <p className="mt-1 text-sm font-medium text-primary">Car swap · {post.listings.swap_wanted}</p>}
+          {post.listings.open_to_swaps && (
+            <p className="mt-1 text-sm font-medium text-primary">
+              {INTENT_INFO[dealIntent({ ...post.listings, type: "car" })].label}
+              {wantsLine(post.listings.swap_wanted) ? ` · Wants ${wantsLine(post.listings.swap_wanted)}` : ""}
+            </p>
+          )}
         </div>
         {post.listings.headline && (
           <p className="max-w-[55%] text-right text-sm font-medium italic text-foreground/80">

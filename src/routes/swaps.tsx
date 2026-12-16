@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, ArrowRight, CarFront, ClipboardList, Plus, Search, X } from "lucide-react";
+import { ArrowLeftRight, CarFront, ClipboardList, Plus, Search, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { Button } from "@/components/ui/button";
 import { MarketListingCard } from "@/components/MarketListingCard";
-import { ShareListingButton } from "@/components/ShareListingButton";
 import { ListingCardSkeleton } from "@/components/PageSkeletons";
 import { fetchSwapListings } from "@/lib/marketplace";
 import { isSwapListing, swapTags } from "@/lib/swaps";
+import { dealIntent, INTENT_INFO, type DealIntent } from "@/lib/dealIntent";
 
 export const Route = createFileRoute("/swaps")({
   head: () => ({ meta: [
@@ -30,6 +30,7 @@ function SwapsPage() {
   const [tag, setTag] = useState("");
   const [mine, setMine] = useState(false);
   const [sort, setSort] = useState("newest");
+  const [kind, setKind] = useState<DealIntent | "">("");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["listings", "swaps", user?.id ?? "visitor"],
     queryFn: fetchSwapListings,
@@ -39,10 +40,11 @@ function SwapsPage() {
   const tags = useMemo(() => [...new Set(listings.flatMap((listing) => swapTags(`${listing.description ?? ""} ${listing.swap_wanted ?? ""}`)))].sort(), [listings]);
   const visible = useMemo(() => listings.filter((listing) => {
     if (mine && listing.user_id !== user?.id) return false;
+    if (kind && dealIntent(listing) !== kind) return false;
     const text = [listing.title, listing.headline, listing.description, listing.swap_wanted, listing.make, listing.model, listing.garage_cars?.make, listing.garage_cars?.model].filter(Boolean).join(" ");
     if (tag && !swapTags(text).includes(tag)) return false;
     return query.trim().toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
-  }).sort((a, b) => sort === "oldest" ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at)), [listings, mine, user?.id, query, tag, sort]);
+  }).sort((a, b) => sort === "oldest" ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at)), [listings, mine, user?.id, query, tag, sort, kind]);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
@@ -66,7 +68,7 @@ function SwapsPage() {
         }}><ClipboardList /> My swaps</Link></Button>
       </nav>
       <div className="mt-4 flex flex-wrap gap-2">
-        <label className="relative min-w-0 flex-1 basis-56">
+        <label className="relative min-w-0 flex-1 basis-40">
           <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
           <input aria-label="Search car swaps" placeholder="Search cars, swap wishes or #tags" value={query} onChange={(event) => setQuery(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm" />
         </label>
@@ -75,7 +77,12 @@ function SwapsPage() {
         </select>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant={mine ? "outline" : "secondary"} size="sm" onClick={() => setMine(false)}>All swaps</Button>
+        <Button variant={!mine && !kind ? "secondary" : "outline"} size="sm" onClick={() => { setMine(false); setKind(""); }}>All</Button>
+        {(["swap", "sale_or_swap", "looking"] as const).map((value) => (
+          <Button key={value} variant={kind === value ? "secondary" : "outline"} size="sm" aria-pressed={kind === value} onClick={() => setKind(kind === value ? "" : value)}>
+            <span className={`size-2 rounded-full ${INTENT_INFO[value].dot}`} />{INTENT_INFO[value].label}
+          </Button>
+        ))}
         <Button variant={mine ? "secondary" : "outline"} size="sm" onClick={() => user ? setMine(true) : open("Sign in to see your swap adverts.")}>My adverts</Button>
         {tags.map((value) => <Button key={value} size="sm" variant={tag === value ? "secondary" : "ghost"} onClick={() => setTag(tag === value ? "" : value)}>#{value}</Button>)}
         {(tag || query) && <Button variant="ghost" size="sm" onClick={() => { setTag(""); setQuery(""); }}><X /> Clear</Button>}
@@ -93,22 +100,8 @@ function SwapsPage() {
               </Link>
             </Button>
           </div>
-        ) : <div className="grid items-start gap-6 sm:grid-cols-2">{visible.map((listing) => (
-          <article key={listing.id} className="min-w-0">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <Link to="/swaps" className="flex items-center gap-1.5 text-xs font-semibold text-primary"><ArrowLeftRight className="size-3.5" /> Car swap</Link>
-              <ShareListingButton listingId={listing.id} title={listing.title} isSwap />
-            </div>
-            {listing.swap_wanted && !listing.swap_wanted.startsWith("Open to ideas") && <div className="mb-2 rounded-md bg-primary/10 px-4 py-2.5"><p className="break-words text-sm font-semibold text-primary"><ArrowLeftRight className="mr-1.5 inline size-4" />Swap for {listing.swap_wanted}</p></div>}
-            <MarketListingCard listing={listing} isNewSinceVisit={false} watched={false} canWatch={false} onToggleWatch={() => {}} isMine={listing.user_id === user?.id} />
-            <div className="mt-2 rounded-md bg-muted p-4">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">Would swap for</p>
-              <p className="mt-1 whitespace-pre-line break-words text-sm font-medium">{listing.swap_wanted}</p>
-              {listing.description && <p className="mt-2 line-clamp-3 whitespace-pre-line break-words text-sm text-muted-foreground">{listing.description}</p>}
-              <div className="mt-2 flex flex-wrap gap-1">{swapTags(`${listing.description ?? ""} ${listing.swap_wanted ?? ""}`).map((value) => <Button key={value} variant="ghost" size="sm" onClick={() => setTag(value)}>#{value}</Button>)}</div>
-              <Button asChild variant="outline" className="mt-3 w-full whitespace-normal"><Link to="/marketplace/$listingId" params={{ listingId: listing.id }}>{listing.user_id === user?.id ? "View your swap advert" : "View car & send invitation"}<ArrowRight className="shrink-0" /></Link></Button>
-            </div>
-          </article>
+        ) : <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">{visible.map((listing) => (
+          <MarketListingCard key={listing.id} listing={listing} isNewSinceVisit={false} watched={false} canWatch={false} onToggleWatch={() => {}} isMine={listing.user_id === user?.id} />
         ))}</div>}
       </section>
       <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">Swaps are arranged between members. RevMate isn’t part of the agreement and doesn’t hold money or guarantee a swap.</p>

@@ -44,6 +44,8 @@ import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { AuctionChoiceFields } from "@/components/AuctionFields";
 import { auctionInsert, setReserve, useAuctionsFeature, type AuctionChoice } from "@/lib/auctions";
 import { SwapFields } from "@/components/SwapBits";
+import { IntentPicker } from "@/components/DealIntentBits";
+import { intentFields, type DealIntent } from "@/lib/dealIntent";
 import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
 import { PasteAdvertBox } from "@/components/PasteAdvertBox";
 import type { PastedAdvert } from "@/lib/advertPaste";
@@ -297,6 +299,13 @@ function SellCarForm({
   const [swap, setSwap] = useState<SwapDetails>(
     swapMode ? { open_to_swaps: true, swap_wanted: "" } : EMPTY_SWAP,
   );
+  const [intent, setIntentState] = useState<DealIntent>(swapMode ? "swap" : "sale");
+  const intentSet = intentFields(intent);
+  function setIntent(next: DealIntent) {
+    setIntentState(next);
+    setSwap((s) => ({ ...s, open_to_swaps: intentFields(next).open_to_swaps }));
+    if (next !== "sale") setAuctionChoice((a) => ({ ...a, format: "fixed" }));
+  }
   const [damage, setDamage] = useState<DamageMark[]>([]);
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
@@ -447,6 +456,10 @@ function SellCarForm({
       toast.error("The reserve must be at least the starting price.");
       return;
     }
+    if (intent === "sale_or_swap" && !(Number(price) >= 1)) {
+      toast.error("Add your asking price, or pick Just looking.");
+      return;
+    }
     const swapResult = swapFields(swap);
     if (!swapResult.ok) {
       toast.error(swapResult.error);
@@ -463,7 +476,7 @@ function SellCarForm({
         type: "car",
         title: `${selectedCar.make} ${selectedCar.model}${selectedCar.generation ? ` (${selectedCar.generation})` : ""}`,
         description: swap.open_to_swaps ? appendSwapTags(description, tags) : description,
-        price: price ? Number(price) : null,
+        price: intentSet.keepPrice && price ? Number(price) : null,
         mileage: mileage ? Number(mileage) : null,
         photos: allPhotos,
         damageMarks: damage,
@@ -481,6 +494,10 @@ function SellCarForm({
                 location_lat: place?.lat ?? null,
                 location_lng: place?.lng ?? null,
               }
+            : {}),
+          // Swap choices decide offers themselves so the advert reads right.
+          ...(intentSet.open_to_offers !== undefined
+            ? { open_to_offers: intentSet.open_to_offers }
             : {}),
         },
       });
@@ -619,18 +636,41 @@ function SellCarForm({
           )}
           {market && <AreaField value={area} onChange={setArea} />}
 
-          {auctionsOn && <AuctionChoiceFields value={auctionChoice} onChange={setAuctionChoice} />}
+          <IntentPicker value={intent} onChange={setIntent} />
+          {intent !== "sale" && <SwapFields value={swap} onChange={setSwap} hideToggle />}
+
+          {auctionsOn && intent === "sale" && (
+            <AuctionChoiceFields value={auctionChoice} onChange={setAuctionChoice} />
+          )}
           <div className="grid grid-cols-2 gap-3">
-            <Field label={asAuction ? "Starting price (£)" : "Price (£)"}>
-              <input
-                type="number"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder={asAuction ? "e.g. 1000" : "Blank = POA"}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-            </Field>
+            {intentSet.keepPrice ? (
+              <Field
+                label={
+                  asAuction
+                    ? "Starting price (£)"
+                    : intent === "swap"
+                      ? "Guide value (£)"
+                      : intent === "sale_or_swap"
+                        ? "Asking price (£)"
+                        : "Price (£)"
+                }
+              >
+                <input
+                  type="number"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder={
+                    asAuction ? "e.g. 1000" : intent === "swap" ? "Optional" : "Blank = POA"
+                  }
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+              </Field>
+            ) : (
+              <div className="flex items-end pb-2 text-xs text-muted-foreground">
+                No price needed. People can offer cash or a swap.
+              </div>
+            )}
             <Field label="Mileage">
               <input
                 type="number"
@@ -739,7 +779,7 @@ function SellCarForm({
               : 'Also post this to the feed as a "For Sale" card'}
           </label>
 
-          {upgrade && (
+          {upgrade && intent === "sale" && (
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -750,7 +790,6 @@ function SellCarForm({
             </label>
           )}
           <CarDamageEditor value={damage} onChange={setDamage} />
-          <SwapFields value={swap} onChange={setSwap} />
           {swap.open_to_swaps && (
             <Field label="Swap tags (optional)">
               <input

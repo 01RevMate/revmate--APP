@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  cleanUrl,
+  fillPost,
+  PROMO_CHANNELS,
+  PROMO_LINKS,
+  PROMO_POSTS,
+  promoUrl,
+  type PromoChannel,
+} from "@/lib/promoKit";
+
+// Admin → Promote: one-tap links and ready-written posts for sharing RevMate.
+// Pick where you're posting first so visits and sign-ups are counted per
+// channel in Admin → Marketing.
+
+async function copyText(text: string, what: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${what} copied`);
+    return true;
+  } catch {
+    toast.error("Couldn't copy. Press and hold the text instead.");
+    return false;
+  }
+}
+
+async function shareText(text: string, url?: string) {
+  if (typeof navigator !== "undefined" && "share" in navigator) {
+    try {
+      await navigator.share(url ? { text, url } : { text });
+      return;
+    } catch {
+      // Cancelled: nothing to do.
+      return;
+    }
+  }
+  await copyText(url ? `${text} ${url}` : text, "Text");
+}
+
+export function AdminPromote() {
+  const [channel, setChannel] = useState<PromoChannel>("facebook");
+  const [copied, setCopied] = useState("");
+  const groups = [...new Set(PROMO_POSTS.map((p) => p.group))];
+
+  async function copyAndMark(id: string, text: string, what: string) {
+    if (await copyText(text, what)) {
+      setCopied(id);
+      window.setTimeout(() => setCopied((c) => (c === id ? "" : c)), 2000);
+    }
+  }
+
+  return (
+    <section className="mt-6 max-w-2xl space-y-8">
+      <div>
+        <h2 className="text-lg font-semibold">Promote RevMate</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Pick where you're posting, then copy a link or a ready-made post. Visits and sign-ups show
+          up in Marketing.
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">Where are you posting?</p>
+        <div className="filter-scroll -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 py-1">
+          {PROMO_CHANNELS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={channel === c.id}
+              onClick={() => setChannel(c.id)}
+              className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-medium ${channel === c.id ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="font-semibold">Quick links</h3>
+        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          {PROMO_LINKS.map((link) => {
+            const url = promoUrl(link.path, channel);
+            const id = `link-${link.id}`;
+            return (
+              <li key={link.id} className="flex items-center gap-2 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{link.label}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {cleanUrl(link.path).replace(/^https:\/\//, "")} · {link.hint}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Copy ${link.label} link`}
+                  onClick={() => void copyAndMark(id, url, "Link")}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                >
+                  {copied === id ? (
+                    <Check className="size-4 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Share ${link.label}`}
+                  onClick={() => void shareText(link.label, url)}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                >
+                  <Share2 className="size-4" />
+                </button>
+                <a
+                  href={link.path}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open ${link.label}`}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
+                >
+                  <ExternalLink className="size-4" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">
+          For a car meet, open a link in Chrome and use Share, then QR code, to make a code people
+          can scan.
+        </p>
+      </div>
+
+      <div>
+        <h3 className="font-semibold">Ready-made posts</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Tap Copy, then paste into the group or chat. Change the wording so it sounds like you.
+        </p>
+        {groups.map((group) => (
+          <div key={group} className="mt-4">
+            <p className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {group}
+            </p>
+            <ul className="mt-2 space-y-2">
+              {PROMO_POSTS.filter((p) => p.group === group).map((post) => {
+                const text = fillPost(post, channel);
+                const id = `post-${post.id}`;
+                return (
+                  <li key={post.id} className="rounded-2xl border border-border bg-card p-3">
+                    <p className="text-sm font-semibold">{post.title}</p>
+                    <p className="mt-1.5 whitespace-pre-line break-words text-sm text-muted-foreground">
+                      {text}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void copyAndMark(id, text, "Post")}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+                      >
+                        {copied === id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                        {copied === id ? "Copied" : "Copy"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void shareText(text)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-semibold"
+                      >
+                        <Share2 className="size-4" /> Share
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <p className="rounded-2xl bg-muted/60 p-3 text-xs text-muted-foreground">
+        Tips: post 2 to 3 times a week, not all at once. Reply to people rather than dropping links
+        everywhere, and check each group's rules about links first.
+      </p>
+    </section>
+  );
+}

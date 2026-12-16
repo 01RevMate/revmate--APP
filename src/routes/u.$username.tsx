@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { takeSellAfterAdd } from "@/lib/pendingAdvert";
+import { readPendingAdvertDetails, takeSellAfterAdd } from "@/lib/pendingAdvert";
 import { MyAreaCard } from "@/components/MyAreaCard";
 import { ProfileBusinessCard } from "@/components/ProfileBusinessCard";
 import { fetchProfileSeo } from "@/lib/seoData";
@@ -396,8 +396,12 @@ function GarageProfilePage() {
                     refreshGarage();
                     // Came from Sell or the "sell your car free" link: carry on to the advert.
                     if (takeSellAfterAdd()) {
+                      const swapping = readPendingAdvertDetails()?.kind === "swap";
                       toast.success("Car added. Now let's finish your advert.");
-                      void navigate({ to: "/sell", search: { garageCarId: undefined } });
+                      void navigate({
+                        to: "/sell",
+                        search: { garageCarId: undefined, ...(swapping ? { swap: true } : {}) },
+                      });
                     }
                   }}
                   onCancel={() => setAdding(false)}

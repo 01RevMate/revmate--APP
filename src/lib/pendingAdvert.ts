@@ -6,31 +6,53 @@ const KEY = "revmate-pending-advert";
 const MAX_AGE_MS = 7 * 24 * 3600_000;
 export const PENDING_ADVERT_MAX = 5000;
 
-export function savePendingAdvert(text: string) {
+export type PendingAdvert = { text: string; wanted: string; kind: "sell" | "swap" };
+
+export function savePendingAdvert(
+  text: string,
+  extra?: { wanted?: string; kind?: "sell" | "swap" },
+) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ text: text.slice(0, PENDING_ADVERT_MAX), savedAt: Date.now() }),
+      JSON.stringify({
+        text: text.slice(0, PENDING_ADVERT_MAX),
+        wanted: (extra?.wanted ?? "").slice(0, 600),
+        kind: extra?.kind ?? "sell",
+        savedAt: Date.now(),
+      }),
     );
   } catch {
     // Private browsing: they can paste again on the sell page.
   }
 }
 
-export function readPendingAdvert(now = Date.now()): string | null {
+export function readPendingAdvertDetails(now = Date.now()): PendingAdvert | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    const value = JSON.parse(raw) as { text?: unknown; savedAt?: unknown };
+    const value = JSON.parse(raw) as {
+      text?: unknown;
+      wanted?: unknown;
+      kind?: unknown;
+      savedAt?: unknown;
+    };
     if (typeof value.text !== "string" || typeof value.savedAt !== "number") return null;
-    if (now - value.savedAt > MAX_AGE_MS || !value.text.trim()) {
+    const wanted = typeof value.wanted === "string" ? value.wanted : "";
+    if (now - value.savedAt > MAX_AGE_MS || (!value.text.trim() && !wanted.trim())) {
       localStorage.removeItem(KEY);
       return null;
     }
-    return value.text;
+    return { text: value.text, wanted, kind: value.kind === "swap" ? "swap" : "sell" };
   } catch {
     return null;
   }
+}
+
+/** Just the advert text, if there is one. */
+export function readPendingAdvert(now = Date.now()): string | null {
+  const pending = readPendingAdvertDetails(now);
+  return pending?.text.trim() ? pending.text : null;
 }
 
 export function clearPendingAdvert() {
