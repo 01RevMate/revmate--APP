@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { dealIntent, intentFields, intentPriceLabel, wantsLine } from "../src/lib/dealIntent";
+import { dealIntent, intentFields, intentHeadline, intentPriceLabel, wantsLine } from "../src/lib/dealIntent";
 import { fillPost, PROMO_LINKS, PROMO_POSTS, promoUrl } from "../src/lib/promoKit";
 import { pathCampaign, VIA_SOURCES } from "../src/lib/attribution";
 
@@ -22,7 +22,7 @@ describe("what a car advert is for", () => {
     expect(dealIntent({ type: "car", open_to_swaps: sale.open_to_swaps, open_to_offers: true, price: 1 })).toBe("sale");
   });
   it("never shows a swap with no price as free", () => {
-    expect(intentPriceLabel("swap", null)).toBe("Swap");
+    expect(intentPriceLabel("swap", null)).toBe("Up for swap");
     expect(intentPriceLabel("swap", 4000)).toBe("£4,000 guide");
     expect(intentPriceLabel("looking", null)).toBe("Offers or swaps");
     expect(intentPriceLabel("sale_or_swap", 7250)).toBe("£7,250");
@@ -49,5 +49,14 @@ describe("promote kit", () => {
       expect(text).not.toContain("{link}");
       expect(text).toContain("?via=wa");
     }
+  });
+});
+
+describe("advert page headline", () => {
+  it("says it in plain English", () => {
+    expect(intentHeadline("swap", null, "Golf R")).toEqual({ big: "Up for swap", sub: "Wants Golf R" });
+    expect(intentHeadline("swap", 6500, null)).toEqual({ big: "Up for swap", sub: "Open to any car · worth about £6,500" });
+    expect(intentHeadline("sale_or_swap", 9500, "a 4x4")).toEqual({ big: "£9,500", sub: "Or swap for a 4x4" });
+    expect(intentHeadline("looking", null, "Open to ideas — show me what you’d swap.")).toEqual({ big: "Open to offers", sub: "Cash or a swap" });
   });
 });

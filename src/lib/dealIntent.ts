@@ -59,7 +59,7 @@ const pounds = (value: number | string) => `£${Number(value).toLocaleString("en
 /** The big line on a card: a price, a guide value, or what they're open to. */
 export function intentPriceLabel(intent: DealIntent, price: number | string | null | undefined) {
   if (intent === "looking") return "Offers or swaps";
-  if (intent === "swap") return price == null ? "Swap" : `${pounds(price)} guide`;
+  if (intent === "swap") return price == null ? "Up for swap" : `${pounds(price)} guide`;
   if (price == null) return "POA";
   return pounds(price);
 }
@@ -87,5 +87,38 @@ export function intentFields(intent: DealIntent): {
       return { open_to_swaps: true, open_to_offers: false, keepPrice: true };
     case "looking":
       return { open_to_swaps: true, open_to_offers: true, keepPrice: false };
+  }
+}
+
+/** The plain-English top of an advert page: a big line and a short line under it. */
+export function intentHeadline(
+  intent: DealIntent,
+  price: number | string | null | undefined,
+  swapWanted: string | null | undefined,
+): { big: string; sub: string | null } {
+  const wants = wantsLine(swapWanted);
+  switch (intent) {
+    case "sale":
+      return { big: price == null ? "POA" : pounds(price), sub: null };
+    case "sale_or_swap":
+      return {
+        big: price == null ? "POA" : pounds(price),
+        sub: wants ? `Or swap for ${wants}` : "Or swap for the right car",
+      };
+    case "swap":
+      return {
+        big: "Up for swap",
+        sub: [
+          wants ? `Wants ${wants}` : "Open to any car",
+          price == null ? null : `worth about ${pounds(price)}`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    case "looking":
+      return {
+        big: "Open to offers",
+        sub: wants ? `Cash, or a swap for ${wants}` : "Cash or a swap",
+      };
   }
 }

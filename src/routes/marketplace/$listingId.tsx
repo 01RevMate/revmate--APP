@@ -457,6 +457,11 @@ function ListingDetailPage() {
         title={carName}
         headline={listing.headline}
         isOwner={isOwner}
+        swapAction={
+          listing.type === "car" && listing.open_to_swaps && !isOwner && listing.status === "active" ? (
+            <ProposeSwapButton listingId={listing.id} userId={user?.id ?? null} onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")} />
+          ) : undefined
+        }
         priceDropText={
           hasRecentPriceDrop(listing) ? (
             <p className="mt-1">
@@ -571,7 +576,7 @@ function ListingDetailPage() {
       {listing.type === "car" && <CarDamageDisplay value={listing.damage_marks} />}
 
       {listing.open_to_swaps && listing.swap_wanted && (
-        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} />{listing.status === "active" && listing.user_id !== user?.id && (<div className="mt-3"><ProposeSwapButton listingId={listing.id} userId={user?.id ?? null} onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")} /></div>)}{user && listing.user_id === user.id && (<Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">See swap proposals</Link>)}</div>
+        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} />{user && listing.user_id === user.id && (<Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">See swap proposals</Link>)}</div>
       )}
 
       {upgrade && listing.type === "part" && <PartDetailsCard listing={listing} />}

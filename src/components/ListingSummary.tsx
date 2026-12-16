@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { dealIntent, intentPriceLabel } from "@/lib/dealIntent";
+import { dealIntent, intentHeadline, intentPriceLabel } from "@/lib/dealIntent";
 import { IntentBadge } from "@/components/DealIntentBits";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ type SummaryListing = Omit<AuctionFields, "sale_format"> & {
   postage_price?: number | string | null;
   open_to_offers?: boolean;
   open_to_swaps?: boolean;
+  swap_wanted?: string | null;
   profiles: { username: string; avatar_url: string | null } | null;
 };
 
@@ -45,6 +46,7 @@ export function ListingSummary({
   onMessage,
   onBid,
   onOffer,
+  swapAction,
 }: {
   listing: SummaryListing;
   title: string;
@@ -54,6 +56,8 @@ export function ListingSummary({
   onMessage: () => void;
   onBid?: (() => void) | undefined;
   onOffer?: (() => void) | undefined;
+  /** "Swap with my car" button, shown under Message on swap adverts. */
+  swapAction?: React.ReactNode;
 }) {
   const auction = listing.sale_format === "auction";
   const ended = auction && auctionEnded({ auction_ends_at: listing.auction_ends_at ?? null });
@@ -74,6 +78,10 @@ export function ListingSummary({
   const price = auction
     ? formatPrice(listing.current_bid ?? listing.start_price ?? listing.price)
     : listing.type === "car" && listing.open_to_swaps ? intentPriceLabel(dealIntent(listing), listing.price) : formatPrice(listing.price);
+  const swapHead =
+    !auction && listing.type === "car" && listing.open_to_swaps
+      ? intentHeadline(dealIntent(listing), listing.price, listing.swap_wanted)
+      : null;
   const area = listing.location_district || listing.location_area;
   const collection = [
     listing.collection_available !== false && area ? `Collection from ${area}` : null,
@@ -152,10 +160,15 @@ export function ListingSummary({
             <Gavel className="size-3.5" /> {ended ? "Auction ended" : "Live auction"}
           </p>
         )}
-        {!auction && listing.type === "car" && listing.open_to_swaps && (
-          <IntentBadge intent={dealIntent(listing)} className="mb-1.5" />
+        {swapHead ? (
+          <>
+            <IntentBadge intent={dealIntent(listing)} className="mb-1.5" />
+            <p className="break-words text-3xl font-extrabold tabular-nums tracking-tight">{swapHead.big}</p>
+            {swapHead.sub && <p className="mt-1 break-words text-base font-semibold text-primary">{swapHead.sub}</p>}
+          </>
+        ) : (
+          <p className="break-words text-4xl font-extrabold tabular-nums">{price}</p>
         )}
-        <p className={`break-words font-extrabold tabular-nums ${listing.open_to_swaps && !auction && dealIntent(listing) !== "sale_or_swap" ? "text-2xl" : "text-4xl"}`}>{price}</p>
         {auction ? (
           <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
             <span className="rounded-full bg-background px-2.5 py-1 font-semibold">
@@ -177,7 +190,7 @@ export function ListingSummary({
         ) : (
           <>
             {priceDropText}
-            {listing.open_to_offers && active && (
+            {listing.open_to_offers && active && !swapHead && (
               <p className="mt-1 text-sm font-medium text-muted-foreground">Open to offers</p>
             )}
           </>
@@ -202,8 +215,9 @@ export function ListingSummary({
             onClick={onMessage}
             className="min-h-14 w-full rounded-full bg-primary text-lg font-semibold text-primary-foreground"
           >
-            Message seller
+            {swapHead && dealIntent(listing) !== "sale_or_swap" ? "Message owner" : "Message seller"}
           </button>
+          {swapAction}
           {auction && onBid ? (
             <button
               type="button"
