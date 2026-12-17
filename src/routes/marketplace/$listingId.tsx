@@ -1,3 +1,4 @@
+import { ContentStatsButton } from "@/components/ContentStatsButton";
 import { SwapPanel } from "@/components/SwapBits";
 import { ProposeSwapButton } from "@/components/ProposeSwap";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -431,6 +432,15 @@ function ListingDetailPage() {
               <Pencil className="size-4" />
               Edit advert
             </Link>
+            <ContentStatsButton
+              kind="listing"
+              id={listing.id}
+              title={carName}
+              known={{ views: listing.views_count, saves: listing.saves_count }}
+              isSwap={!!listing.open_to_swaps}
+              label
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
+            />
             {listing.type === "car" && !listing.open_to_swaps && !isAuction(listing) && <Link
               to="/marketplace/$listingId/edit"
               params={{ listingId: listing.id }}

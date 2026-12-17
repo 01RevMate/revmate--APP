@@ -12,6 +12,16 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt S1 — post and advert stats (to run)
+
+> Run the SQL in `sql-to-run/50_content_stats.sql` exactly as written in the
+> database (it adds two count-only tables and three functions, changes nothing
+> existing). Then regenerate the Supabase types. Do not change any app code.
+
+Or run it yourself for free: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
+---
+
 ## Prompt C1 — twenty-four-hour post editing (applied)
 
 Applied on 15 December 2026 as `0094_apply_post_edit_window_step_47.sql`, then hardened as `0095_harden_post_edit_window_step_47.sql`. Types regenerated. Recent edits work; expired edits and member attempts to reset the publish time are rejected. The final SQL is at `sql-to-run/applied/47_post_edit_window.sql`. No further run is needed.

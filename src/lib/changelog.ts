@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Your own posts and adverts now have a small stats icon. Tap it to see views, people reached, saves, shares and visits from shared links, plus a 7-day chart for adverts and a Share button. Only you can see them.",
       "Selling a car is much quicker: no need to add it to your garage first. Members with cars in their garage can pick one or tap Another car. Type the car in, add photos and a price, and post. Afterwards RevMate asks if you'd like the car in your garage too, then helps you share the advert and takes you to the feed to see it. The welcome pop-up waits until you've finished.",
       "When you end a swap advert you can now pick \"Swapped\", and a linked garage car moves to Previously owned, just like a sale.",
       "Sign-up suggests a username for you, which you can keep or change. Joining from the feed brings you back to the feed; joining from a sell or swap link takes you straight to your advert.",
@@ -87,6 +88,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0093_business_notifications.sql",
       "drizzle/migrations/0094_apply_post_edit_window_step_47.sql",
       "drizzle/migrations/0095_harden_post_edit_window_step_47.sql",
+      "drizzle/migrations/0097_content_stats.sql",
     ],
   },
   {

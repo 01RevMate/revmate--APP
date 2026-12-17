@@ -1,5 +1,6 @@
 import { looseDb } from "@/lib/looseDb";
 import { detectInAppBrowser } from "@/lib/inAppBrowser";
+import { recordLinkVisit, sharedLinkTarget } from "@/lib/contentStats";
 
 // Where a visitor came from (a TikTok post, an ad…), so we can see which
 // campaigns work. Kept in memory only (nothing stored on the device) and
@@ -70,6 +71,9 @@ export function captureAttribution() {
     landing: url.pathname.slice(0, 100),
   };
   if (current.campaign) countVisit(current.campaign, current.source);
+  // A shared post or advert link: count it for that member's own stats.
+  const shared = via ? sharedLinkTarget(url.pathname) : null;
+  if (shared && !isStaffDevice()) recordLinkVisit(shared.kind, shared.id);
 }
 
 export function getAttribution(): Attribution | null {

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { absoluteUrl } from "@/lib/seo";
 import { shareName, sharePriceLine, viewsHeadline } from "@/lib/listingShare";
 import type { ShareCandidate } from "@/lib/shareNudge";
+import { recordShare } from "@/lib/contentStats";
 
 /**
  * The day after posting: one small card on Home with the advert's real view
@@ -20,6 +21,7 @@ export function ShareAdvertCard({ ad, onDone }: { ad: ShareCandidate; onDone: ()
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title: shareName(ad), text, url });
+        recordShare("listing", ad.id);
         onDone();
       } catch {
         // Cancelled: keep the card so they can try again.
@@ -31,6 +33,7 @@ export function ShareAdvertCard({ ad, onDone }: { ad: ShareCandidate; onDone: ()
 
   function openShare(href: string) {
     window.open(href, "_blank", "noopener,noreferrer");
+    recordShare("listing", ad.id);
     onDone();
   }
 
@@ -38,6 +41,7 @@ export function ShareAdvertCard({ ad, onDone }: { ad: ShareCandidate; onDone: ()
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied. Paste it into your car groups.");
+      recordShare("listing", ad.id);
       onDone();
     } catch {
       toast.error("Couldn't copy the link.");

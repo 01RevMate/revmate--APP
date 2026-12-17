@@ -1,3 +1,5 @@
+import { ContentStatsButton } from "@/components/ContentStatsButton";
+import { recordShare } from "@/lib/contentStats";
 import { useEffect, useRef, useState } from "react";
 import { dealIntent, INTENT_INFO } from "@/lib/dealIntent";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -383,11 +385,13 @@ export function PostCard({
   }
 
   async function handleShare() {
-    const url = `${window.location.origin}/posts/${post.id}`;
+    // ?via=sh counts visits from this link in the owner's post stats.
+    const url = `${window.location.origin}/posts/${post.id}?via=sh`;
     // Phones get the native share sheet (WhatsApp, Instagram, Messages…).
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "RevMate", url });
+        if (user) recordShare("post", post.id);
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -395,6 +399,7 @@ export function PostCard({
     }
     try {
       await navigator.clipboard.writeText(url);
+      if (user) recordShare("post", post.id);
       toast.success("Link copied");
     } catch {
       toast.error("Couldn't copy link");
@@ -631,6 +636,19 @@ export function PostCard({
             >
               <Pencil className="size-4" />
             </button>
+          )}
+          {user?.id === post.user_id && !post.repost_of_id && (
+            <ContentStatsButton
+              kind="post"
+              id={post.id}
+              title={displayBody.slice(0, 80) || "Your post"}
+              known={{
+                likes: isCarLike ? carLikesCount : likesCount,
+                comments: commentsCount,
+                reposts: post.reposts_count,
+              }}
+              className="text-muted-foreground hover:text-foreground"
+            />
           )}
           {user?.id === post.user_id && (
             <button

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { absoluteUrl } from "@/lib/seo";
+import { recordShare } from "@/lib/contentStats";
+import { useAuth } from "@/hooks/useAuth";
 
 /**
  * Shares a marketplace advert through the phone's native share sheet
@@ -21,6 +23,7 @@ export function ShareListingButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { user } = useAuth();
 
   async function share() {
     setBusy(true);
@@ -32,6 +35,7 @@ export function ShareListingButton({
       if (typeof navigator.share === "function") {
         try {
           await navigator.share({ title, text, url });
+          if (user) recordShare("listing", listingId);
           return;
         } catch (err) {
           // Closed the sheet without sharing — not an error.
@@ -43,6 +47,7 @@ export function ShareListingButton({
       try {
         await navigator.clipboard.writeText(`${text} ${url}`);
         setCopied(true);
+        if (user) recordShare("listing", listingId);
         toast.success("Link copied — paste it anywhere");
         setTimeout(() => setCopied(false), 2000);
       } catch {
