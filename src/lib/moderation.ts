@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { looseDb } from "@/lib/looseDb";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type ReportReason = Tables<"post_reports">["reason"];
@@ -200,4 +201,23 @@ export async function setProtectedTermActive(id: string, active: boolean) {
 export async function deleteProtectedTerm(id: string) {
   const { error } = await supabase.from("protected_post_terms").delete().eq("id", id);
   if (error) throw error;
+}
+
+/** Permanently deletes a removed or banned member (admins only; needs SQL 0096). */
+export async function adminDeleteAccount(userId: string) {
+  const { error } = await looseDb.rpc("admin_delete_account", { p_member: userId });
+  if (error) throw error;
+}
+
+export type PushStatus = { devices: number; lastAdded: string };
+
+/**
+ * Who has phone notifications on, by member. Null until SQL 0096 has run,
+ * so the admin page can say so instead of showing everyone as "off".
+ */
+export async function fetchAdminPushStatus(): Promise<Map<string, PushStatus> | null> {
+  const { data, error } = await looseDb.rpc("admin_push_status");
+  if (error) return null;
+  const rows = (data ?? []) as { member_id: string; devices: number; last_added: string }[];
+  return new Map(rows.map((r) => [r.member_id, { devices: r.devices, lastAdded: r.last_added }]));
 }

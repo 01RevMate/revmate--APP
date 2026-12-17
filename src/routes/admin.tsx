@@ -40,6 +40,8 @@ import {
   reviewReport,
   setProtectedTermActive,
   updateAccountAccess,
+  adminDeleteAccount,
+  fetchAdminPushStatus,
   updateProfileRole,
 } from "@/lib/moderation";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
@@ -198,6 +200,11 @@ function AdminPage() {
     queryKey: ["admin", "garage-owner-ids"],
     queryFn: fetchGarageOwnerIds,
   });
+  const pushQuery = useQuery({
+    queryKey: ["admin", "push-status"],
+    queryFn: fetchAdminPushStatus,
+    staleTime: 60_000,
+  });
   const termsQuery = useQuery({
     queryKey: ["admin", "protected-terms"],
     queryFn: fetchProtectedTerms,
@@ -228,6 +235,31 @@ function AdminPage() {
   function refreshSafety() {
     queryClient.invalidateQueries({ queryKey: ["admin"] });
     queryClient.invalidateQueries({ queryKey: ["feed"] });
+  }
+
+  async function deleteForGood(userId: string, username: string) {
+    const name = displayUsernameWithoutAt(username);
+    const typed = window.prompt(
+      `Delete ${name} for good? This erases their account, posts, cars and messages and can't be undone.\n\nType their username (${name}) to confirm:`,
+    );
+    if (typed === null) return;
+    if (typed.trim().replace(/^@/, "").toLowerCase() !== name.toLowerCase()) {
+      toast.error("The username didn't match, so nothing was deleted.");
+      return;
+    }
+    try {
+      await adminDeleteAccount(userId);
+      refreshSafety();
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+      toast.success(`${name}'s account has been deleted.`);
+    } catch (error) {
+      const message = (error as { message?: string })?.message ?? "";
+      toast.error(
+        /function|schema cache/i.test(message)
+          ? "Deleting accounts needs the new SQL (step 48) to be run first."
+          : message || "Couldn't delete this account.",
+      );
+    }
   }
 
   async function changeAccess(
@@ -686,7 +718,8 @@ function AdminPage() {
             <div>
               <h2 className="text-lg font-semibold">People & access</h2>
               <p className="text-sm text-muted-foreground">
-                Ban, restore, remove, or grant admin access.
+                Ban, restore, remove, or grant admin access. Removed or banned accounts can then be
+                deleted for good.
               </p>
             </div>
             <input
@@ -715,6 +748,22 @@ function AdminPage() {
                         ? "owns a car"
                         : "no garage car"}
                     </p>
+                    {pushQuery.data !== undefined && (
+                      <p className="mt-1 text-xs">
+                        {pushQuery.data === null ? (
+                          <span className="text-muted-foreground">Notifications: needs SQL step 48</span>
+                        ) : pushQuery.data.has(profile.user_id) ? (
+                          <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                            Phone notifications on
+                            {pushQuery.data.get(profile.user_id)!.devices > 1
+                              ? ` (${pushQuery.data.get(profile.user_id)!.devices} devices)`
+                              : ""}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">Phone notifications off</span>
+                        )}
+                      </p>
+                    )}
                     {profile.moderation_note && (
                       <p className="mt-1 text-xs text-destructive">
                         Admin note: {profile.moderation_note}
@@ -769,12 +818,22 @@ function AdminPage() {
                       </button>
                     </>
                   ) : (
-                    <button
-                      onClick={() => changeAccess(profile.user_id, profile.username, "active")}
-                      className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
-                    >
-                      Restore
-                    </button>
+                    <>
+                      <button
+                        onClick={() => changeAccess(profile.user_id, profile.username, "active")}
+                        className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
+                      >
+                        Restore
+                      </button>
+                      {profile.role !== "admin" && (
+                        <button
+                          onClick={() => void deleteForGood(profile.user_id, profile.username)}
+                          className="rounded-md bg-destructive px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          Delete for good
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               );

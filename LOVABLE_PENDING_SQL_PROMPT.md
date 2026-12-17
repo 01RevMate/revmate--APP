@@ -136,6 +136,17 @@ Then confirm the send-push function returns a publicKey on a GET request.
 
 ---
 
+## Prompt 48 — admin delete and notification status
+
+```
+Please run sql-to-run/48_admin_delete_and_push_status.sql on the connected
+Supabase database, exactly as committed. It only adds two admin-only
+functions (admin_delete_account and admin_push_status); no tables, rows or
+policies change. Then confirm both functions exist.
+```
+
+---
+
 When something has run, move it to the "Applied" section of
 `PENDING_SQL.md` and its file into `sql-to-run/applied/` (or ask
 Claude/Lovable to do it).
