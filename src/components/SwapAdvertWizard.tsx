@@ -130,7 +130,8 @@ export function SwapAdvertWizard({
   // Came from revmate.co.uk/swap-free or /sell-free: use what they pasted there.
   useEffect(() => {
     const pending = readPendingAdvertDetails();
-    if (!pending) return;
+    // A swap draft fills the swap steps and a sale draft the sale steps, never the other.
+    if (!pending || pending.kind !== (selling ? "sell" : "swap")) return;
     const ad = pending.text.trim() ? parsePastedAdvert(pending.text) : null;
     if (pending.wanted.trim()) setWanted(pending.wanted.trim());
     if (ad) {
@@ -153,7 +154,8 @@ export function SwapAdvertWizard({
         }
       }
     }
-    clearPendingAdvert();
+    // Kept until the advert is actually posted, so a refresh or going back
+    // doesn't lose it.
     toast.success("We’ve filled in your car from what you wrote. Just check it and add photos.");
   }, [selling]);
 
@@ -285,6 +287,7 @@ export function SwapAdvertWizard({
       }
       await qc.invalidateQueries({ queryKey: ["listings"] });
       markMemberActive(userId, "advert");
+      clearPendingAdvert();
       setPosted({ id, title, linked: Boolean(garageId), inFeed });
       window.scrollTo({ top: 0 });
     } catch (e) {

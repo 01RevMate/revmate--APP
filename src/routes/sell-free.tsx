@@ -207,7 +207,11 @@ function SellFreePage() {
       {!user && (
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already on RevMate?{" "}
-          <Link to="/login" search={{ redirect: "/sell" }} className="font-medium underline">
+          <Link
+            to="/login"
+            search={{ redirect: "/sell?car=true" }}
+            className="font-medium underline"
+          >
             Log in
           </Link>
         </p>

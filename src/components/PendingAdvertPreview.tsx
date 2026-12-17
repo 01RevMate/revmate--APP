@@ -24,9 +24,12 @@ export function PendingAdvertPreview({
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setDraft(readPendingAdvertDetails());
+    const saved = readPendingAdvertDetails();
+    // Only the draft for this journey: a saved swap never shows on a sell sign-up.
+    const wantsSwap = /swap=true/.test(redirect ?? "");
+    setDraft(saved && (saved.kind === "swap") === wantsSwap ? saved : null);
     setReady(true);
-  }, []);
+  }, [redirect]);
 
   // Only when this sign-up leads back to posting the advert. Joining for
   // anything else (a business, messages…) never shows a saved car.

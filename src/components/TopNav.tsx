@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { safeRedirect } from "@/lib/authRedirect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,9 @@ export function TopNav() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const href = useRouterState({ select: (s) => s.location.href });
+  // Signing in from a page brings you back to that page.
+  const signInRedirect = pathname === "/" ? undefined : safeRedirect(href);
 
   const { data: garage } = useQuery({
     queryKey: ["garage", user?.id],
@@ -108,6 +112,7 @@ export function TopNav() {
           <div className="ml-auto flex items-center gap-3">
             <Link
               to="/login"
+              search={signInRedirect ? { redirect: signInRedirect } : {}}
               aria-label="Sign in"
               title="Sign in"
               className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
