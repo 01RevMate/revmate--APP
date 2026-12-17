@@ -45,6 +45,7 @@ export const VIA_SOURCES: Record<string, string> = {
   tt: "tiktok",
   qr: "inperson",
   x: "other",
+  sh: "member-share",
 };
 
 /** "/sell-free" → "sell-free", "/" → "home", "/ev-chargers/community" → "ev-chargers". */

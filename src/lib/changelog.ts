@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "A \"Just listed\" row on the home feed shows the newest cars for sale and swap with photos, price and how long ago they went up. The Share button on adverts no longer gets stuck after one share.",
       "A cleaner home feed: one row of filters with a Topic menu instead of two rows of pills, no empty gap at the top, calmer Revs and Meets buttons, and a slim one-line guest bar, so posts start higher up. A quiet feed now points you to cars for sale, swaps, meets and fuel prices.",
       "Tapping a notification, in the app or on your phone's lock screen, now opens the exact post, chat or request it's about instead of the home page.",
       "RevMate opens faster: the logo screen is shorter, and shared links skip it entirely.",

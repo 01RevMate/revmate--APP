@@ -24,28 +24,32 @@ export function ShareListingButton({
 
   async function share() {
     setBusy(true);
-    const url = absoluteUrl(`/marketplace/${listingId}`);
-    const text = `${title} — ${isSwap ? "open to car swaps" : "for sale"} on RevMate`;
-    // Native share sheet first (WhatsApp, Messages, etc.).
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title, text, url });
-        return;
-      } catch (err) {
-        // Closed the sheet without sharing — not an error.
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        // Anything else (unsupported share target) falls through to copying.
-      }
-    }
-    // No share sheet — copy the link instead.
     try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopied(true);
-      toast.success("Link copied — paste it anywhere");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Couldn't share this advert — copy the link from the address bar");
+      // ?via=sh lets Admin → Marketing count visits that came from members sharing.
+      const url = absoluteUrl(`/marketplace/${listingId}?via=sh`);
+      const text = `${title} — ${isSwap ? "open to car swaps" : "for sale"} on RevMate`;
+      // Native share sheet first (WhatsApp, Messages, Facebook...).
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (err) {
+          // Closed the sheet without sharing — not an error.
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          // Anything else (unsupported share target) falls through to copying.
+        }
+      }
+      // No share sheet — copy the link instead.
+      try {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setCopied(true);
+        toast.success("Link copied — paste it anywhere");
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        toast.error("Couldn't share this advert — copy the link from the address bar");
+      }
     } finally {
+      // Always free the button, even after a successful share.
       setBusy(false);
     }
   }

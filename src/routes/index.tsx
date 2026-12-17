@@ -32,6 +32,7 @@ import { fetchAdsForMe, useBusinessesFeature, type AdForMe } from "@/lib/busines
 import { fetchLiveNews, fetchMyNewsLikes, mergeNewsIntoFeed, useNewsFeature } from "@/lib/news";
 import { PostCardSkeleton } from "@/components/PostCardSkeleton";
 import { QuietFeed } from "@/components/QuietFeed";
+import { JustListed } from "@/components/JustListed";
 import { FeedScopeBar, type FeedScope } from "@/components/FeedScopeBar";
 import { CategoryMenu, type CategoryFilter } from "@/components/CategoryFilterBar";
 import { useAdFree } from "@/lib/money";
@@ -281,6 +282,7 @@ function HomeContent() {
                   <CategoryMenu category={category} onCategoryChange={setCategory} />
                 </div>
                 {engagement && <FeedHighlights />}
+                {(scope === "all" || scope === "for_you") && category === "all" && <JustListed />}
 
                 {!user ? null : scope === "my_groups" ? (
                   <Link
