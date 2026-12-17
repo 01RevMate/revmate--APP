@@ -47,7 +47,7 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   INSERTs 176 editorial faults with source links. Never deletes; a fault is skipped if the page already has one
   with the same title, so it's safe to run twice. Each of the 4 batches stops and undoes itself if a page isn't found exactly once.
 - Tested on an in-memory Postgres with the 45 pages: 45 updated, 176 faults added, a second run added nothing.
-- After running, `49_browse_cars_check.sql` should show page_found = 1 and info_ok = true for all 45, and 195 faults in total (19 existing + 176).
+- After running, `49_browse_cars_check.sql` should show page_found = 1 and info_ok = true for all 45, and 176 faults with source 'editorial' and last_checked 2026-12-16 (the live table had 284 faults in total afterwards, as other pages already had faults).
 - Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
 ### D1. Admin: delete accounts for good, and see who has phone notifications on
