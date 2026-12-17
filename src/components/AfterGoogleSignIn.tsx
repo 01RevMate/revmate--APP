@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  googleErrorMessage,
+  googleErrorToast,
   googleSignInPending,
   parseOAuthReturn,
   takeAfterGoogle,
@@ -47,13 +47,19 @@ export function AfterGoogleSignIn() {
           cleanAddress();
           if (error) {
             takeAfterGoogle();
-            toast.error(googleErrorMessage(error.message));
+            {
+              const t = googleErrorToast(error.message, "session");
+              toast.error(t.message, { description: t.description, duration: 15000 });
+            }
           }
         });
     } else {
       cleanAddress();
       takeAfterGoogle();
-      toast.error(googleErrorMessage(back.message));
+      {
+        const t = googleErrorToast(back.message, "return");
+        toast.error(t.message, { description: t.description, duration: 15000 });
+      }
     }
   }, []);
 

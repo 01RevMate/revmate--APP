@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
 import { detectInAppBrowser, IN_APP_NAMES, type InAppBrowser } from "@/lib/inAppBrowser";
-import { googleErrorMessage, rememberAfterGoogle, takeAfterGoogle } from "@/lib/googleSignIn";
+import { googleErrorToast, rememberAfterGoogle, takeAfterGoogle } from "@/lib/googleSignIn";
 
 /** Google's own multi-colour "G", as their brand guidelines ask. */
 function GoogleG() {
@@ -70,14 +70,20 @@ export function GoogleSignInButton({
       if ("redirected" in result && result.redirected) return; // Off to Google.
       if (result.error) {
         takeAfterGoogle();
-        toast.error(googleErrorMessage(result.error.message));
+        {
+          const t = googleErrorToast(result.error.message, "start");
+          toast.error(t.message, { description: t.description, duration: 15000 });
+        }
         setBusy(false);
         return;
       }
       onSignedIn?.();
     } catch (err) {
       takeAfterGoogle();
-      toast.error(googleErrorMessage(err instanceof Error ? err.message : undefined));
+      {
+        const t = googleErrorToast(err instanceof Error ? err.message : String(err), "start");
+        toast.error(t.message, { description: t.description, duration: 15000 });
+      }
       setBusy(false);
     }
   }

@@ -63,3 +63,12 @@ export function googleErrorMessage(message: string | undefined): string {
     return "Google sign-in isn't switched on yet. Please use your email for now.";
   return "Couldn't sign in with Google. Please try again, or use your email.";
 }
+
+/** Shows the friendly message plus the service's own reason, so problems can be reported. */
+export function googleErrorToast(raw: string | undefined, where: string) {
+  const detail = (raw ?? "no reason given").replace(/[\r\n]+/g, " ").slice(0, 160);
+  return {
+    message: googleErrorMessage(raw),
+    description: `Reason (${where}): ${detail}`,
+  };
+}
