@@ -15,7 +15,7 @@ const COPY: Record<
   },
   swap: {
     title: "Swap your car",
-    hint: "Free · no garage needed",
+    hint: "Free · about 2 minutes",
     icon: ArrowLeftRight,
     tone: "from-[#30d158] to-[#15a34a] shadow-[0_10px_30px_-12px_rgba(48,209,88,0.7)]",
   },
