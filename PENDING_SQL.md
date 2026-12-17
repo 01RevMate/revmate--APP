@@ -11,18 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. Safe usernames for new accounts (run before switching on Google sign-in)
-
-- File: `drizzle/migrations/0098_safe_new_user_usernames.sql` (`sql-to-run/51_safe_new_user_usernames.sql`).
-- Added: 2026-12-17
-- Needed by: "Continue with Google". Without it, a Google account would get the
-  start of its email address as its public username, and sign-up fails if that
-  name is taken.
-- Only replaces `public.handle_new_user()`: a chosen username is kept as before;
-  with none (or a taken one) the account gets a random `@driver12345`. The email
-  is never used. No data changed; safe to re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -50,6 +38,18 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### G1. Safe usernames for new accounts (Google sign-in)
+
+- File: `drizzle/migrations/0098_safe_new_user_usernames.sql` (`sql-to-run/applied/51_safe_new_user_usernames.sql`).
+- Added and applied: 2026-12-17 (run by the owner in the SQL editor).
+- Needed by: "Continue with Google". Without it, a Google account would get the
+  start of its email address as its public username, and sign-up fails if that
+  name is taken.
+- Only replaces `public.handle_new_user()`: a chosen username is kept as before;
+  with none (or a taken one) the account gets a random `@driver12345`. The email
+  is never used. No data changed; safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
 ### F1. Post and advert stats (shares and link visits)
 

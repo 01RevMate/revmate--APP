@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
+import { detectInAppBrowser, IN_APP_NAMES, type InAppBrowser } from "@/lib/inAppBrowser";
 import { googleErrorMessage, rememberAfterGoogle, takeAfterGoogle } from "@/lib/googleSignIn";
 
 /** Google's own multi-colour "G", as their brand guidelines ask. */
@@ -41,8 +42,25 @@ export function GoogleSignInButton({
   onSignedIn?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [inApp, setInApp] = useState<InAppBrowser>(null);
+  const [showTip, setShowTip] = useState(false);
+  useEffect(() => setInApp(detectInAppBrowser()), []);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Link copied. Paste it into Safari or Chrome.");
+    } catch {
+      toast.error("Couldn't copy. Use ••• then Open in browser instead.");
+    }
+  }
 
   async function start() {
+    // Google refuses sign-ins inside Facebook, Instagram and TikTok's own browsers.
+    if (inApp) {
+      setShowTip(true);
+      return;
+    }
     setBusy(true);
     rememberAfterGoogle(redirect);
     try {
@@ -65,14 +83,32 @@ export function GoogleSignInButton({
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void start()}
-      disabled={busy}
-      className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-black/10 bg-white text-[15px] font-semibold text-[#1f1f1f] shadow-sm transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-white/15"
-    >
-      {busy ? <Loader2 className="size-5 animate-spin" /> : <GoogleG />}
-      Continue with Google
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={() => void start()}
+        disabled={busy}
+        className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-black/10 bg-white text-[15px] font-semibold text-[#1f1f1f] shadow-sm transition-colors hover:bg-neutral-50 disabled:opacity-60 dark:border-white/15"
+      >
+        {busy ? <Loader2 className="size-5 animate-spin" /> : <GoogleG />}
+        Continue with Google
+      </button>
+      {showTip && inApp && (
+        <div className="mt-2.5 rounded-2xl bg-[#0a84ff]/10 p-3 text-sm leading-snug">
+          <p>
+            Google doesn't allow sign-in inside {IN_APP_NAMES[inApp]}'s browser. Tap{" "}
+            <strong>•••</strong> then <strong>Open in browser</strong>, or carry on with your email
+            below.
+          </p>
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            className="mt-2 text-sm font-semibold text-[#0a84ff]"
+          >
+            Copy link instead
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -7,7 +7,8 @@ const store = new Map<string, string>();
   removeItem: (k: string) => void store.delete(k),
 };
 
-const { googleErrorMessage, rememberAfterGoogle, takeAfterGoogle } = await import(
+const { googleErrorMessage, googleSignInPending, parseOAuthReturn, rememberAfterGoogle, takeAfterGoogle } =
+  await import(
   "../src/lib/googleSignIn"
 );
 
@@ -18,13 +19,33 @@ describe("after Google sign-in", () => {
     expect(takeAfterGoogle()).toBe("/sell?swap=true");
     expect(takeAfterGoogle()).toBeUndefined();
   });
-  test("ignores outside or login links", () => {
+  test("outside or login links fall back to Home", () => {
     rememberAfterGoogle("https://evil.example");
-    expect(takeAfterGoogle()).toBeUndefined();
+    expect(takeAfterGoogle()).toBe("/");
     rememberAfterGoogle("//evil.example");
-    expect(takeAfterGoogle()).toBeUndefined();
+    expect(takeAfterGoogle()).toBe("/");
     rememberAfterGoogle("/login");
-    expect(takeAfterGoogle()).toBeUndefined();
+    expect(takeAfterGoogle()).toBe("/");
+  });
+  test("pending only between leaving and coming back", () => {
+    expect(googleSignInPending()).toBe(false);
+    rememberAfterGoogle(undefined);
+    expect(googleSignInPending()).toBe(true);
+    takeAfterGoogle();
+    expect(googleSignInPending()).toBe(false);
+  });
+  test("reads what comes back on the address", () => {
+    expect(parseOAuthReturn("#access_token=a&refresh_token=r&expires_in=3600", "")).toEqual({
+      kind: "tokens",
+      access_token: "a",
+      refresh_token: "r",
+    });
+    expect(parseOAuthReturn("", "?error=access_denied&error_description=User+cancelled")).toEqual({
+      kind: "error",
+      message: "User cancelled",
+    });
+    expect(parseOAuthReturn("", "?via=fb")).toBeNull();
+    expect(parseOAuthReturn("#access_token=a", "")).toBeNull();
   });
   test("friendly errors", () => {
     expect(googleErrorMessage("Sign in was cancelled")).toMatch(/cancelled/);

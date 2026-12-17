@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Loader2, ShieldCheck, Store } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Mail, ShieldCheck, Store } from "lucide-react";
 import { PasswordFields } from "@/components/PasswordFields";
 import {
   BREACHED_MESSAGE,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PendingAdvertPreview } from "@/components/PendingAdvertPreview";
+import { isAdvertSignup } from "@/lib/pendingAdvert";
 import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
 import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { seo } from "@/lib/seo";
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-type Step = "birthday" | "account" | "username" | "agree" | "blocked" | "sent";
+type Step = "start" | "birthday" | "account" | "username" | "agree" | "blocked" | "sent";
 const STEPS: Step[] = ["birthday", "account", "username", "agree"];
 
 // Someone told they're too young shouldn't be able to go straight back and
@@ -59,7 +60,7 @@ function SignupPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const { redirect } = Route.useSearch();
-  const [step, setStep] = useState<Step>("birthday");
+  const [step, setStep] = useState<Step>("start");
   const [birthDate, setBirthDate] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -202,7 +203,20 @@ function SignupPage() {
   }
 
   const stepIndex = STEPS.indexOf(step);
-  const back = stepIndex > 0 ? () => setStep(STEPS[stepIndex - 1]!) : null;
+  const back =
+    stepIndex > 0
+      ? () => setStep(STEPS[stepIndex - 1]!)
+      : step === "birthday"
+        ? () => setStep("start")
+        : null;
+  const advertSignup = isAdvertSignup(redirect);
+  const startTitle = redirect?.startsWith("/businesses")
+    ? "Add your business free"
+    : advertSignup
+      ? /swap=true/.test(redirect ?? "")
+        ? "Post your swap free"
+        : "Post your car free"
+      : "Join RevMate";
   const input = "w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm";
 
   return (
@@ -245,41 +259,65 @@ function SignupPage() {
         </div>
       )}
 
-      {(step === "birthday" || step === "sent") && (
-        <PendingAdvertPreview redirect={redirect} joined={step === "sent"} />
-      )}
-      {(step === "birthday" || step === "sent") && redirect?.startsWith("/businesses") && (
-        <section
-          aria-label="Your business"
-          className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
-        >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
-            <Store className="size-4" aria-hidden />
-          </span>
-          <span className="text-sm">
-            <span className="block font-semibold">Setting up your business</span>
-            <span className="mt-0.5 block text-muted-foreground">
-              {step === "sent"
-                ? "Once you've confirmed, you'll go straight back to add your business."
-                : "Join free first, then you'll go straight to adding your business."}
-            </span>
-          </span>
-        </section>
+      {step === "start" && (
+        <div className="mt-6 text-center">
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{startTitle}</h1>
+          <p className="mt-1.5 text-[15px] text-muted-foreground">
+            Free, and takes about a minute.
+          </p>
+        </div>
       )}
 
-      {step === "birthday" && (
-        <div className="mt-6">
+      {(step === "start" || step === "birthday" || step === "sent") && (
+        <PendingAdvertPreview redirect={redirect} joined={step === "sent"} />
+      )}
+      {(step === "start" || step === "birthday" || step === "sent") &&
+        redirect?.startsWith("/businesses") && (
+          <section
+            aria-label="Your business"
+            className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+              <Store className="size-4" aria-hidden />
+            </span>
+            <span className="text-sm">
+              <span className="block font-semibold">Setting up your business</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                {step === "sent"
+                  ? "Once you've confirmed, you'll go straight back to add your business."
+                  : "Join free first, then you'll go straight to adding your business."}
+              </span>
+            </span>
+          </section>
+        )}
+
+      {step === "start" && (
+        <div className="mt-6 space-y-3">
           <GoogleSignInButton redirect={redirect} onSignedIn={goOn} />
-          <div className="mt-5 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or sign up with email
-            <span className="h-px flex-1 bg-border" />
-          </div>
+          <button
+            type="button"
+            onClick={() => setStep("birthday")}
+            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <Mail className="size-5" aria-hidden />
+            Continue with email
+          </button>
+          <p className="pt-1 text-center text-xs leading-relaxed text-muted-foreground">
+            By joining you agree to our{" "}
+            <Link to="/legal/terms" className="underline underline-offset-2">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link to="/legal/privacy" className="underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            . RevMate is for people {MIN_AGE} and over.
+          </p>
         </div>
       )}
 
       {step === "birthday" && (
-        <form onSubmit={submitBirthday} className="mt-5 space-y-4">
+        <form onSubmit={submitBirthday} className="mt-6 space-y-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">When's your birthday?</h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -492,7 +530,7 @@ function SignupPage() {
         />
       )}
 
-      {stepIndex >= 0 && (
+      {(stepIndex >= 0 || step === "start") && (
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link to="/login" search={redirect ? { redirect } : {}} className="font-medium underline">
