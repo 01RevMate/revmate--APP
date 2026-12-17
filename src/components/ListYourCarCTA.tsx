@@ -17,7 +17,7 @@ const COPY: Record<
     title: "Swap your car",
     hint: "Free · no garage needed",
     icon: ArrowLeftRight,
-    tone: "from-[#8b5cf6] to-[#6d28d9] shadow-[0_10px_30px_-12px_rgba(139,92,246,0.75)]",
+    tone: "from-[#30d158] to-[#15a34a] shadow-[0_10px_30px_-12px_rgba(48,209,88,0.7)]",
   },
   part: {
     title: "Sell a part",
@@ -26,8 +26,6 @@ const COPY: Record<
     tone: "from-[#ff9f0a] to-[#f97316] shadow-[0_10px_30px_-12px_rgba(255,159,10,0.7)]",
   },
 };
-
-const SWAP_STEPS = ["Add your car", "Say what you’d swap for", "Get offers"];
 
 /** The big, thumb-friendly "list something" button for Buy & Sell and the swap feed. */
 export function ListYourCarCTA({
@@ -49,32 +47,30 @@ export function ListYourCarCTA({
       onClick={onClick}
       className={`group block rounded-3xl bg-gradient-to-br p-4 text-white transition-transform active:scale-[0.98] ${copy.tone} ${className}`}
     >
-      <span className="flex items-center gap-3.5">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/25 backdrop-blur">
-          <Icon className="size-6" aria-hidden />
+      {kind === "swap" ? (
+        // Swap: centred, so it reads as one clear button.
+        <span className="flex flex-col items-center text-center">
+          <span className="flex items-center gap-2.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/25 backdrop-blur">
+              <Icon className="size-5" aria-hidden />
+            </span>
+            <span className="text-lg font-extrabold leading-tight">{copy.title}</span>
+          </span>
+          <span className="mt-1 text-sm text-white/85">{copy.hint}</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-lg font-extrabold leading-tight">{copy.title}</span>
-          <span className="block text-sm text-white/80">{copy.hint}</span>
+      ) : (
+        <span className="flex items-center gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/25 backdrop-blur">
+            <Icon className="size-6" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold leading-tight">{copy.title}</span>
+            <span className="block text-sm text-white/80">{copy.hint}</span>
+          </span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">
+            <ChevronRight className="size-5" aria-hidden />
+          </span>
         </span>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">
-          <ChevronRight className="size-5" aria-hidden />
-        </span>
-      </span>
-      {kind === "swap" && (
-        <ol className="mt-3.5 grid grid-cols-3 gap-1.5 text-[12px] font-semibold leading-tight">
-          {SWAP_STEPS.map((step, i) => (
-            <li
-              key={step}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl bg-white/15 px-2 py-1.5"
-            >
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#6d28d9]">
-                {i + 1}
-              </span>
-              <span className="min-w-0">{step}</span>
-            </li>
-          ))}
-        </ol>
       )}
     </Link>
   );
