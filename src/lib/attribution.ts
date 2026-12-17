@@ -75,8 +75,29 @@ export function getAttribution(): Attribution | null {
   return current;
 }
 
+// Phones an admin has signed in on are marked so the owner's own testing
+// doesn't fill the Marketing numbers. Stays on that device only.
+const STAFF_DEVICE_KEY = "revmate:staffDevice";
+
+export function markStaffDevice() {
+  try {
+    localStorage.setItem(STAFF_DEVICE_KEY, "1");
+  } catch {
+    // Private mode or storage blocked: visits just keep counting.
+  }
+}
+
+export function isStaffDevice(): boolean {
+  try {
+    return localStorage.getItem(STAFF_DEVICE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** Counts a campaign visit (once per page load per campaign). */
 export function countVisit(campaign: string, source: string | null) {
+  if (typeof window !== "undefined" && isStaffDevice()) return;
   const key = `${campaign}:${source}`;
   if (counted.has(key)) return;
   counted.add(key);

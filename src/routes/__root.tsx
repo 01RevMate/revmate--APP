@@ -14,7 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT, ThemeWatcher } from "@/lib/theme";
-import { captureAttribution } from "@/lib/attribution";
+import { captureAttribution, markStaffDevice } from "@/lib/attribution";
+import { useProfile } from "@/hooks/useProfile";
 import { AdsConsent } from "@/components/AdsConsent";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TopNav } from "@/components/TopNav";
@@ -202,6 +203,15 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Once an admin signs in on a phone, that phone stops adding to the Marketing visit counts. */
+function StaffDeviceMarker() {
+  const { isAdmin } = useProfile();
+  useEffect(() => {
+    if (isAdmin) markStaffDevice();
+  }, [isAdmin]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -239,6 +249,7 @@ function RootComponent() {
               <InstallAppPrompt />
             </DeferDuringBusinessSetup>
             <ThemeWatcher />
+            <StaffDeviceMarker />
             <AuthPromptModal />
             <DeferDuringBusinessSetup>
               <EngagementPulse />

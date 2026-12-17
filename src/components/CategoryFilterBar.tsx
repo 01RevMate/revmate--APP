@@ -12,15 +12,14 @@ import {
   Tag,
   Eye,
   ArrowLeftRight,
+  Check,
   ChevronDown,
   SlidersHorizontal,
 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -137,19 +136,33 @@ export function CategoryMenu({
         <span className="truncate">{filtered ? current.label : "Topic"}</span>
         <ChevronDown className="size-3.5 shrink-0 opacity-70" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Show posts about</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={category}
-          onValueChange={(v) => onCategoryChange(v as CategoryFilter)}
-        >
-          {options.map(({ id, label, icon: ItemIcon }) => (
-            <DropdownMenuRadioItem key={id} value={id} className="min-h-10 gap-2">
-              <ItemIcon className="size-4 text-muted-foreground" />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+      {/* iOS-style glass menu: frosted, very round, hairline dividers, tick on the right. */}
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-64 rounded-[1.75rem] border border-white/40 bg-white/70 p-1.5 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-neutral-900/70 dark:shadow-[0_20px_60px_-10px_rgba(0,0,0,0.8)]"
+      >
+        <p className="px-3.5 pb-1.5 pt-2 text-[13px] font-medium text-muted-foreground">
+          Show posts about
+        </p>
+        <div className="divide-y divide-black/5 overflow-hidden rounded-[1.25rem] dark:divide-white/5">
+          {options.map(({ id, label, icon: ItemIcon }) => {
+            const selected = id === category;
+            return (
+              <DropdownMenuItem
+                key={id}
+                onSelect={() => onCategoryChange(id)}
+                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-none px-3.5 text-[15px] focus:bg-black/5 dark:focus:bg-white/10 ${
+                  selected ? "font-semibold" : ""
+                }`}
+              >
+                <ItemIcon className="size-[18px] text-muted-foreground" />
+                <span className="flex-1">{label}</span>
+                {selected && <Check className="size-[18px] text-primary" strokeWidth={2.5} />}
+              </DropdownMenuItem>
+            );
+          })}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
