@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "You can now log in or sign up with Google. New Google accounts still confirm their age and agree to the terms first, and get a random username (never their email) that they can change in Settings.",
       "New short link revmate.co.uk/swap opens the swap feed, and sharing it on Facebook or WhatsApp now shows a proper \"Cars up for swap\" picture card.",
       "Messages has a fresh iPhone-style look: a Chats list with search and a blue dot for unread chats, and conversations with blue bubbles for your messages, a frosted header and a rounder message box.",
       "Your own posts and adverts now have a small stats icon. Tap it to see views, people reached, saves, shares and visits from shared links, plus a 7-day chart for adverts and a Share button. Only you can see them.",
@@ -91,6 +92,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0094_apply_post_edit_window_step_47.sql",
       "drizzle/migrations/0095_harden_post_edit_window_step_47.sql",
       "drizzle/migrations/0097_content_stats.sql",
+      "drizzle/migrations/0098_safe_new_user_usernames.sql",
     ],
   },
   {

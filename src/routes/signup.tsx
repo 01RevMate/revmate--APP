@@ -15,6 +15,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PendingAdvertPreview } from "@/components/PendingAdvertPreview";
 import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
 import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
@@ -267,7 +268,18 @@ function SignupPage() {
       )}
 
       {step === "birthday" && (
-        <form onSubmit={submitBirthday} className="mt-6 space-y-4">
+        <div className="mt-6">
+          <GoogleSignInButton redirect={redirect} onSignedIn={goOn} />
+          <div className="mt-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or sign up with email
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
+      )}
+
+      {step === "birthday" && (
+        <form onSubmit={submitBirthday} className="mt-5 space-y-4">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">When's your birthday?</h1>
             <p className="mt-1 text-sm text-muted-foreground">

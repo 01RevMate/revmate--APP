@@ -6,6 +6,7 @@ been run live in `applied/` for reference.
 
 | # | File | What it does | Status |
 |---|------|--------------|--------|
+| 51 | `51_safe_new_user_usernames.sql` | Random usernames for Google sign-ups (never their email) | Run before turning on Google |
 | 13 | `13_push_notifications.sql` | Phone push notifications | Optional |
 | 14 | `14_push_setup_after_keys.sql` | Connects the database to the push sender | Only with 13, after the keys are set up |
 | 43 | `43_business_remove_first_day_wait.sql` | Lets new members with a confirmed email start a business draft straight away | Runs automatically when its draft is accepted |

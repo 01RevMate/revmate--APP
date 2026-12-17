@@ -32,6 +32,7 @@ import { GUEST_BOOT_SCRIPT } from "@/lib/guestWelcome";
 import { EngagementPulse } from "@/components/EngagementPulse";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { ConsentGate } from "@/components/ConsentGate";
+import { AfterGoogleSignIn } from "@/components/AfterGoogleSignIn";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { supabase } from "@/integrations/supabase/client";
 import { absoluteUrl, DEFAULT_DESCRIPTION, seo, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
@@ -256,6 +257,7 @@ function RootComponent() {
               <OnboardingDialog />
             </DeferDuringBusinessSetup>
             <ConsentGate />
+            <AfterGoogleSignIn />
             <AdsConsent />
             <DeferDuringBusinessSetup>
               <AnnouncementPopup />

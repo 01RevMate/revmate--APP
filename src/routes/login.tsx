@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { safeRedirect } from "@/lib/authRedirect";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { useState } from "react";
 import { Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
@@ -66,7 +67,15 @@ function LoginPage() {
         <p className="mt-1 text-center text-sm text-muted-foreground">
           Log in to your RevMate account.
         </p>
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div className="mt-6">
+          <GoogleSignInButton redirect={redirect} onSignedIn={goOn} />
+        </div>
+        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" />
+          or with email
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <label className={fieldClass}>
             <Mail className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             <span className="sr-only">Email</span>

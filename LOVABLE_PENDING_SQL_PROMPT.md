@@ -12,6 +12,15 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt S2 — safe usernames for new accounts (to run, before Google sign-in)
+
+> Run the SQL in `sql-to-run/51_safe_new_user_usernames.sql` exactly as written
+> (it only replaces the `public.handle_new_user()` function). Do not change any app code.
+
+Or run it yourself for free: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
+---
+
 ## Prompt S1 — post and advert stats (applied)
 
 Applied by the owner in the SQL editor on 17 December 2026. The SQL is at `sql-to-run/applied/50_content_stats.sql`. No further run is needed.
