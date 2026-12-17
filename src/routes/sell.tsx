@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useMarketplaceFeatures } from "@/lib/marketplace";
-import { Car, ChevronRight, Loader2, Package, Sparkles, Upload, X } from "lucide-react";
+import { Car, ChevronRight, Loader2, Package, PlusCircle, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { VehicleSpecsFields } from "@/components/VehicleSpecsFields";
 import { EMPTY_SPECS, useListingDetailsFeature, type ListingSpecs } from "@/lib/vehicleSpecs";
@@ -541,7 +541,14 @@ function SellCarForm({
   // sending them away to the garage first. Decided once, so adding the car to
   // the garage after posting doesn't swap the screen out from under them.
   if (quickSell === null && !isLoading && cars) setQuickSell(cars.length === 0);
-  if (quickSell) return <SwapAdvertWizard userId={userId} mode={swapMode ? "swap" : "sell"} />;
+  if (quickSell)
+    return (
+      <SwapAdvertWizard
+        userId={userId}
+        mode={swapMode ? "swap" : "sell"}
+        typeIn={cars ? cars.length > 0 : false}
+      />
+    );
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
@@ -549,7 +556,7 @@ function SellCarForm({
         ← Back
       </button>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-        {swapMode ? "Post your car for swaps" : "Sell a car from your garage"}
+        {swapMode ? "Post your car for swaps" : "Which car are you selling?"}
       </h1>
       <EasyListingNote required="your car and one photo are" />
 
@@ -576,6 +583,19 @@ function SellCarForm({
               </span>
             </button>
           ))}
+          {/* Selling a car that isn't in the garage: type it in, and we ask
+              about the garage after posting. */}
+          <button
+            type="button"
+            onClick={() => setQuickSell(true)}
+            className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-card p-4 text-center hover:border-primary hover:bg-accent"
+          >
+            <span className="flex size-14 items-center justify-center rounded-full bg-muted">
+              <PlusCircle className="size-7 text-primary" aria-hidden />
+            </span>
+            <span className="text-sm font-medium">Another car</span>
+            <span className="text-xs text-muted-foreground">Not in your garage</span>
+          </button>
         </div>
       )}
 

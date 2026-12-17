@@ -62,10 +62,13 @@ export function SwapAdvertWizard({
   userId,
   presetGarageCarId,
   mode = "swap",
+  typeIn = false,
 }: {
   userId: string;
   presetGarageCarId?: string | undefined;
   mode?: "sell" | "swap";
+  /** They chose "Another car": skip the garage picker and type it in. */
+  typeIn?: boolean;
 }) {
   const selling = mode === "sell";
   const steps = selling ? SELL_ADVERT_STEPS : SWAP_ADVERT_STEPS;
@@ -328,7 +331,7 @@ export function SwapAdvertWizard({
                 <Button type="button" variant="outline" onClick={() => void refetch()}>
                   Reload your garage
                 </Button>
-              ) : cars && cars.length > 0 ? (
+              ) : cars && cars.length > 0 && !typeIn ? (
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     {cars.map((item) => (
