@@ -50,6 +50,7 @@ describe("after Google sign-in", () => {
   test("friendly errors", () => {
     expect(googleErrorMessage("Sign in was cancelled")).toMatch(/cancelled/);
     expect(googleErrorMessage("Popup was blocked")).toMatch(/pop-ups/);
+    expect(googleErrorMessage("provider %27google%27 is not supported")).toMatch(/switched on/);
     expect(googleErrorMessage("whatever")).toMatch(/use your email/);
   });
 });

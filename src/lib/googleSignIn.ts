@@ -59,14 +59,20 @@ export function googleErrorMessage(message: string | undefined): string {
     return "Your browser blocked the Google window. Allow pop-ups and try again.";
   if (/preview mode|new tab/i.test(m))
     return "Open RevMate in its own browser tab to sign in with Google.";
-  if (/not enabled|unsupported provider|provider is not/i.test(m))
+  if (/not enabled|not supported|unsupported provider|provider is not/i.test(m))
     return "Google sign-in isn't switched on yet. Please use your email for now.";
   return "Couldn't sign in with Google. Please try again, or use your email.";
 }
 
 /** Shows the friendly message plus the service's own reason, so problems can be reported. */
 export function googleErrorToast(raw: string | undefined, where: string) {
-  const detail = (raw ?? "no reason given").replace(/[\r\n]+/g, " ").slice(0, 160);
+  let decoded = raw ?? "no reason given";
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    // Keep it as it came.
+  }
+  const detail = decoded.replace(/[\r\n]+/g, " ").slice(0, 160);
   return {
     message: googleErrorMessage(raw),
     description: `Reason (${where}): ${detail}`,
