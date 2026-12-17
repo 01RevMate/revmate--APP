@@ -5,15 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import { unreadMessagesKey } from "@/hooks/useUnreadMessages";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
+  ChevronLeft,
   Bell,
   BellOff,
   Check,
   CheckCheck,
   ImagePlus,
   Loader2,
-  MoreVertical,
-  Send,
+  Info,
+  ArrowUp,
   Trash2,
   Undo2,
   X,
@@ -81,6 +81,10 @@ export const Route = createFileRoute("/messages/$username")({
   component: MessageThreadPage,
 });
 
+// Your own messages: iOS blue into indigo, with a soft glow at night.
+const MINE_BUBBLE =
+  "bg-gradient-to-br from-[#0a84ff] to-[#5e5ce6] text-white dark:shadow-[0_0_18px_-8px_rgba(10,132,255,0.8)]";
+
 function dayLabel(date: Date) {
   if (isToday(date)) return "Today";
   if (isYesterday(date)) return "Yesterday";
@@ -133,7 +137,9 @@ function MessageThreadPageContent() {
   });
   const chatPref = conversationId ? chatPrefs?.get(conversationId) : undefined;
   const muted = chatPref?.muted ?? false;
-  const messages = allMessages ? messagesAfterClear(allMessages, chatPref?.cleared_at) : allMessages;
+  const messages = allMessages
+    ? messagesAfterClear(allMessages, chatPref?.cleared_at)
+    : allMessages;
 
   async function toggleMute() {
     if (!user || !conversationId) return;
@@ -287,13 +293,13 @@ function MessageThreadPageContent() {
 
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-background md:static md:z-auto md:mx-auto md:h-[calc(100dvh-4.5rem)] md:max-w-2xl md:border-x md:border-border">
-      <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/95 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur md:px-4 md:py-3">
+      <header className="relative z-10 flex shrink-0 items-center gap-1.5 border-b border-black/[0.06] bg-background/80 px-1.5 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.08] md:px-3 md:py-2.5">
         <Link
           to="/messages"
           aria-label="Back to messages"
           className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-accent"
         >
-          <ArrowLeft className="size-6" />
+          <ChevronLeft className="size-7 text-[#0a84ff]" strokeWidth={2.25} />
         </Link>
         <Link
           to="/u/$username"
@@ -303,10 +309,10 @@ function MessageThreadPageContent() {
           <Avatar
             photoUrl={otherProfile.avatar_url}
             fallback={otherProfile.username}
-            className="size-10 ring-2 ring-background outline outline-1 outline-border"
+            className="size-9"
           />
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold leading-tight">
+            <span className="block truncate text-[16px] font-semibold leading-tight">
               {displayUsernameWithoutAt(otherProfile.username)}
             </span>
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -321,7 +327,7 @@ function MessageThreadPageContent() {
               aria-label="Chat options"
               className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-accent"
             >
-              <MoreVertical className="size-5" />
+              <Info className="size-[22px] text-[#0a84ff]" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem onSelect={() => void toggleMute()}>
@@ -343,7 +349,7 @@ function MessageThreadPageContent() {
 
       <div
         ref={messagesViewportRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-3 sm:px-5"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5"
       >
         {user &&
           messages?.map((message, index) => {
@@ -362,16 +368,17 @@ function MessageThreadPageContent() {
               <div key={message.id}>
                 {startsDay && (
                   <div
-                    className="my-3 flex justify-center"
+                    className={`mb-2 flex justify-center ${index === 0 ? "mt-2" : "mt-5"}`}
                     aria-label={format(new Date(message.created_at), "PPPP")}
                   >
-                    <span className="rounded-full bg-muted px-3 py-1 text-[11px] font-semibold text-muted-foreground">
-                      {dayLabel(new Date(message.created_at))}
+                    <span className="text-[12px] font-medium text-muted-foreground">
+                      {dayLabel(new Date(message.created_at))} at{" "}
+                      {format(new Date(message.created_at), "HH:mm")}
                     </span>
                   </div>
                 )}
                 <div
-                  className={`flex gap-1.5 ${startsGroup ? "mt-2.5" : "mt-0.5"} ${isMine ? "justify-end" : "justify-start"}`}
+                  className={`flex gap-2 ${startsGroup ? "mt-3" : "mt-[3px]"} ${isMine ? "justify-end" : "justify-start"}`}
                 >
                   {!isMine && (
                     <div className="w-7 shrink-0 self-end">
@@ -385,17 +392,19 @@ function MessageThreadPageContent() {
                     </div>
                   )}
                   <div
-                    className={`flex max-w-[80%] flex-col ${isMine ? "items-end" : "items-start"}`}
+                    className={`flex max-w-[78%] flex-col ${isMine ? "items-end" : "items-start"}`}
                   >
                     <div
                       onClick={() =>
                         isMine &&
-                        setSelectedMessageId((current) => (current === message.id ? null : message.id))
+                        setSelectedMessageId((current) =>
+                          current === message.id ? null : message.id,
+                        )
                       }
-                      className={`overflow-hidden rounded-[1.25rem] px-3.5 py-2 text-[15px] leading-snug ${
+                      className={`overflow-hidden rounded-[1.375rem] px-3.5 py-2 text-[16px] leading-[1.35] ${
                         isMine
-                          ? `bg-primary text-primary-foreground ${startsGroup ? "" : "rounded-tr-md"} ${endsGroup ? "" : "rounded-br-md"}`
-                          : `bg-muted text-foreground ${startsGroup ? "" : "rounded-tl-md"} ${endsGroup ? "" : "rounded-bl-md"}`
+                          ? `${MINE_BUBBLE} ${startsGroup ? "" : "rounded-tr-[0.375rem]"} ${endsGroup ? "" : "rounded-br-[0.375rem]"}`
+                          : `bg-black/[0.06] text-foreground dark:bg-white/[0.11] ${startsGroup ? "" : "rounded-tl-[0.375rem]"} ${endsGroup ? "" : "rounded-bl-[0.375rem]"}`
                       }`}
                     >
                       {message.imageUrl && (
@@ -418,18 +427,18 @@ function MessageThreadPageContent() {
                       <button
                         type="button"
                         onClick={() => void handleUnsend(message.id, message.image_path)}
-                        className="mt-1 flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-destructive"
+                        className="mt-1.5 flex items-center gap-1 rounded-full bg-black/[0.05] px-3 py-1.5 text-xs font-semibold text-destructive dark:bg-white/[0.08]"
                       >
                         <Undo2 className="size-3.5" /> Unsend
                       </button>
                     )}
                     {endsGroup && (
-                      <span className="mt-0.5 flex items-center gap-1 px-1 text-[10px] text-muted-foreground">
+                      <span className="mt-1 flex items-center gap-1 px-1.5 text-[11px] text-muted-foreground">
                         {format(new Date(message.created_at), "HH:mm")}
                         {showReceipt &&
                           (message.read_at ? (
                             <>
-                              <CheckCheck className="size-3.5 text-sky-500" /> Seen
+                              <CheckCheck className="size-3.5 text-[#0a84ff]" /> Seen
                             </>
                           ) : (
                             <>
@@ -444,13 +453,13 @@ function MessageThreadPageContent() {
             );
           })}
         {user && messages?.length === 0 && (
-          <div className="flex min-h-56 flex-col items-center justify-center text-center">
+          <div className="flex min-h-64 flex-col items-center justify-center text-center">
             <Avatar
               photoUrl={otherProfile.avatar_url}
               fallback={otherProfile.username}
-              className="size-16"
+              className="size-20"
             />
-            <p className="mt-3 font-medium">
+            <p className="mt-3 text-lg font-semibold">
               Start a conversation with {displayUsernameWithoutAt(otherProfile.username)}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -473,7 +482,7 @@ function MessageThreadPageContent() {
             `Create a free account to message ${displayUsernameWithoutAt(otherProfile.username)}.`,
           )
         }
-        className="shrink-0 border-t border-border bg-background px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-4 md:pb-3 md:pt-3"
+        className="shrink-0 border-t border-black/[0.06] bg-background/80 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.08] md:px-4 md:pb-3 md:pt-2.5"
       >
         {pendingImage && (
           <div className="relative mb-2 ml-1 w-fit overflow-hidden rounded-xl border border-border bg-muted p-1">
@@ -505,7 +514,7 @@ function MessageThreadPageContent() {
             onClick={() => (user ? fileInputRef.current?.click() : undefined)}
             disabled={sending}
             aria-label="Add a photo"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-primary hover:bg-accent disabled:opacity-50"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#0a84ff] hover:bg-black/[0.05] disabled:opacity-50 dark:hover:bg-white/[0.08]"
           >
             <ImagePlus className="size-6" />
           </button>
@@ -521,15 +530,19 @@ function MessageThreadPageContent() {
             rows={1}
             maxLength={5000}
             placeholder={user ? "Message…" : "Sign in to write a message…"}
-            className="max-h-32 min-h-10 min-w-0 flex-1 resize-none rounded-[1.25rem] border border-transparent bg-muted px-4 py-2 text-base leading-6 outline-none focus:border-primary/40"
+            className="max-h-32 min-h-10 min-w-0 flex-1 resize-none rounded-[1.25rem] border border-transparent bg-black/[0.05] px-4 py-2 text-base leading-6 shadow-none! outline-none placeholder:text-muted-foreground focus:border-transparent dark:bg-white/[0.09]"
           />
           <button
             type="submit"
             disabled={user ? sending || (!body.trim() && !pendingImage) : false}
             aria-label="Send message"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-all disabled:opacity-40 ${body.trim() || pendingImage ? `${MINE_BUBBLE} scale-100` : "bg-black/[0.05] text-muted-foreground dark:bg-white/[0.09]"}`}
           >
-            {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />}
+            {sending ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <ArrowUp className="size-5" strokeWidth={2.5} />
+            )}
           </button>
         </div>
       </form>
@@ -563,7 +576,8 @@ function MessageThreadPageContent() {
 
 // Lendawatt requests copy an in-app link into the chat. Plain text isn't
 // tappable, so turn it into a button and drop the bare path from the text.
-const LENDAWATT_LINK = /\n*[^\n]*?(?:https:\/\/revmate\.co\.uk)?\/ev-chargers\/community(?:\?\S*)?\s*$/;
+const LENDAWATT_LINK =
+  /\n*[^\n]*?(?:https:\/\/revmate\.co\.uk)?\/ev-chargers\/community(?:\?\S*)?\s*$/;
 
 function MessageBody({ body, isMine }: { body: string; isMine: boolean }) {
   const match = body.match(LENDAWATT_LINK);
@@ -575,7 +589,7 @@ function MessageBody({ body, isMine }: { body: string; isMine: boolean }) {
       <a
         href="/ev-chargers/community?tab=requests"
         className={`mt-2 inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-semibold ${
-          isMine ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+          isMine ? "bg-white text-[#0a84ff]" : "bg-primary text-primary-foreground"
         }`}
       >
         {isMine ? "View my request" : "Open request"}

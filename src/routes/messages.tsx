@@ -1,8 +1,8 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { BellOff, MessageCircle } from "lucide-react";
-import { useEffect } from "react";
+import { BellOff, MessageCircle, Search } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 import { AgeLimitNotice } from "@/components/AgeLimitNotice";
@@ -77,29 +77,49 @@ function MessagesPageContent() {
     };
   }, [queryClient, user]);
 
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase().replace(/^@/, "");
+  const shown = query
+    ? conversations?.filter((c) => c.otherUser.username.toLowerCase().includes(query))
+    : conversations;
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-4 sm:py-10">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Messages</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Private conversations with other members.
-        </p>
-      </div>
+    <div className="mx-auto max-w-2xl px-4 pb-6 pt-3 sm:py-10">
+      <h1 className="text-[2rem] font-bold leading-tight tracking-tight">Chats</h1>
+
+      {user && !!conversations?.length && (
+        <label className="mt-3 flex h-10 items-center gap-2 rounded-xl bg-black/[0.05] px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-primary/20 dark:bg-white/[0.08]">
+          <Search className="size-4 shrink-0" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search"
+            aria-label="Search chats"
+            className="min-w-0 flex-1 border-0 bg-transparent text-[16px] text-foreground shadow-none! outline-none placeholder:text-muted-foreground sm:text-sm"
+          />
+        </label>
+      )}
 
       {!loading && !user && (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          <MessageCircle className="size-6 shrink-0" />
-          <p>Sign in to see your conversations and message other members.</p>
-          <div className="flex gap-2">
+        <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+            <MessageCircle className="size-7 text-muted-foreground" />
+          </span>
+          <p className="text-lg font-semibold">Your chats live here</p>
+          <p className="text-sm text-muted-foreground">
+            Sign in to see your conversations and message other members.
+          </p>
+          <div className="mt-2 flex gap-2">
             <Link
               to="/signup"
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
               Sign up
             </Link>
             <Link
               to="/login"
-              className="rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-accent"
+              className="rounded-full bg-black/[0.05] px-5 py-2.5 text-sm font-semibold hover:bg-black/10 dark:bg-white/[0.08] dark:hover:bg-white/15"
             >
               Log in
             </Link>
@@ -107,67 +127,102 @@ function MessagesPageContent() {
         </div>
       )}
 
-      {user && isLoading && <p className="mt-6 text-sm text-muted-foreground">Loading…</p>}
+      {user && isLoading && (
+        <ul className="mt-4 space-y-1" aria-label="Loading chats">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i} className="flex items-center gap-3 px-1 py-2.5">
+              <span className="size-14 shrink-0 animate-pulse rounded-full bg-muted" />
+              <span className="flex-1 space-y-2">
+                <span className="block h-3.5 w-32 animate-pulse rounded-full bg-muted" />
+                <span className="block h-3 w-48 animate-pulse rounded-full bg-muted" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {user && !isLoading && conversations?.length === 0 && (
-        <div className="mt-6 flex items-center gap-3 rounded-lg border border-dashed border-border p-8 text-sm text-muted-foreground">
-          <MessageCircle className="size-5 shrink-0" />
-          No conversations yet — message someone from their profile.
+        <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+            <MessageCircle className="size-7 text-muted-foreground" />
+          </span>
+          <p className="text-lg font-semibold">No chats yet</p>
+          <p className="text-sm text-muted-foreground">
+            Message a seller from their advert, or anyone from their profile.
+          </p>
+          <Link
+            to="/marketplace"
+            className="mt-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Browse Buy & Sell
+          </Link>
         </div>
       )}
 
-      {user && !!conversations?.length && (
-        <ul className="-mx-4 mt-4 overflow-hidden border-y border-border bg-card sm:mx-0 sm:mt-6 sm:rounded-xl sm:border sm:shadow-sm">
-          {conversations?.map((c) => (
-            <li key={c.id} className="border-b border-border last:border-b-0">
-              <Link
-                to="/messages/$username"
-                params={{ username: c.otherUser.username }}
-                className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent ${c.unreadCount > 0 ? "bg-primary/[0.04]" : ""}`}
-              >
-                <div className="relative">
+      {user && !!conversations?.length && shown?.length === 0 && (
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          No chats match “{search.trim()}”.
+        </p>
+      )}
+
+      {user && !!shown?.length && (
+        <ul className="-mx-2 mt-3">
+          {shown.map((c) => {
+            const unread = c.unreadCount > 0;
+            return (
+              <li key={c.id}>
+                <Link
+                  to="/messages/$username"
+                  params={{ username: c.otherUser.username }}
+                  className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-black/[0.04] active:bg-black/[0.06] dark:hover:bg-white/[0.05] dark:active:bg-white/[0.08]"
+                >
                   <Avatar
                     photoUrl={c.otherUser.avatar_url}
                     fallback={c.otherUser.username}
-                    className="size-14"
+                    className="size-14 shrink-0"
                   />
-                  {c.unreadCount > 0 && (
-                    <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-primary" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p
-                    className={`flex items-center gap-1.5 truncate text-[15px] ${c.unreadCount > 0 ? "font-bold" : "font-semibold"}`}
-                  >
-                    <span className="truncate">{displayUsernameWithoutAt(c.otherUser.username)}</span>
-                    {c.muted && (
-                      <BellOff aria-label="Muted" className="size-3.5 shrink-0 text-muted-foreground" />
-                    )}
-                  </p>
-                  {c.lastMessage && (
+                  <div className="min-w-0 flex-1">
                     <p
-                      className={`truncate text-sm ${c.unreadCount > 0 ? "font-medium text-foreground" : "text-muted-foreground"}`}
+                      className={`flex items-center gap-1.5 text-[16px] leading-tight ${unread ? "font-bold" : "font-medium"}`}
                     >
-                      {c.lastMessage.sender_id === user?.id ? "You: " : ""}
-                      {c.lastMessage.body || (c.lastMessage.image_path ? "Photo" : "Message")}
+                      <span className="truncate">
+                        {displayUsernameWithoutAt(c.otherUser.username)}
+                      </span>
+                      {c.muted && (
+                        <BellOff
+                          aria-label="Muted"
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                        />
+                      )}
                     </p>
+                    {c.lastMessage && (
+                      <p
+                        className={`mt-1 flex min-w-0 items-center gap-1 text-[14px] leading-tight ${unread ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+                      >
+                        <span className="truncate">
+                          {c.lastMessage.sender_id === user?.id ? "You: " : ""}
+                          {c.lastMessage.body ||
+                            (c.lastMessage.image_path ? "Sent a photo" : "Message")}
+                        </span>
+                        <span aria-hidden className="shrink-0">
+                          ·
+                        </span>
+                        <span className="shrink-0">
+                          {shortAgo(new Date(c.lastMessage.created_at))}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  {unread && (
+                    <span
+                      className="size-3 shrink-0 rounded-full bg-[#0a84ff] dark:shadow-[0_0_10px_rgba(10,132,255,0.7)]"
+                      aria-label={`${c.unreadCount} unread`}
+                    />
                   )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  {c.lastMessage && (
-                    <span className="text-xs text-muted-foreground">
-                      {shortAgo(new Date(c.lastMessage.created_at))}
-                    </span>
-                  )}
-                  {c.unreadCount > 0 && (
-                    <span className="flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                      {c.unreadCount > 99 ? "99+" : c.unreadCount}
-                    </span>
-                  )}
-                </div>
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
