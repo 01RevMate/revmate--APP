@@ -86,3 +86,8 @@ export function takeSellAfterAdd(now = Date.now()): boolean {
   }
   return marked || readPendingAdvert(now) !== null;
 }
+
+/** Is this sign-up on its way to the sell or swap steps? Only then is a saved advert shown. */
+export function isAdvertSignup(redirect: string | undefined): boolean {
+  return !!redirect && /^\/sell(\?|$)/.test(redirect);
+}

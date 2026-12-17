@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeftRight, BadgePoundSterling } from "lucide-react";
 import { parsePastedAdvert } from "@/lib/advertPaste";
-import { readPendingAdvertDetails, type PendingAdvert } from "@/lib/pendingAdvert";
+import {
+  isAdvertSignup,
+  readPendingAdvertDetails,
+  type PendingAdvert,
+} from "@/lib/pendingAdvert";
 import { FUEL_LABELS, TRANSMISSION_LABELS } from "@/lib/vehicleSpecs";
 
 /**
@@ -24,8 +28,10 @@ export function PendingAdvertPreview({
     setReady(true);
   }, []);
 
-  const fromLink = !!redirect && /^\/sell(\?|$)/.test(redirect);
-  if (!ready || (!draft && !fromLink)) return null;
+  // Only when this sign-up leads back to posting the advert. Joining for
+  // anything else (a business, messages…) never shows a saved car.
+  const fromLink = isAdvertSignup(redirect);
+  if (!ready || !fromLink) return null;
 
   const swap = draft ? draft.kind === "swap" : /swap=true/.test(redirect ?? "");
   const ad = draft?.text.trim() ? parsePastedAdvert(draft.text) : null;

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Loader2, ShieldCheck, Store } from "lucide-react";
 import { PasswordFields } from "@/components/PasswordFields";
 import {
   BREACHED_MESSAGE,
@@ -246,6 +246,24 @@ function SignupPage() {
 
       {(step === "birthday" || step === "sent") && (
         <PendingAdvertPreview redirect={redirect} joined={step === "sent"} />
+      )}
+      {(step === "birthday" || step === "sent") && redirect?.startsWith("/businesses") && (
+        <section
+          aria-label="Your business"
+          className="mt-5 flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+        >
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] text-white">
+            <Store className="size-4" aria-hidden />
+          </span>
+          <span className="text-sm">
+            <span className="block font-semibold">Setting up your business</span>
+            <span className="mt-0.5 block text-muted-foreground">
+              {step === "sent"
+                ? "Once you've confirmed, you'll go straight back to add your business."
+                : "Join free first, then you'll go straight to adding your business."}
+            </span>
+          </span>
+        </section>
       )}
 
       {step === "birthday" && (
