@@ -76,7 +76,8 @@ function SignupPage() {
 
   function goOn() {
     if (redirect) router.history.push(redirect);
-    else navigate({ to: "/garage" });
+    // Joined from the feed or welcome: back to the feed, where the welcome asks what they want to do.
+    else navigate({ to: "/" });
   }
 
   const age = birthDate ? ageOn(birthDate) : null;
