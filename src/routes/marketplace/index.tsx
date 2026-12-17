@@ -751,16 +751,16 @@ function MarketplacePage() {
 
       {!isLoading && maybe.length > 0 && (
         <section className="mt-8" aria-label="Might match">
-          <div className="flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-amber-600 dark:text-amber-400">
-              <HelpCircle className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold">Might match ({maybe.length})</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                The seller didn't add a detail you filtered by. Message them to check.
-              </p>
-            </div>
+          <div className="border-t border-border/60 pt-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
+              Might match
+              <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                {maybe.length}
+              </span>
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              The seller didn't add a detail you filtered by. Message them to check.
+            </p>
           </div>
           <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
             {maybe.map(({ listing, gaps }) => (
@@ -778,7 +778,8 @@ function MarketplacePage() {
                   fits={fitsMyCar(listing, myCars)}
                   guide={priceGuide(listing, listings ?? [])}
                 />
-                <p className="px-1 text-xs text-muted-foreground">
+                <p className="flex items-center gap-1 px-1 text-xs text-amber-700 dark:text-amber-300">
+                  <HelpCircle className="size-3.5 shrink-0" aria-hidden />
                   No {gaps.join(", ")} given
                 </p>
               </li>

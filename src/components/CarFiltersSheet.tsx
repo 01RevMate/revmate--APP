@@ -1,5 +1,4 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronsUpDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -231,7 +230,7 @@ export function CarFiltersSheet({
 
 /** Native select styled as the value side of an iOS settings row. */
 const PICK =
-  "min-w-0 max-w-[60%] cursor-pointer appearance-none truncate bg-transparent py-3 pr-6 text-right text-[15px] text-muted-foreground outline-none disabled:cursor-not-allowed";
+  "min-w-0 max-w-[60%] cursor-pointer appearance-none truncate bg-transparent bg-[position:right_0_center] py-3 text-right text-[15px] text-muted-foreground outline-none disabled:cursor-not-allowed";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -261,10 +260,6 @@ function PickRow({
     >
       <span className="shrink-0 text-[15px]">{label}</span>
       {children}
-      <ChevronsUpDown
-        aria-hidden
-        className="pointer-events-none absolute right-3 size-4 text-muted-foreground/70"
-      />
     </div>
   );
 }

@@ -41,7 +41,7 @@ const IOS_SHEET =
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { variant?: "card" | "sheet" }
->(({ className, children, variant = "card", ...props }, ref) => (
+>(({ className, children, variant = "card", onOpenAutoFocus, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -52,6 +52,17 @@ const DialogContent = React.forwardRef<
         variant === "sheet" && IOS_SHEET,
         className,
       )}
+      onOpenAutoFocus={
+        onOpenAutoFocus ??
+        (variant === "sheet"
+          ? // Sheets open without focusing a field, so the phone keyboard doesn't
+            // jump up and cover them. Focus still moves into the sheet.
+            (event) => {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
+            }
+          : undefined)
+      }
       {...props}
     >
       {variant === "sheet" && (
@@ -61,7 +72,7 @@ const DialogContent = React.forwardRef<
         />
       )}
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 flex size-8 cursor-pointer items-center justify-center rounded-full bg-muted/80 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
+      <DialogPrimitive.Close className="absolute right-4 top-4 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/[0.06] text-muted-foreground transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
         <X className="size-4" strokeWidth={2.5} />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
