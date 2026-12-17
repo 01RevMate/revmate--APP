@@ -11,20 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. Post and advert stats (shares and link visits)
-
-- File: `drizzle/migrations/0097_content_stats.sql` (`sql-to-run/50_content_stats.sql`).
-- Added: 2026-12-17
-- Needed by: the stats icon on your own posts and adverts. Until this runs the
-  sheet still opens and shows views, saves, likes, comments and reposts; people
-  reached, shares and link visits appear once it has run.
-- Adds two count-only tables (`content_shares`, `content_link_visits`), two
-  indexes, and three functions: `record_content_share`,
-  `record_content_link_visit` and `my_content_stats` (owner only, returns
-  nothing for anyone else's post or advert). Nothing existing is changed or
-  deleted; safe to re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -52,6 +38,20 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### F1. Post and advert stats (shares and link visits)
+
+- File: `drizzle/migrations/0097_content_stats.sql` (`sql-to-run/applied/50_content_stats.sql`).
+- Added and applied: 2026-12-17 (run by the owner in the SQL editor).
+- Needed by: the stats icon on your own posts and adverts. Until this runs the
+  sheet still opens and shows views, saves, likes, comments and reposts; people
+  reached, shares and link visits appear once it has run.
+- Adds two count-only tables (`content_shares`, `content_link_visits`), two
+  indexes, and three functions: `record_content_share`,
+  `record_content_link_visit` and `my_content_stats` (owner only, returns
+  nothing for anyone else's post or advert). Nothing existing is changed or
+  deleted; safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
 ### E1. Browse Cars fill-in (car info and common faults for 45 pages)
 

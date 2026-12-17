@@ -12,13 +12,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt S1 — post and advert stats (to run)
+## Prompt S1 — post and advert stats (applied)
 
-> Run the SQL in `sql-to-run/50_content_stats.sql` exactly as written in the
-> database (it adds two count-only tables and three functions, changes nothing
-> existing). Then regenerate the Supabase types. Do not change any app code.
-
-Or run it yourself for free: Lovable Cloud → Database → SQL editor, paste the file, Run.
+Applied by the owner in the SQL editor on 17 December 2026. The SQL is at `sql-to-run/applied/50_content_stats.sql`. No further run is needed.
 
 ---
 
