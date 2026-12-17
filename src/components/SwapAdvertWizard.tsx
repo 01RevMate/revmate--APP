@@ -33,6 +33,7 @@ import {
   SELL_ADVERT_STEPS,
   sellAdvertPrice,
   SWAP_ADVERT_STEPS,
+  tidyMake,
   swapAdvertValue,
   swapCarError,
   swapValueLabel,
@@ -43,6 +44,11 @@ import type { DamageMark } from "@/lib/carDamage";
 import { parsePastedAdvert } from "@/lib/advertPaste";
 import { clearPendingAdvert, readPendingAdvertDetails } from "@/lib/pendingAdvert";
 import { markMemberActive } from "@/lib/nudgeStages";
+import {
+  APPROVED_VEHICLE_MAKES,
+  canonicalApprovedVehicleMake,
+  isApprovedVehicleMake,
+} from "@/lib/approvedVehicleMakes";
 
 type Posted = { id: string; title: string; linked: boolean; inFeed: boolean };
 type SellIntent = "sale" | "sale_or_swap";
@@ -183,6 +189,10 @@ export function SwapAdvertWizard({
             ? priceError()
             : null;
     if (error) return void toast.error(error);
+    if (step === 0) {
+      const tidy = tidyMake(make, canonicalApprovedVehicleMake);
+      if (tidy !== make) setMake(tidy);
+    }
     setStep((s) => Math.min(4, s + 1));
   }
 
@@ -375,6 +385,11 @@ export function SwapAdvertWizard({
                   </Button>
                 )}
               <div className="grid grid-cols-2 gap-3">
+                <datalist id="revmate-makes">
+                  {APPROVED_VEHICLE_MAKES.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
                 <Field label="Make">
                   <Input
                     aria-label="Make"
@@ -386,6 +401,7 @@ export function SwapAdvertWizard({
                     maxLength={50}
                     placeholder="Ford"
                     autoComplete="off"
+                    list="revmate-makes"
                   />
                 </Field>
                 <Field label="Model">
@@ -676,7 +692,8 @@ function AfterPosting({
 }) {
   const qc = useQueryClient();
   const [garage, setGarage] = useState<"ask" | "adding" | "skipped">(
-    posted.linked ? "skipped" : "ask",
+    // A make outside the garage list can't join the garage, so don't offer it.
+    posted.linked || !isApprovedVehicleMake(car.make) ? "skipped" : "ask",
   );
 
   async function addToGarage() {

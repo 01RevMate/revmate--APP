@@ -41,3 +41,22 @@ export function garageFuelFor(fuel: string | null | undefined): "petrol" | "dies
 export function garageNicknameFor(year: string, model: string): string {
   return [year.trim(), model.trim()].filter(Boolean).join(" ").slice(0, 40) || "My car";
 }
+
+const MAKE_NICKNAMES: Record<string, string> = {
+  vw: "Volkswagen",
+  merc: "Mercedes-Benz",
+  mercedesbenz: "Mercedes-Benz",
+  chevy: "Chevrolet",
+  alfa: "Alfa Romeo",
+  rangerover: "Land Rover",
+  landrover: "Land Rover",
+  beemer: "BMW",
+};
+
+/** Turns what someone typed ("vw", "bmw") into the make name the app uses, so
+ *  adverts match searches and the car can join the garage. Unknown makes stay as typed. */
+export function tidyMake(raw: string, canonical: (value: string) => string | null): string {
+  const typed = raw.trim().replace(/\s+/g, " ");
+  const key = typed.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return canonical(typed) ?? canonical(MAKE_NICKNAMES[key] ?? "") ?? typed;
+}

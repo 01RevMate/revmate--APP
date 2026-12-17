@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { garageFuelFor, garageNicknameFor, SELL_ADVERT_STEPS, sellAdvertPrice, SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel } from "../src/lib/swapAdvert";
+import { garageFuelFor, garageNicknameFor, SELL_ADVERT_STEPS, sellAdvertPrice, SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel, tidyMake } from "../src/lib/swapAdvert";
+import { canonicalApprovedVehicleMake } from "../src/lib/approvedVehicleMakes";
 
 test("posting a swap has five steps", () => { expect(SWAP_ADVERT_STEPS.length).toBe(5); });
 test("open swap adverts have no price even after entering a guide", () => { expect(swapAdvertValue("open", "5000")).toBeNull(); });
@@ -30,4 +31,12 @@ test("advert fuel maps onto garage fuel", () => {
 test("garage nickname comes from year and model", () => {
   expect(garageNicknameFor("2016", " Golf ")).toBe("2016 Golf");
   expect(garageNicknameFor("", "")).toBe("My car");
+});
+
+test("typed makes are tidied to the app's make names", () => {
+  expect(tidyMake("vw", canonicalApprovedVehicleMake)).toBe("Volkswagen");
+  expect(tidyMake(" bmw ", canonicalApprovedVehicleMake)).toBe("BMW");
+  expect(tidyMake("merc", canonicalApprovedVehicleMake)).toBe("Mercedes-Benz");
+  expect(tidyMake("land  rover", canonicalApprovedVehicleMake)).toBe("Land Rover");
+  expect(tidyMake("Made Up Motors", canonicalApprovedVehicleMake)).toBe("Made Up Motors");
 });

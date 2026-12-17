@@ -78,8 +78,8 @@ function SellFreePage() {
 
   function carryOn() {
     if (text.trim()) savePendingAdvert(text);
-    if (user) void navigate({ to: "/sell", search: { garageCarId: undefined } });
-    else void navigate({ to: "/signup", search: { redirect: "/sell" } });
+    if (user) void navigate({ to: "/sell", search: { garageCarId: undefined, car: true } });
+    else void navigate({ to: "/signup", search: { redirect: "/sell?car=true" } });
   }
 
   return (

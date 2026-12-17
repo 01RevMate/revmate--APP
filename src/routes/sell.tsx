@@ -73,6 +73,8 @@ function usePrefillPlace(
 export const Route = createFileRoute("/sell")({
   validateSearch: (search: Record<string, unknown>) => ({
     ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}),
+    // revmate.co.uk/sell-free is about cars, so it skips "What are you selling?".
+    ...(search["car"] === true || search["car"] === "true" ? { car: true as const } : {}),
     garageCarId:
       typeof search["garageCarId"] === "string" ? (search["garageCarId"] as string) : undefined,
   }),
@@ -139,7 +141,9 @@ function SellPage() {
   const { open: openAuthModal } = useAuthModal();
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [mode, setMode] = useState<"choose" | "car" | "other">(search.swap ? "car" : "choose");
+  const [mode, setMode] = useState<"choose" | "car" | "other">(
+    search.swap || search.car ? "car" : "choose",
+  );
   const oldEnough = useOldEnough(AGE_LIMITS.selling);
 
   if (!user) {

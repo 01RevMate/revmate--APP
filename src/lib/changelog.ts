@@ -33,6 +33,7 @@ export const RELEASES: Release[] = [
       "When you end a swap advert you can now pick \"Swapped\", and a linked garage car moves to Previously owned, just like a sale.",
       "Sign-up suggests a username for you, which you can keep or change. Joining from the feed brings you back to the feed; joining from a sell or swap link takes you straight to your advert.",
       "A big, clear Sell your car button on Buy & Sell. On the Swaps tab and the swap feed it becomes a green Swap your car button.",
+      "Selling fixes: typing a short make like \"vw\" or \"merc\" is tidied to the proper name (with suggestions as you type), so adverts show up in searches and the car can join your garage. The revmate.co.uk/sell-free link goes straight to selling a car. New sellers who've just posted aren't asked \"What brings you here?\" afterwards.",
       "Prompts now come one at a time, in stages: first you just see the feed, then a small banner offers notifications (straight away once you've posted an advert), and only on a later day a small banner offers Add to Home Screen. No more pop-ups stacking up.",
       "The Share button on adverts no longer gets stuck after one share.",
       "A cleaner home feed: one row of filters with a Topic menu instead of two rows of pills, no empty gap at the top, calmer Revs and Meets buttons, and a slim one-line guest bar, so posts start higher up. A quiet feed now points you to cars for sale, swaps, meets and fuel prices.",

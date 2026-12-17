@@ -1,5 +1,5 @@
 import { parseHomeSearch } from "@/lib/communityHome";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, ArrowLeftRight, BadgePoundSterling, Check, Hand, Images, Loader2, MessageCircle, MessageCircleQuestion, Search, Users } from "lucide-react";
@@ -10,6 +10,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { completeOnboarding } from "@/lib/engagement";
+import { readNudges } from "@/lib/nudgeStages";
 import { useEngagementFeatures } from "@/lib/features";
 import { TERMS_VERSION, useAccountConsents } from "@/lib/legal";
 import { isSwapAdvertResume, ONBOARDING_GOALS, onboardingDestination, type OnboardingGoal } from "@/lib/onboardingGoals";
@@ -41,7 +42,25 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
   const [dismissed, setDismissed] = useState(false);
   const selected = ONBOARDING_GOALS.find((item) => item.id === goal);
   const needsConsent = consentsLoading || (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
-  const open = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname) && (replay || !SELLING_PATHS.test(pathname));
+  const wouldOpen = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname) && (replay || !SELLING_PATHS.test(pathname));
+  // They joined to sell and have already posted an advert: they've found their
+  // way, so finish the welcome quietly instead of asking "What brings you here?"
+  // (which could send them off to post the same car again).
+  const postedAdvert = !!user && !replay && readNudges(user.id).activeReason === "advert";
+  const open = wouldOpen && !postedAdvert;
+  const quietlyDone = useRef(false);
+  useEffect(() => {
+    if (!wouldOpen || !postedAdvert || !user || quietlyDone.current) return;
+    quietlyDone.current = true;
+    void completeOnboarding(user.id, profile?.favourite_makes ?? [])
+      .then(() => {
+        setHomeMode("community");
+        return queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+      })
+      .catch(() => {
+        quietlyDone.current = false;
+      });
+  }, [wouldOpen, postedAdvert, user, profile?.favourite_makes, queryClient]);
 
   function openDestination(nextGoal: OnboardingGoal | null) {
     const destination = nextGoal ? onboardingDestination(nextGoal) : "/";
