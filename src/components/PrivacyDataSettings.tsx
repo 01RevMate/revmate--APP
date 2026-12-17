@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Download, Trash2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { forgetMapsConsent } from "@/components/MapEmbed";
-import { deleteMyAccount, setMarketingConsent, useAccountConsents } from "@/lib/legal";
+import { setMarketingConsent, useAccountConsents } from "@/lib/legal";
 import { MyAreaCard } from "@/components/MyAreaCard";
 
 // Everything tied to a person, for "Download my data" (UK GDPR access and
@@ -79,33 +79,8 @@ export function PrivacyDataSettings({
   email?: string | undefined;
 }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const { available, consents } = useAccountConsents();
   const [exporting, setExporting] = useState(false);
-  const [confirmText, setConfirmText] = useState("");
-  const [password, setPassword] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-
-  async function handleDelete(e: React.FormEvent) {
-    e.preventDefault();
-    if (confirmText !== "DELETE" || !email) return;
-    setDeleting(true);
-    try {
-      // Re-check the password so a borrowed, unlocked phone can't do this.
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-      if (authError) throw new Error("That password isn't right.");
-      await deleteMyAccount();
-      await supabase.auth.signOut();
-      queryClient.clear();
-      toast.success("Your account and data have been deleted.");
-      navigate({ to: "/" });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't delete your account.");
-    } finally {
-      setDeleting(false);
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -182,57 +157,13 @@ export function PrivacyDataSettings({
         </button>
       </div>
 
-      {available && (
-        <div className="rounded-lg border border-destructive/30 p-4">
-          <p className="text-sm font-medium text-destructive">Delete account</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Permanently deletes your account, profile, garage, posts, comments, listings and
-            messages you sent. Groups you own pass to your most senior member. This can't be undone.
-          </p>
-          {!showDelete ? (
-            <button
-              type="button"
-              onClick={() => setShowDelete(true)}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-destructive/50 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="size-3.5" /> Delete my account
-            </button>
-          ) : (
-            <form onSubmit={handleDelete} className="mt-3 space-y-2">
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-              <input
-                placeholder='Type "DELETE" to confirm'
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  disabled={deleting || confirmText !== "DELETE" || !password}
-                  className="rounded-md bg-destructive px-3 py-2 text-sm font-medium text-destructive-foreground disabled:opacity-50"
-                >
-                  {deleting ? "Deleting…" : "Permanently delete"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDelete(false)}
-                  className="rounded-md px-3 py-2 text-sm hover:bg-accent"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
+      <p className="text-xs text-muted-foreground">
+        To delete your account, go to{" "}
+        <Link to="/settings" search={{ section: "account" }} className="font-medium text-primary">
+          Settings, Account
+        </Link>
+        .
+      </p>
     </div>
   );
 }

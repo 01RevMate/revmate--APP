@@ -60,3 +60,37 @@ export function tidyMake(raw: string, canonical: (value: string) => string | nul
   const key = typed.toLowerCase().replace(/[^a-z0-9]+/g, "");
   return canonical(typed) ?? canonical(MAKE_NICKNAMES[key] ?? "") ?? typed;
 }
+
+/**
+ * Finds the make and model in what someone pasted ("2015 Ford Fiesta ST-2,
+ * £7,250"), so the quick steps start filled in instead of asking again.
+ * Only makes the app knows are matched; anything unsure is left blank.
+ */
+export function guessMakeModel(
+  text: string,
+  canonical: (value: string) => string | null,
+): { make: string; model: string } | null {
+  for (const line of text.split(/\r?\n/).slice(0, 3)) {
+    const words = line
+      .replace(/[,;:|•·()]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    for (let i = 0; i < words.length; i++) {
+      for (const span of [2, 1]) {
+        const raw = words.slice(i, i + span).join(" ");
+        if (span === 2 && words.length < i + 2) continue;
+        const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, "");
+        if (!key || /^\d+$/.test(key)) continue;
+        const make = canonical(raw) ?? canonical(MAKE_NICKNAMES[key] ?? "");
+        if (!make) continue;
+        const rest = words.slice(i + span).filter((w) => !/^(19|20)\d\d$/.test(w));
+        const first = rest[0];
+        if (!first || /^£|\d+k$|^miles?$/i.test(first)) return { make, model: "" };
+        const second = rest[1];
+        const variant = second && /^[A-Z0-9][A-Za-z0-9-]{1,5}$/.test(second) && /[A-Z0-9]/.test(second.slice(1)) && !/^£|\d+k$/i.test(second);
+        return { make, model: (variant ? `${first} ${second}` : first).slice(0, 40) };
+      }
+    }
+  }
+  return null;
+}

@@ -58,6 +58,8 @@ export function leakListHas(body: string, suffix: string): boolean {
 
 /** Turn the sign-up server's password errors into plain English. */
 export function friendlyPasswordError(message: string): string | null {
+  if (/different from the old password|same.*password/i.test(message))
+    return "Your new password needs to be different from your current one.";
   if (/pwned|leak|known to be weak|easy to guess/i.test(message)) return BREACHED_MESSAGE;
   if (/password should (contain|be)|weak.?password/i.test(message))
     return message.replace(/^Password should/i, "Your password needs to");

@@ -37,6 +37,7 @@ import {
   swapAdvertValue,
   swapCarError,
   swapValueLabel,
+  guessMakeModel,
 } from "@/lib/swapAdvert";
 import { FUEL_LABELS, TRANSMISSION_LABELS } from "@/lib/vehicleSpecs";
 import { CarDamageEditor, CarDamageDisplay } from "@/components/CarDamageMap";
@@ -133,6 +134,11 @@ export function SwapAdvertWizard({
     const ad = pending.text.trim() ? parsePastedAdvert(pending.text) : null;
     if (pending.wanted.trim()) setWanted(pending.wanted.trim());
     if (ad) {
+      const found = guessMakeModel(pending.text, canonicalApprovedVehicleMake);
+      if (found) {
+        setMake(found.make);
+        if (found.model) setModel(found.model);
+      }
       setDescription(ad.description.slice(0, 4000));
       if (ad.mileage != null) setMileage(String(ad.mileage));
       const year = ad.headline?.match(/\b(19[5-9]\d|20[0-4]\d)\b/)?.[1];
@@ -148,7 +154,7 @@ export function SwapAdvertWizard({
       }
     }
     clearPendingAdvert();
-    toast.success("We’ve added what you pasted. Check each step before posting.");
+    toast.success("We’ve filled in your car from what you wrote. Just check it and add photos.");
   }, [selling]);
 
   async function choose(id: string) {

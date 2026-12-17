@@ -39,6 +39,7 @@ import { useLaunchKitFeature } from "@/lib/launch";
 import { useEngagementFeatures, usePushFeature } from "@/lib/features";
 import { NotificationSettingsForm } from "@/components/NotificationSettingsForm";
 import { PrivacyDataSettings } from "@/components/PrivacyDataSettings";
+import { ChangePasswordRow, DeleteAccountRow } from "@/components/AccountSecurity";
 import { APP_VERSION } from "@/lib/changelog";
 import { fetchBlockedProfiles, unblockProfile } from "@/lib/moderation";
 import { displayUsernameWithoutAt, normalizeUsername } from "@/lib/usernames";
@@ -79,8 +80,6 @@ function SettingsPage() {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
   const [savingUsername, setSavingUsername] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [savingPassword, setSavingPassword] = useState(false);
   const pushAvailable = usePushFeature();
   const engagement = useEngagementFeatures();
   const feedbackOn = useLaunchKitFeature();
@@ -151,20 +150,6 @@ function SettingsPage() {
     }
   }
 
-  async function handlePasswordSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newPassword) return;
-    setSavingPassword(true);
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setSavingPassword(false);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    setNewPassword("");
-    toast.success("Password updated");
-  }
-
   const showSkeleton = useMinSkeleton(loading);
   if (showSkeleton) {
     return <PageSkeleton />;
@@ -190,7 +175,7 @@ function SettingsPage() {
       id: "account",
       group: "Account",
       title: "Account",
-      blurb: "Username and password",
+      blurb: "Username, password, delete account",
       icon: UserRound,
       content: (
         <>
@@ -215,24 +200,11 @@ function SettingsPage() {
               {normalizeUsername(username).replace(/^@/, "") || "…"}
             </p>
           </Section>
-          <Section title="Password">
-            <form onSubmit={handlePasswordSave} className="flex gap-2">
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password"
-                minLength={6}
-                className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={savingPassword || !newPassword}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-              >
-                {savingPassword ? "Saving…" : "Update"}
-              </button>
-            </form>
+          <Section title="Password and account">
+            <div className="space-y-2">
+              <ChangePasswordRow email={user.email} />
+              <DeleteAccountRow email={user.email} />
+            </div>
           </Section>
         </>
       ),
