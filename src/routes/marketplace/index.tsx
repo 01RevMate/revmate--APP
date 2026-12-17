@@ -12,6 +12,7 @@ import {
   Wrench,
   Bookmark,
   Heart,
+  HelpCircle,
   History,
   Search,
   SlidersHorizontal,
@@ -46,7 +47,7 @@ import {
   activeFilterCount,
   filterChips,
   listingYear,
-  matchesCarFilters,
+  carFilterGaps,
   NO_CAR_FILTERS,
   type CarFilters,
 } from "@/lib/carFilters";
@@ -197,30 +198,36 @@ function MarketplacePage() {
   const gridPartners = shownPartners.filter((p) => p.placement === "grid");
   const bannerPartner = shownPartners.find((p) => p.placement === "banner");
 
-  const { visible, unplaced } = useMemo(() => {
+  const { visible, maybe } = useMemo(() => {
     const priceBand = PRICE_BANDS.find((b) => b.id === band) ?? PRICE_BANDS[0]!;
     const term = query.trim().toLowerCase();
-    // Adverts that don't say where they are can't be checked against "Near me".
-    // They're kept aside and shown under their own heading, not hidden.
-    const noArea: MarketListing[] = [];
+    // Adverts missing a detail someone filtered by (area, price, fuel…) can't be
+    // checked, so they're kept aside under "Might match" instead of hidden.
+    const unsure: { listing: MarketListing; gaps: string[] }[] = [];
     const list = (listings ?? []).filter((listing) => {
+      const gaps: string[] = [];
       if (type && listing.type !== type) return false;
       if (swaps && !listing.open_to_swaps) return false;
       if (watchlistOnly && !watchIds?.has(listing.id)) return false;
-      if (carFiltersOn && !matchesCarFilters(listing, carFilters)) return false;
+      if (carFiltersOn) {
+        const carGaps = carFilterGaps(listing, carFilters);
+        if (carGaps === null) return false;
+        gaps.push(...carGaps);
+      }
       if (partFiltersOn && partCategory && listing.part_category !== partCategory) return false;
       if (partFiltersOn && condition && listing.item_condition !== condition) return false;
       if (partFiltersOn && postageOnly && !listing.postage_available) return false;
-      let areaUnknown = false;
       if (place && radius && !listing.postage_available) {
         const miles = listingMiles(listing, place);
-        if (miles == null) areaUnknown = true;
+        if (miles == null) gaps.push("area");
         else if (miles > Number(radius)) return false;
       }
       if (band !== "any") {
-        if (listing.price == null) return false;
-        const price = Number(listing.price);
-        if (price < priceBand.min || price >= priceBand.max) return false;
+        if (listing.price == null) gaps.push("price");
+        else {
+          const price = Number(listing.price);
+          if (price < priceBand.min || price >= priceBand.max) return false;
+        }
       }
       if (term) {
         const haystack = [
@@ -241,8 +248,8 @@ function MarketplacePage() {
           .toLowerCase();
         if (!term.split(/\s+/).every((word) => haystack.includes(word))) return false;
       }
-      if (areaUnknown) {
-        noArea.push(listing);
+      if (gaps.length > 0) {
+        unsure.push({ listing, gaps });
         return false;
       }
       return true;
@@ -264,8 +271,8 @@ function MarketplacePage() {
       const featured = Number(isFeatured(b)) - Number(isFeatured(a));
       return featured || b.created_at.localeCompare(a.created_at);
     });
-    noArea.sort((a, b) => b.created_at.localeCompare(a.created_at));
-    return { visible: sorted, unplaced: noArea };
+    unsure.sort((a, b) => b.listing.created_at.localeCompare(a.listing.created_at));
+    return { visible: sorted, maybe: unsure };
   }, [
     listings,
     type,
@@ -565,7 +572,6 @@ function MarketplacePage() {
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {visible.length} {visible.length === 1 ? "result" : "results"}
-            {unplaced.length > 0 && ` + ${unplaced.length} no area`}
             {newSinceVisit > 0 && (sort === "newest" || sort === "best") && (
               <span className="ml-1 font-semibold text-emerald-600">
                 · {newSinceVisit} new since your last visit
@@ -688,8 +694,8 @@ function MarketplacePage() {
 
       {!isLoading && visible.length === 0 && (
         <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {unplaced.length > 0
-            ? `Nothing within ${radius} miles that shares its area. See the ones below that didn't say where they are.`
+          {maybe.length > 0
+            ? "Nothing matches every detail yet. The adverts below might, they're just missing something you filtered by."
             : watchlistOnly
             ? "Nothing on your watchlist yet — tap the heart on a listing to watch it and get price-drop alerts."
             : query || band !== "any" || filterCount > 0
@@ -743,16 +749,22 @@ function MarketplacePage() {
         )}
       </ul>
 
-      {!isLoading && unplaced.length > 0 && (
-        <section className="mt-8" aria-label="Adverts with no area">
-          <h2 className="text-base font-bold">No area given ({unplaced.length})</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            These didn't say where they are, so they could be further away. Message the seller to
-            check.
-          </p>
+      {!isLoading && maybe.length > 0 && (
+        <section className="mt-8" aria-label="Might match">
+          <div className="flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-amber-600 dark:text-amber-400">
+              <HelpCircle className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold">Might match ({maybe.length})</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                The seller didn't add a detail you filtered by. Message them to check.
+              </p>
+            </div>
+          </div>
           <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-            {unplaced.map((listing) => (
-              <li key={listing.id}>
+            {maybe.map(({ listing, gaps }) => (
+              <li key={listing.id} className="flex flex-col gap-1.5">
                 <MarketListingCard
                   listing={listing}
                   isNewSinceVisit={
@@ -762,10 +774,13 @@ function MarketplacePage() {
                   canWatch={market}
                   onToggleWatch={() => void toggleWatch(listing)}
                   isMine={user?.id === listing.user_id}
-                  miles={null}
+                  miles={listingMiles(listing, place)}
                   fits={fitsMyCar(listing, myCars)}
                   guide={priceGuide(listing, listings ?? [])}
                 />
+                <p className="px-1 text-xs text-muted-foreground">
+                  No {gaps.join(", ")} given
+                </p>
               </li>
             ))}
           </ul>

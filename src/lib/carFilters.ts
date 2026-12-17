@@ -62,6 +62,58 @@ export function matchesCarFilters(listing: MarketListing, f: CarFilters): boolea
   return true;
 }
 
+/** The detail names a listing is missing for the filters chosen (e.g. "fuel"),
+ *  or null when it clearly doesn't match. An empty list means a full match.
+ *  Missing details mean "might match", so the advert isn't silently hidden. */
+export function carFilterGaps(listing: MarketListing, f: CarFilters): string[] | null {
+  if (activeFilterCount(f) === 0) return [];
+  if (listing.type !== "car") return null;
+  const gaps: string[] = [];
+  const make = listingMake(listing);
+  const model = listingModel(listing);
+  if (f.make && make && !sameText(make, f.make)) return null;
+  if (f.make && !make) gaps.push("make");
+  if (f.model && model && !sameText(model, f.model)) return null;
+  if (f.model && !model) gaps.push("model");
+  const year = listingYear(listing);
+  if (f.yearFrom || f.yearTo) {
+    if (!year) gaps.push("year");
+    else if ((f.yearFrom && year < Number(f.yearFrom)) || (f.yearTo && year > Number(f.yearTo)))
+      return null;
+  }
+  if (f.maxMileage) {
+    if (listing.mileage == null) gaps.push("mileage");
+    else if (listing.mileage > Number(f.maxMileage)) return null;
+  }
+  if (f.fuel) {
+    if (!listing.fuel_type) gaps.push("fuel");
+    else if (listing.fuel_type !== f.fuel) return null;
+  }
+  if (f.gearbox) {
+    if (!listing.transmission) gaps.push("gearbox");
+    else if (
+      f.gearbox === "manual"
+        ? listing.transmission !== "manual"
+        : !isAutomatic(listing.transmission)
+    )
+      return null;
+  }
+  if (f.body) {
+    if (!listing.body_type) gaps.push("body type");
+    else if (listing.body_type !== f.body) return null;
+  }
+  if (f.seller && (listing.seller_type ?? "private") !== f.seller) return null;
+  if (f.ulezOnly) {
+    if (listing.ulez_compliant == null) gaps.push("ULEZ");
+    else if (!listing.ulez_compliant) return null;
+  }
+  if (f.firstOwnerOnly) {
+    if (listing.previous_owners == null) gaps.push("owners");
+    else if (listing.previous_owners > 1) return null;
+  }
+  return gaps;
+}
+
 export function activeFilterCount(f: CarFilters): number {
   return Object.entries(f).filter(([, v]) => v !== "" && v !== false).length;
 }
