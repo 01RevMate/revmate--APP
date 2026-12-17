@@ -37,6 +37,17 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 - On iPhone, push only works once RevMate is added to the Home Screen
   (Share → Add to Home Screen) and opened from there.
 
+### 2. Browse Cars fill-in (car info and common faults for 45 pages)
+
+- Files: `sql-to-run/49_browse_cars_fill.sql` (run), `sql-to-run/49_browse_cars_check.sql` (read-only check, run before and after).
+- Added: 2026-12-17. Research notes per batch: `docs/browse-cars-research/`.
+- Data only, no schema: UPDATEs car info (years, body, engines, summary, source) on 45 EXISTING car pages, and
+  INSERTs 176 editorial faults with source links. Never deletes; a fault is skipped if the page already has one
+  with the same title, so it's safe to run twice. Each of the 4 batches stops and undoes itself if a page isn't found exactly once.
+- Tested on an in-memory Postgres with the 45 pages: 45 updated, 176 faults added, a second run added nothing.
+- After running, `49_browse_cars_check.sql` should show page_found = 1 and info_ok = true for all 45, and 195 faults in total (19 existing + 176).
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 ## Applied
 
 ### D1. Admin: delete accounts for good, and see who has phone notifications on

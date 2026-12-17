@@ -20,9 +20,9 @@ export function slugify(value: string) {
 
 export type EngineOption = {
   name?: string;
-  power_bhp?: number;
-  fuel?: string;
-  gearbox?: string;
+  power_bhp?: number | null;
+  fuel?: string | null;
+  gearbox?: string | null;
 };
 
 export function engineOptions(car: Car): EngineOption[] {

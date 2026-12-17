@@ -138,7 +138,15 @@ function CarPage() {
         <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
           {engineOptions(car).map((engine, i) => (
             <li key={i}>
-              {engine.name} · {engine.power_bhp ?? "?"} bhp · {engine.fuel} · {engine.gearbox}
+              {/* Skip anything the research didn't confirm instead of showing "?" or a stray dot. */}
+              {[
+                engine.name,
+                engine.power_bhp != null ? `${engine.power_bhp} bhp` : null,
+                engine.fuel,
+                engine.gearbox,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </li>
           ))}
           {engineOptions(car).length === 0 && <li>No engine data yet.</li>}
