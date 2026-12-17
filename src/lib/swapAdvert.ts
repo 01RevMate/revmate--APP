@@ -19,3 +19,25 @@ export function swapCarError(make: string, model: string, year: string, mileage:
   if (!/^\d+$/.test(mileage) || !Number.isSafeInteger(Number(mileage)) || Number(mileage) > 2_000_000) return "Enter your car’s mileage.";
   return null;
 }
+export const SELL_ADVERT_STEPS = ["Your car", "Photos", "Price", "Details", "Review"] as const;
+
+/** Asking price for a car for sale: required, whole pounds. */
+export function sellAdvertPrice(raw: string): number {
+  const clean = raw.replace(/[£,\s]/g, "");
+  if (!/^\d+$/.test(clean)) throw new Error("Enter your asking price in whole pounds.");
+  const value = Number(clean);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > 10_000_000) throw new Error("Enter an asking price between £1 and £10,000,000.");
+  return value;
+}
+
+/** Garage cars use a smaller fuel list than adverts. */
+export function garageFuelFor(fuel: string | null | undefined): "petrol" | "diesel" | "electric" | "hybrid" | "lpg" | "other" | undefined {
+  if (!fuel) return undefined;
+  if (fuel === "plug_in_hybrid") return "hybrid";
+  return (["petrol", "diesel", "electric", "hybrid", "lpg", "other"] as const).find((f) => f === fuel) ?? "other";
+}
+
+/** A friendly garage name for a car typed into an advert, e.g. "2016 Golf". */
+export function garageNicknameFor(year: string, model: string): string {
+  return [year.trim(), model.trim()].filter(Boolean).join(" ").slice(0, 40) || "My car";
+}

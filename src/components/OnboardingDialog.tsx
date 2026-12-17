@@ -17,6 +17,9 @@ import { isSwapAdvertResume, ONBOARDING_GOALS, onboardingDestination, type Onboa
 const GOAL_ICONS = { swaps: ArrowLeftRight, sell: BadgePoundSterling, buy: Search, community: Users, help: MessageCircleQuestion };
 const GUIDE_ICONS = [Images, Hand, MessageCircle];
 
+/** People who arrive to sell or swap get straight to their advert; the welcome waits for their next page. */
+const SELLING_PATHS = /^\/(sell|sell-free|swap-free)\/?$/;
+
 /** A goal choice, a short introduction, then the actual experience. */
 export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean; onClose?: () => void } = {}) {
   const { user } = useAuth();
@@ -38,7 +41,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
   const [dismissed, setDismissed] = useState(false);
   const selected = ONBOARDING_GOALS.find((item) => item.id === goal);
   const needsConsent = consentsLoading || (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
-  const open = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname);
+  const open = !!user && !!profile && enabled && (replay || !profile.onboarded_at) && !dismissed && !needsConsent && !/^\/(legal\/|community-standards)/.test(pathname) && (replay || !SELLING_PATHS.test(pathname));
 
   function openDestination(nextGoal: OnboardingGoal | null) {
     const destination = nextGoal ? onboardingDestination(nextGoal) : "/";

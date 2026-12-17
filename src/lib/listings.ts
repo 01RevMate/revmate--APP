@@ -216,11 +216,28 @@ export async function updateListing(
   if (!data) throw new Error("This advert could not be updated.");
 }
 
+/** Links an advert to a garage car the seller just added, so it moves to
+ *  Previously owned when the advert ends as sold or swapped. */
+export async function linkListingToGarageCar(listingId: string, userId: string, garageCarId: string) {
+  const { data, error } = await supabase
+    .from("listings")
+    .update({ garage_car_id: garageCarId, show_car_stats: true })
+    .eq("id", listingId)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("This advert could not be updated.");
+}
+
 export async function endListing(input: {
   listingId: string;
   userId: string;
   garageCarId: string | null;
   reason: ListingEndReason;
+  /** Swapped through any route. Saved as "other" (no database change needed),
+   *  and the car still moves to Previously owned. */
+  swapped?: boolean;
 }): Promise<string[]> {
   const { data, error } = await supabase
     .from("listings")
@@ -240,10 +257,11 @@ export async function endListing(input: {
     .eq("user_id", input.userId);
   if (postError) warnings.push("Its linked feed post could not be removed yet.");
 
-  if (input.garageCarId && (input.reason === "sold_revmate" || input.reason === "sold_elsewhere")) {
+  const sold = input.reason === "sold_revmate" || input.reason === "sold_elsewhere";
+  if (input.garageCarId && (sold || input.swapped)) {
     let { error: garageError } = await supabase
       .from("garage_cars")
-      .update({ ownership_status: "previous", ownership_end_reason: "sold" })
+      .update({ ownership_status: "previous", ownership_end_reason: sold ? "sold" : "other" })
       .eq("id", input.garageCarId)
       .eq("user_id", input.userId);
     if (garageError && isMissingEndReasonColumn(garageError)) {

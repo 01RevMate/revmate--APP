@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel } from "../src/lib/swapAdvert";
+import { garageFuelFor, garageNicknameFor, SELL_ADVERT_STEPS, sellAdvertPrice, SWAP_ADVERT_STEPS, swapAdvertValue, swapCarError, swapValueLabel } from "../src/lib/swapAdvert";
 
 test("posting a swap has five steps", () => { expect(SWAP_ADVERT_STEPS.length).toBe(5); });
 test("open swap adverts have no price even after entering a guide", () => { expect(swapAdvertValue("open", "5000")).toBeNull(); });
@@ -14,3 +14,20 @@ test("a car invitation needs make, model, year and mileage", () => {
   expect(swapCarError("Ford", "Fiesta", "2015", "")).not.toBeNull();
 });
 test("no-price swaps never appear as free cars", () => { expect(swapValueLabel(null)).not.toContain("£0"); });
+test("selling a car also has five steps", () => { expect(SELL_ADVERT_STEPS.length).toBe(5); });
+test("a car for sale needs a real asking price", () => {
+  expect(sellAdvertPrice("£4,995")).toBe(4995);
+  expect(() => sellAdvertPrice("")).toThrow();
+  expect(() => sellAdvertPrice("0")).toThrow();
+  expect(() => sellAdvertPrice("4.5k")).toThrow();
+});
+test("advert fuel maps onto garage fuel", () => {
+  expect(garageFuelFor("plug_in_hybrid")).toBe("hybrid");
+  expect(garageFuelFor("diesel")).toBe("diesel");
+  expect(garageFuelFor(null)).toBeUndefined();
+  expect(garageFuelFor("hydrogen")).toBe("other");
+});
+test("garage nickname comes from year and model", () => {
+  expect(garageNicknameFor("2016", " Golf ")).toBe("2016 Golf");
+  expect(garageNicknameFor("", "")).toBe("My car");
+});

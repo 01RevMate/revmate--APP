@@ -29,6 +29,9 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Selling a car is much quicker for new members: no need to add it to your garage first. Type the car in, add photos and a price, and post. Afterwards RevMate asks if you'd like the car in your garage too, then helps you share the advert and turn on message alerts. The welcome pop-up waits until you've finished.",
+      "When you end a swap advert you can now pick \"Swapped\", and a linked garage car moves to Previously owned, just like a sale.",
+      "Sign-up suggests a username for you, which you can keep or change.",
       "The Share button on adverts no longer gets stuck after one share.",
       "A cleaner home feed: one row of filters with a Topic menu instead of two rows of pills, no empty gap at the top, calmer Revs and Meets buttons, and a slim one-line guest bar, so posts start higher up. A quiet feed now points you to cars for sale, swaps, meets and fuel prices.",
       "Tapping a notification, in the app or on your phone's lock screen, now opens the exact post, chat or request it's about instead of the home page.",

@@ -80,7 +80,7 @@ export async function addGarageCar(input: {
   fuelType?: GarageCar["fuel_type"] | undefined;
   transmission?: GarageCar["transmission"] | undefined;
   bio?: string | undefined;
-}) {
+}): Promise<string> {
   const garageCar = {
     user_id: input.userId,
     make: input.make,
@@ -104,8 +104,8 @@ export async function addGarageCar(input: {
     transmission: input.transmission || null,
     bio: input.bio || null,
   };
-  const { error } = await supabase.from("garage_cars").insert(garageCar);
-  if (!error) return;
+  const { data, error } = await supabase.from("garage_cars").insert(garageCar).select("id").single();
+  if (!error) return data.id;
 
   // The bundled catalogue works before its optional link columns are migrated.
   // Keep saving the readable vehicle details on older RevMate databases.
@@ -117,10 +117,12 @@ export async function addGarageCar(input: {
       catalog_powertrain_id: _catalogPowertrainId,
       ...compatibleGarageCar
     } = garageCar;
-    const { error: compatibleError } = await supabase
+    const { data: saved, error: compatibleError } = await supabase
       .from("garage_cars")
-      .insert(compatibleGarageCar);
-    if (!compatibleError) return;
+      .insert(compatibleGarageCar)
+      .select("id")
+      .single();
+    if (!compatibleError) return saved.id;
     throw compatibleError;
   }
 

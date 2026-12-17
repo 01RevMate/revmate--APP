@@ -140,7 +140,7 @@ function ListingDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [manageOpen, setManageOpen] = useState(false);
-  const [endingReason, setEndingReason] = useState<ListingEndReason | null>(null);
+  const [endingReason, setEndingReason] = useState<ListingEndReason | "swapped" | null>(null);
   usePaidReturn("Payment done — your advert is featured.", [["listing"], ["listings"]]);
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageBody, setMessageBody] = useState("");
@@ -369,15 +369,18 @@ function ListingDetailPage() {
     }
   }
 
-  async function handleEndListing(reason: ListingEndReason) {
+  async function handleEndListing(choice: ListingEndReason | "swapped") {
     if (!user || !listing || endingReason) return;
-    setEndingReason(reason);
+    const swapped = choice === "swapped";
+    const reason: ListingEndReason = swapped ? "other" : choice;
+    setEndingReason(choice);
     try {
       const warnings = await endListing({
         listingId: listing.id,
         userId: user.id,
         garageCarId: listing.garage_car_id,
         reason,
+        swapped,
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["listings"] }),
@@ -387,11 +390,15 @@ function ListingDetailPage() {
         queryClient.invalidateQueries({ queryKey: ["garage-car-listing"] }),
       ]);
       toast.success(
-        reason === "sold_revmate"
+        swapped
+          ? listing.garage_car_id
+            ? "Marked as swapped. The car is now in Previously owned."
+            : "Marked as swapped"
+          : reason === "sold_revmate"
           ? "Marked as sold through RevMate"
           : reason === "sold_elsewhere"
             ? "Marked as sold elsewhere"
-            : "Advert removed from sale",
+              : "Advert removed from sale",
       );
       warnings.forEach((warning) => toast.warning(warning));
       setManageOpen(false);
@@ -819,9 +826,12 @@ function ListingDetailPage() {
               [
                 ["sold_revmate", "Sold through RevMate", "The buyer found it here."],
                 ["sold_elsewhere", "Sold elsewhere", "It sold through another place."],
+                ...(listing.type === "car" && listing.open_to_swaps
+                  ? ([["swapped", "Swapped", "You swapped it for another car."]] as const)
+                  : []),
                 ["withdrawn", "No longer selling", "Keep the car and remove the advert."],
                 ["other", "Other reason", "Remove it from sale for another reason."],
-              ] as const
+              ] as ReadonlyArray<readonly [ListingEndReason | "swapped", string, string]>
             ).map(([reason, title, description]) => (
               <button
                 key={reason}

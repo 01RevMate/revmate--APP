@@ -49,7 +49,6 @@ import { intentFields, type DealIntent } from "@/lib/dealIntent";
 import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
 import { PasteAdvertBox } from "@/components/PasteAdvertBox";
 import type { PastedAdvert } from "@/lib/advertPaste";
-import { markSellAfterAdd } from "@/lib/pendingAdvert";
 import { CarDamageEditor } from "@/components/CarDamageMap";
 import type { DamageMark } from "@/lib/carDamage";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
@@ -150,7 +149,7 @@ function SellPage() {
           {search.swap ? "Post a car swap" : "Sell on RevMate"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Create a free account to list a car from your garage or sell a part.
+          Create a free account, then post your advert. It takes about 2 minutes.
         </p>
         <button
           onClick={() => openAuthModal("Create a free account to sell on RevMate.")}
@@ -178,8 +177,8 @@ function SellPage() {
               mode: "car" as const,
               icon: Car,
               colour: "bg-[#007aff]",
-              title: "A car from your garage",
-              hint: "Filled in from your garage, the quickest way to list",
+              title: "A car",
+              hint: "From your garage, or type it in. About 2 minutes",
             },
             {
               mode: "other" as const,
@@ -262,6 +261,7 @@ function SellCarForm({
     queryFn: () => fetchMySellableGarageCars(userId),
   });
   const [garageCarId, setGarageCarId] = useState(presetGarageCarId ?? "");
+  const [quickSell, setQuickSell] = useState<boolean | null>(null);
   const selectedCar = cars?.find((c) => c.id === garageCarId);
 
   const { data: existingPhotos } = useQuery({
@@ -533,6 +533,12 @@ function SellCarForm({
     }
   }
 
+  // No car in the garage yet: type the car into the quick advert instead of
+  // sending them away to the garage first. Decided once, so adding the car to
+  // the garage after posting doesn't swap the screen out from under them.
+  if (quickSell === null && !isLoading && cars) setQuickSell(cars.length === 0);
+  if (quickSell) return <SwapAdvertWizard userId={userId} mode={swapMode ? "swap" : "sell"} />;
+
   return (
     <div className="mx-auto max-w-xl px-4 py-10">
       <button onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground">
@@ -544,25 +550,6 @@ function SellCarForm({
       <EasyListingNote required="your car and one photo are" />
 
       {isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading your garage…</p>}
-      {!isLoading && cars?.length === 0 && (
-        <div className="mt-6 rounded-2xl bg-muted/60 p-5 text-center">
-          <span className="app-icon mx-auto flex size-12 items-center justify-center rounded-full bg-blue-500 text-white">
-            <Car className="size-6" />
-          </span>
-          <p className="mt-3 font-semibold">First, add your car to your garage</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pick the make and model and add a photo. We'll bring you straight back here to finish
-            the advert.
-          </p>
-          <Link
-            to="/garage"
-            onClick={markSellAfterAdd}
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
-          >
-            Add my car
-          </Link>
-        </div>
-      )}
 
       {!garageCarId && cars && cars.length > 0 && (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">

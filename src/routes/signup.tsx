@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
-import { normalizeUsername, usernameLookupCandidates } from "@/lib/usernames";
+import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
 import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { seo } from "@/lib/seo";
 import { FoundingSpotsNote } from "@/components/FoundingMember";
@@ -104,6 +104,7 @@ function SignupPage() {
   function submitAccount(e: React.FormEvent) {
     e.preventDefault();
     if (passwordIssue) return;
+    if (!username.trim()) setUsername(suggestUsername(email));
     setStep("username");
   }
 
