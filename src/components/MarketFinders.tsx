@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, GitCompareArrows, Loader2, LocateFixed, MapPin, Search, Trash2, X } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  GitCompareArrows,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -89,57 +99,77 @@ export function DistanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+      <DialogContent variant="sheet" className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Search near you</DialogTitle>
           <DialogDescription>
             Your postcode stays on this device. We only use the first half to work out distances.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={apply} className="space-y-4">
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Postcode, e.g. LS6 2AB"
-            maxLength={8}
-            autoComplete="postal-code"
-            className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm uppercase placeholder:normal-case"
-          />
-          <div className="space-y-1.5">
+        <form onSubmit={apply} className="space-y-5">
+          <div className="overflow-hidden rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]">
+            <label className="flex items-center gap-3 rounded-t-2xl px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring/60">
+              <MapPin aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Postcode, e.g. LS6 2AB"
+                aria-label="Postcode"
+                maxLength={8}
+                autoComplete="postal-code"
+                className="min-h-12 w-full bg-transparent text-[16px] uppercase shadow-none! outline-none placeholder:normal-case placeholder:text-muted-foreground"
+              />
+            </label>
             <button
               type="button"
               onClick={() => void locate()}
               disabled={busy || locating}
-              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
+              className="flex min-h-12 w-full items-center gap-3 border-t border-black/5 px-4 text-left text-[15px] font-medium text-primary disabled:opacity-50 dark:border-white/10"
             >
-              {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+              {locating ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <LocateFixed className="size-4" />
+              )}
               {locating ? "Finding your area…" : "Use my location"}
             </button>
-            <p className="text-xs text-muted-foreground">
-              Your browser will ask permission. Your precise position is not saved.
-            </p>
           </div>
+          <p className="-mt-3 px-4 text-xs text-muted-foreground">
+            Your browser will ask permission. Your precise position is not saved.
+          </p>
           <div>
-            <p className="mb-1.5 text-sm font-medium">Distance</p>
-            <div className="grid grid-cols-4 gap-2">
+            <p className="mb-1.5 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Distance
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Distance"
+              className="grid grid-cols-4 gap-1 rounded-full bg-black/[0.05] p-1 dark:bg-white/[0.08]"
+            >
               {RADIUS_OPTIONS.map((r) => (
                 <button
                   key={r}
                   type="button"
+                  role="radio"
+                  aria-checked={pickedRadius === r}
                   onClick={() => setPickedRadius(r)}
-                  className={`rounded-md border py-2 text-sm font-semibold ${pickedRadius === r ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-accent"}`}
+                  className={`min-h-9 rounded-full text-sm font-semibold transition-colors ${
+                    pickedRadius === r
+                      ? "bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.12)] dark:bg-white/20 dark:shadow-[0_0_14px_-3px_rgba(255,255,255,0.35)]"
+                      : "text-muted-foreground"
+                  }`}
                 >
                   {r} mi
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="space-y-1">
             <button
               disabled={busy}
-              className="flex flex-1 items-center justify-center gap-2 rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground shadow-sm active:scale-[0.98] disabled:opacity-50 dark:shadow-[0_0_20px_-4px_rgba(255,255,255,0.25)]"
             >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <MapPin className="size-4" />}
+              {busy && <Loader2 className="size-4 animate-spin" />}
               Show nearby
             </button>
             {place && (
@@ -149,9 +179,9 @@ export function DistanceDialog({
                   onChange(null, "");
                   onOpenChange(false);
                 }}
-                className="rounded-md px-3 text-sm text-muted-foreground hover:bg-accent"
+                className="min-h-11 w-full rounded-full text-sm font-medium text-primary"
               >
-                Anywhere
+                Show cars anywhere
               </button>
             )}
           </div>
@@ -198,7 +228,7 @@ export function SaveSearchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Save this search</DialogTitle>
           <DialogDescription>{summary}</DialogDescription>
@@ -253,7 +283,7 @@ export function SavedSearchesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Saved searches</DialogTitle>
           <DialogDescription>Tap one to run it again.</DialogDescription>

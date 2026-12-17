@@ -96,7 +96,7 @@ export function OnboardingDialog({ replay = false, onClose }: { replay?: boolean
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next && !saving) void finish(true); }}>
-      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-lg sm:max-w-md" onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }} onPointerDownOutside={(event) => event.preventDefault()}>
+      <DialogContent className="max-h-[90dvh] max-w-[calc(100%-2rem)] gap-5 overflow-y-auto sm:max-w-md" onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }} onPointerDownOutside={(event) => event.preventDefault()}>
         <DialogHeader className="text-left">
           <p className="text-xs font-medium text-muted-foreground">Welcome to RevMate · {step === "goal" ? "1" : "2"} of 2</p>
           <DialogTitle>{step === "goal" ? "What brings you here?" : selected?.label}</DialogTitle>

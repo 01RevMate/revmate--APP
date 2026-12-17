@@ -691,7 +691,7 @@ function ListingDetailPage() {
       )}
 
       <Dialog open={messageOpen} onOpenChange={(open) => !sendingMessage && setMessageOpen(open)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               Message {displayUsernameWithoutAt(listing.profiles?.username ?? "")}
@@ -741,7 +741,7 @@ function ListingDetailPage() {
       </Dialog>
 
       <Dialog open={reportOpen} onOpenChange={(open) => !sendingReport && setReportOpen(open)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Report this seller</DialogTitle>
             <DialogDescription>
@@ -791,7 +791,7 @@ function ListingDetailPage() {
       </Dialog>
 
       <Dialog open={manageOpen} onOpenChange={(open) => !endingReason && setManageOpen(open)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
           <form onSubmit={handleChangePrice} className="space-y-2 border-b border-border pb-4">
             <p className="text-sm font-semibold">Change price</p>
             <div className="flex gap-2">

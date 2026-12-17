@@ -325,7 +325,7 @@ function MeetPage() {
       </div>
       {isOrganizer && user && (
         <Dialog open={coverOpen} onOpenChange={setCoverOpen}>
-          <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl sm:max-w-lg">
+          <DialogContent className="max-h-[90vh] max-w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Meet cover</DialogTitle>
               <DialogDescription>Saved as soon as you pick one.</DialogDescription>

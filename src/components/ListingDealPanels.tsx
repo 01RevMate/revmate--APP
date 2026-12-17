@@ -340,7 +340,7 @@ export function OfferPanel({
           ))}
         </ul>
         <Dialog open={!!counterFor} onOpenChange={(v) => !v && setCounterFor(null)}>
-          <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
             <DialogHeader>
               <DialogTitle>Counter-offer</DialogTitle>
               <DialogDescription>
@@ -442,7 +442,7 @@ export function OfferPanel({
         </button>
       )}
       <Dialog open={open} onOpenChange={(v) => busy !== "make" && setOpen(v)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Make an offer</DialogTitle>
             <DialogDescription>
@@ -606,7 +606,7 @@ export function BuyerPickerDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onDone()}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Who bought it?</DialogTitle>
           <DialogDescription>

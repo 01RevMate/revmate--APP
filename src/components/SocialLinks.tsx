@@ -94,7 +94,7 @@ export function SocialLinksDisplay({ profile }: { profile: Profile }) {
         ))}
       </div>
       <Dialog open={!!leaving} onOpenChange={(open) => !open && setLeaving(null)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
           {leaving && (
             <>
               <DialogHeader>

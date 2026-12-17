@@ -260,7 +260,7 @@ export function AdminAnnouncements({ userId }: { userId: string }) {
 
       {preview && draft && (
         <Dialog open onOpenChange={setPreview}>
-          <DialogContent className="max-w-[calc(100%-2rem)] rounded-xl sm:max-w-md">
+          <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
             <DialogTitle className="sr-only">Preview</DialogTitle>
             <AnnouncementCard
               announcement={draft}

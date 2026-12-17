@@ -90,7 +90,7 @@ export function SetAreaDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-sm">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Set your area</DialogTitle>
           <DialogDescription>

@@ -61,7 +61,7 @@ export function AnnouncementPopup() {
 
   return (
     <Dialog open onOpenChange={(next) => !next && close(false)}>
-      <DialogContent className="max-w-[calc(100%-2rem)] rounded-xl sm:max-w-md">
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
         <DialogTitle className="sr-only">{announcement.title}</DialogTitle>
         <AnnouncementCard
           announcement={announcement}

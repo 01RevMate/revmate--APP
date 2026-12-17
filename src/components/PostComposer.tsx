@@ -388,7 +388,7 @@ export function PostComposer({
             type="button"
             onClick={() => setIdentityOpen((v) => !v)}
             aria-expanded={identityOpen}
-            className="flex w-full items-center gap-2.5 rounded-lg bg-muted/60 px-2.5 py-2 text-left hover:bg-muted"
+            className="flex w-full items-center gap-2.5 rounded-2xl bg-muted/60 px-3 py-2.5 text-left hover:bg-muted dark:bg-white/[0.06]"
           >
             {postingCar ? (
               <Avatar
@@ -423,7 +423,7 @@ export function PostComposer({
             <ul
               role="listbox"
               aria-label="Post as"
-              className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg"
+              className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-black/5 bg-popover/95 shadow-xl backdrop-blur-xl dark:border-white/10"
             >
               {[null, ...myCars].map((car) => {
                 const selected = (car?.id ?? null) === (postingCar?.id ?? null);
@@ -470,12 +470,12 @@ export function PostComposer({
           Followers only — only people who follow you can see this post.
         </div>
       )}
-      <div className="relative rounded-md border border-input bg-background">
+      <div className="relative rounded-2xl bg-muted/60 focus-within:ring-2 focus-within:ring-primary/30 dark:bg-white/[0.06]">
         {/* Highlights #tags and @mentions behind the text as it's typed. */}
         <div
           ref={mirrorRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-3 py-2 text-sm text-transparent"
+          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words px-4 py-3 text-sm text-transparent"
         >
           {highlightTags(body)}
         </div>
@@ -500,13 +500,13 @@ export function PostComposer({
           }
           maxLength={10000}
           rows={3}
-          className="relative block w-full resize-none rounded-md bg-transparent px-3 py-2 text-sm outline-none"
+          className="relative block w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-sm shadow-none! outline-none"
         />
       </div>
       <MentionSuggestions query={mentionQuery} onPick={pickMention} />
       <HashtagSuggestions query={mentionQuery ? null : hashtagQuery} onPick={pickHashtag} />
       {requiredCarIdentity && (
-        <div className="rounded-md border border-primary/25 bg-primary/5 p-3">
+        <div className="rounded-2xl border border-primary/25 bg-primary/5 p-3">
           <p className="text-sm font-semibold">Which car are you posting as?</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {carIdentityNote ?? "This puts your post with the right owners and car discussions."}
@@ -546,7 +546,7 @@ export function PostComposer({
         ))}
 
       {video && (
-        <div className="relative overflow-hidden rounded-md bg-black">
+        <div className="relative overflow-hidden rounded-2xl bg-black">
           <video
             src={video.previewUrl}
             controls
@@ -569,7 +569,7 @@ export function PostComposer({
       )}
 
       {pollOptions && (
-        <div className="space-y-2 rounded-md border border-border p-3">
+        <div className="space-y-2 rounded-2xl bg-muted/60 p-3 dark:bg-white/[0.06]">
           <p className="text-xs font-semibold text-muted-foreground">Poll options</p>
           {pollOptions.map((option, index) => (
             <div key={index} className="flex items-center gap-2">
@@ -582,7 +582,7 @@ export function PostComposer({
                 }
                 maxLength={80}
                 placeholder={`Option ${index + 1}`}
-                className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+                className="min-w-0 flex-1 rounded-xl border border-input bg-background px-3 py-2 text-sm"
               />
               {pollOptions.length > 2 && (
                 <button
@@ -622,7 +622,7 @@ export function PostComposer({
       )}
 
       {spotting && (
-        <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
+        <div className="space-y-2 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3">
           <p className="text-xs font-semibold">Spotted a car? Link the owner's car (optional)</p>
           {spottedCar ? (
             <div className="flex items-center justify-between gap-2 text-sm">
@@ -641,10 +641,10 @@ export function PostComposer({
                 value={spotSearch}
                 onChange={(e) => setSpotSearch(e.target.value)}
                 placeholder="Search by car name, make or model"
-                className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+                className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
               />
               {spotResults && spotResults.length > 0 && (
-                <ul className="max-h-48 overflow-y-auto rounded-md border border-border bg-background">
+                <ul className="max-h-48 overflow-y-auto rounded-xl border border-border bg-background">
                   {spotResults.map((car) => (
                     <li key={car.id}>
                       <button
@@ -683,7 +683,7 @@ export function PostComposer({
           {images.map((img, i) => (
             <div
               key={img.previewUrl}
-              className="group relative aspect-square overflow-hidden rounded-md bg-muted"
+              className="group relative aspect-square overflow-hidden rounded-xl bg-muted"
             >
               <img src={img.previewUrl} alt="" className="size-full object-cover" />
               <button
@@ -797,7 +797,7 @@ export function PostComposer({
         <button
           type="submit"
           disabled={saving || !body.trim() || !pollReady || (requiredCarIdentity && !postingAs)}
-          className="ml-auto rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="ml-auto min-h-9 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 dark:shadow-[0_0_18px_-4px_rgba(255,255,255,0.25)]"
         >
           {saving ? "Posting…" : "Post"}
         </button>
@@ -811,7 +811,7 @@ export function PostComposer({
           if (!open && !helpPost) setIssueStep(false);
         }}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl p-4 sm:max-w-md sm:p-6">
+        <DialogContent className="max-w-[calc(100%-2rem)] p-4 sm:max-w-md sm:p-6">
           {issueStep ? (
             <>
               <DialogHeader className="pr-7 text-left">

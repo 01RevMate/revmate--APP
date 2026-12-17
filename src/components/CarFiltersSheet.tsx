@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ChevronsUpDown } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -64,7 +66,9 @@ export function CarFiltersSheet({
   const matching = cars.filter((l) => matchesCarFilters(l, draft)).length;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 50 }, (_, i) => thisYear + 1 - i);
-  const input = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
+  const count = (Object.keys(NO_CAR_FILTERS) as (keyof CarFilters)[]).filter(
+    (k) => draft[k] !== NO_CAR_FILTERS[k],
+  ).length;
 
   return (
     <Dialog
@@ -74,50 +78,50 @@ export function CarFiltersSheet({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent variant="sheet" className="gap-0 pb-0 sm:max-w-lg sm:pb-0">
+        <DialogHeader className="pb-4">
           <DialogTitle>Filter cars</DialogTitle>
           <DialogDescription>Narrow down the cars for sale on RevMate.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block space-y-1.5 text-sm font-medium">
-              Make
+        <div className="space-y-5 pb-4">
+          <Group title="Car">
+            <PickRow label="Make">
               <select
+                aria-label="Make"
                 value={draft.make}
                 onChange={(e) => set({ make: e.target.value, model: "" })}
-                className={`font-normal ${input}`}
+                className={PICK}
               >
-                <option value="">Any make</option>
-                {makes.map(([make, count]) => (
+                <option value="">Any</option>
+                {makes.map(([make, n]) => (
                   <option key={make} value={make}>
-                    {make} ({count})
+                    {make} ({n})
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="block space-y-1.5 text-sm font-medium">
-              Model
+            </PickRow>
+            <PickRow label="Model" muted={!draft.make}>
               <select
+                aria-label="Model"
                 value={draft.model}
                 disabled={!draft.make}
                 onChange={(e) => set({ model: e.target.value })}
-                className={`font-normal disabled:opacity-50 ${input}`}
+                className={PICK}
               >
-                <option value="">Any model</option>
-                {models.map(([model, count]) => (
+                <option value="">{draft.make ? "Any" : "Pick a make first"}</option>
+                {models.map(([model, n]) => (
                   <option key={model} value={model}>
-                    {model} ({count})
+                    {model} ({n})
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="block space-y-1.5 text-sm font-medium">
-              Year from
+            </PickRow>
+            <PickRow label="Year from">
               <select
+                aria-label="Year from"
                 value={draft.yearFrom}
                 onChange={(e) => set({ yearFrom: e.target.value })}
-                className={`font-normal ${input}`}
+                className={PICK}
               >
                 <option value="">Any</option>
                 {years.map((y) => (
@@ -126,13 +130,13 @@ export function CarFiltersSheet({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="block space-y-1.5 text-sm font-medium">
-              Year to
+            </PickRow>
+            <PickRow label="Year to">
               <select
+                aria-label="Year to"
                 value={draft.yearTo}
                 onChange={(e) => set({ yearTo: e.target.value })}
-                className={`font-normal ${input}`}
+                className={PICK}
               >
                 <option value="">Any</option>
                 {years.map((y) => (
@@ -141,23 +145,23 @@ export function CarFiltersSheet({
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="col-span-2 block space-y-1.5 text-sm font-medium">
-              Maximum mileage
+            </PickRow>
+            <PickRow label="Max mileage">
               <select
+                aria-label="Maximum mileage"
                 value={draft.maxMileage}
                 onChange={(e) => set({ maxMileage: e.target.value })}
-                className={`font-normal ${input}`}
+                className={PICK}
               >
-                <option value="">Any mileage</option>
+                <option value="">Any</option>
                 {MILEAGE_STEPS.map((m) => (
                   <option key={m} value={m}>
-                    Up to {m.toLocaleString("en-GB")} miles
+                    Up to {m.toLocaleString("en-GB")}
                   </option>
                 ))}
               </select>
-            </label>
-          </div>
+            </PickRow>
+          </Group>
 
           {detailed && (
             <>
@@ -185,36 +189,29 @@ export function CarFiltersSheet({
                 options={{ private: "Private", trade: "Trade" }}
                 onChange={(seller) => set({ seller: seller as CarFilters["seller"] })}
               />
-              <div className="space-y-2 text-sm">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.ulezOnly}
-                    onChange={(e) => set({ ulezOnly: e.target.checked })}
-                    className="size-4 accent-primary"
-                  />
-                  ULEZ compliant only
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={draft.firstOwnerOnly}
-                    onChange={(e) => set({ firstOwnerOnly: e.target.checked })}
-                    className="size-4 accent-primary"
-                  />
-                  One previous owner or fewer
-                </label>
-              </div>
+              <Group title="More">
+                <SwitchRow
+                  label="ULEZ compliant only"
+                  checked={draft.ulezOnly}
+                  onChange={(ulezOnly) => set({ ulezOnly })}
+                />
+                <SwitchRow
+                  label="One previous owner or fewer"
+                  checked={draft.firstOwnerOnly}
+                  onChange={(firstOwnerOnly) => set({ firstOwnerOnly })}
+                />
+              </Group>
             </>
           )}
         </div>
-        <div className="sticky bottom-0 -mx-6 -mb-6 flex gap-2 border-t border-border bg-background p-4">
+        <div className="sticky bottom-0 -mx-6 flex items-center gap-2 border-t border-black/5 bg-background/80 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/80">
           <button
             type="button"
             onClick={() => setDraft(NO_CAR_FILTERS)}
-            className="rounded-md px-4 py-2.5 text-sm font-medium hover:bg-accent"
+            disabled={count === 0}
+            className="min-h-11 rounded-full px-4 text-sm font-semibold text-primary disabled:text-muted-foreground"
           >
-            Clear all
+            Clear{count > 0 ? ` (${count})` : ""}
           </button>
           <button
             type="button"
@@ -222,13 +219,70 @@ export function CarFiltersSheet({
               onApply(draft);
               onOpenChange(false);
             }}
-            className="flex-1 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+            className="min-h-11 flex-1 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm active:scale-[0.98] dark:shadow-[0_0_20px_-4px_rgba(255,255,255,0.25)]"
           >
             Show {matching} {matching === 1 ? "car" : "cars"}
           </button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Native select styled as the value side of an iOS settings row. */
+const PICK =
+  "min-w-0 max-w-[60%] cursor-pointer appearance-none truncate bg-transparent py-3 pr-6 text-right text-[15px] text-muted-foreground outline-none disabled:cursor-not-allowed";
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-1.5 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {title}
+      </h3>
+      <div className="divide-y divide-black/5 overflow-hidden rounded-2xl bg-black/[0.04] dark:divide-white/10 dark:bg-white/[0.06]">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function PickRow({
+  label,
+  muted,
+  children,
+}: {
+  label: string;
+  muted?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`relative flex items-center justify-between gap-3 pl-4 pr-3 ${muted ? "opacity-60" : ""}`}
+    >
+      <span className="shrink-0 text-[15px]">{label}</span>
+      {children}
+      <ChevronsUpDown
+        aria-hidden
+        className="pointer-events-none absolute right-3 size-4 text-muted-foreground/70"
+      />
+    </div>
+  );
+}
+
+function SwitchRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 text-[15px]">
+      <span className="min-w-0 flex-1">{label}</span>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
+    </label>
   );
 }
 
@@ -244,25 +298,27 @@ function ChipGroup({
   onChange: (value: string) => void;
 }) {
   return (
-    <div>
-      <p className="text-sm font-medium">{label}</p>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+    <section>
+      <h3 className="mb-1.5 px-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </h3>
+      <div className="flex flex-wrap gap-2">
         {Object.entries(options).map(([id, text]) => (
           <button
             key={id}
             type="button"
             aria-pressed={value === id}
             onClick={() => onChange(value === id ? "" : id)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+            className={`min-h-9 rounded-full px-4 text-sm font-medium transition-colors ${
               value === id
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input hover:bg-accent"
+                ? "bg-primary text-primary-foreground shadow-sm dark:shadow-[0_0_14px_-3px_rgba(255,255,255,0.35)]"
+                : "bg-black/[0.05] text-foreground hover:bg-black/[0.08] dark:bg-white/[0.08]"
             }`}
           >
             {text}
           </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
