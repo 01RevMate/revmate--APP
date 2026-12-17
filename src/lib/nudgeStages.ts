@@ -6,7 +6,8 @@
 //      have been answered (or aren't possible here).
 // Never two different prompts in one visit. Stored in localStorage only.
 
-export type NudgeKind = "push" | "install";
+/** "share" is the day-after card asking a seller to share their advert (listingShare.ts). */
+export type NudgeKind = "push" | "install" | "share";
 
 export type NudgeState = {
   firstSeenAt: number | null;

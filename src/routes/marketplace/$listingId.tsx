@@ -68,6 +68,7 @@ import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 
 import { absoluteUrl, breadcrumbs, pickShareImage, seo } from "@/lib/seo";
 import { fetchListingSeo, type ListingSeo } from "@/lib/seoData";
+import { shareFacts, shareName, sharePriceLine, shareWants } from "@/lib/listingShare";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useProfile } from "@/hooks/useProfile";
 import {
@@ -864,19 +865,21 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
       noindex: true,
     });
   }
-  const price = listing.price != null && !listing.open_to_swaps ? formatPrice(listing.price) : null;
   const car = listing.car;
-  const facts = [
-    car?.year,
-    car ? `${car.make} ${car.model}` : null,
-    listing.mileage != null ? `${listing.mileage.toLocaleString("en-GB")} miles` : null,
-    listing.location_area,
-  ].filter(Boolean);
-  const title = `${price ? `${price} · ` : ""}${listing.title} — RevMate`;
+  // What Facebook and WhatsApp show: "2011 Audi A5 · £4,000 or swap", the
+  // first photo, then miles, area and what they'd swap for.
+  const isCarAdvert = listing.type === "car";
+  const shareable = { ...listing, year: listing.year ?? car?.year ?? null };
+  const title = isCarAdvert
+    ? `${shareName(shareable)} · ${sharePriceLine(shareable)} — RevMate`
+    : `${listing.price != null ? `${formatPrice(listing.price)} · ` : ""}${listing.title} — RevMate`;
+  const wants = isCarAdvert ? shareWants(shareable) : null;
   const description = [
+    [shareFacts(shareable), wants ? `Would swap for: ${wants}` : null]
+      .filter(Boolean)
+      .join(". ") || null,
     listing.headline || listing.description,
-    facts.length ? `${facts.join(" · ")}.` : null,
-    `${listing.open_to_swaps ? "Open to car swaps" : "For sale"} on RevMate${listing.seller ? ` by ${displayUsername(listing.seller)}` : ""}.`,
+    `${listing.open_to_swaps ? "Open to car swaps" : "For sale"} on RevMate${listing.seller ? ` by ${displayUsername(listing.seller)}` : ""}. Message the owner free in the app.`,
   ]
     .filter(Boolean)
     .join(" ");

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminShareAdverts } from "@/components/AdminShareAdverts";
 import {
   cleanUrl,
   fillPost,
@@ -77,6 +78,8 @@ export function AdminPromote() {
           ))}
         </div>
       </div>
+
+      <AdminShareAdverts channel={channel} />
 
       <div>
         <h3 className="font-semibold">Quick links</h3>

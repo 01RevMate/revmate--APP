@@ -16,6 +16,9 @@ import { pushPromptDismissalKey, shouldOfferPush } from "@/lib/pushPrompt";
 import { openInstallPrompt } from "@/components/InstallAppPrompt";
 import { dismissInstallPrompt, installPromptDismissed, isAppInstalled } from "@/lib/pwaInstall";
 import { detectInAppBrowser } from "@/lib/inAppBrowser";
+import { ShareAdvertCard } from "@/components/ShareAdvertCard";
+import { findShareCandidate, type ShareCandidate } from "@/lib/shareNudge";
+import { markShareNudgeDone } from "@/lib/listingShare";
 import {
   nextNudge,
   PUSH_AFTER_MS,
@@ -38,6 +41,7 @@ export function PushNotificationPrompt() {
   const [shown, setShown] = useState<{ userId: string; kind: NudgeKind; advert: boolean } | null>(
     null,
   );
+  const [shareAd, setShareAd] = useState<ShareCandidate | null>(null);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
   // Only on the home and messages screens, so it doesn't sit on top of every page.
@@ -50,6 +54,18 @@ export function PushNotificationPrompt() {
     if (!user || !profile?.onboarded_at || !onInvitePage) return;
     const userId = user.id;
     async function check() {
+      // First: a day after posting, ask the seller to share their advert (Home only).
+      const visit = shownThisVisit();
+      if (pathname === "/" && (visit == null || visit === "share")) {
+        const ad = await findShareCandidate(userId);
+        if (cancelled) return;
+        if (ad) {
+          rememberShownThisVisit("share");
+          setShareAd(ad);
+          setShown({ userId, kind: "share", advert: true });
+          return;
+        }
+      }
       let dismissed = false;
       try {
         dismissed = localStorage.getItem(pushPromptDismissalKey(userId)) === "1";
@@ -98,6 +114,18 @@ export function PushNotificationPrompt() {
   }, [user?.id, profile?.onboarded_at, available, onInvitePage, pathname, tick]);
 
   if (!user || !shown || shown.userId !== user.id || !onInvitePage) return null;
+  if (shown.kind === "share") {
+    if (!shareAd || pathname !== "/") return null;
+    return (
+      <ShareAdvertCard
+        ad={shareAd}
+        onDone={() => {
+          markShareNudgeDone(user.id, shareAd.id);
+          setShown(null);
+        }}
+      />
+    );
+  }
   const needsInstall = needsHomeScreenInstall();
 
   function close() {
@@ -168,9 +196,7 @@ export function PushNotificationPrompt() {
         </span>
       }
       title={
-        shown.advert
-          ? "Know when someone messages you"
-          : "Get notified about messages and replies"
+        shown.advert ? "Know when someone messages you" : "Get notified about messages and replies"
       }
       hint={needsInstall ? "On iPhone, add RevMate to your Home Screen first." : null}
       action={needsInstall ? "Add" : busy ? "Turning on…" : "Turn on"}

@@ -28,6 +28,11 @@ export type ListingSeo = {
   headline: string | null;
   price: number | null;
   open_to_swaps: boolean;
+  open_to_offers: boolean | null;
+  swap_wanted: string | null;
+  year: number | null;
+  make: string | null;
+  model: string | null;
   photos: string[];
   type: string;
   mileage: number | null;
@@ -64,6 +69,11 @@ export function fetchListingSeo(id: string) {
       headline: row.headline,
       price: row.price,
       open_to_swaps: row.open_to_swaps,
+      open_to_offers: row.open_to_offers ?? null,
+      swap_wanted: row.swap_wanted ?? null,
+      year: row.year ?? null,
+      make: row.make ?? car?.make ?? null,
+      model: row.model ?? car?.model ?? null,
       photos: row.photos ?? [],
       type: row.type,
       mileage: row.mileage,
