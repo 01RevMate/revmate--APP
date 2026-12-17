@@ -1954,6 +1954,50 @@ export type Database = {
           },
         ]
       }
+      content_link_visits: {
+        Row: {
+          day: string
+          kind: string
+          target_id: string
+          visits: number
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          kind: string
+          target_id: string
+          visits?: number
+        }
+        Update: {
+          day?: string
+          kind?: string
+          target_id?: string
+          visits?: number
+        }
+        Relationships: []
+      }
+      content_shares: {
+        Row: {
+          day: string
+          kind: string
+          sharer_id: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          kind: string
+          sharer_id: string
+          target_id: string
+        }
+        Update: {
+          day?: string
+          kind?: string
+          sharer_id?: string
+          target_id?: string
+        }
+        Relationships: []
+      }
       conversation_preferences: {
         Row: {
           cleared_at: string | null
@@ -5327,8 +5371,17 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      admin_delete_account: { Args: { p_member: string }; Returns: undefined }
       admin_launch_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_money_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_push_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          devices: number
+          last_added: string
+          member_id: string
+        }[]
+      }
       admin_resolve_appeal: {
         Args: { p_appeal: string; p_decision: string; p_note?: string }
         Returns: undefined
@@ -5675,6 +5728,10 @@ export type Database = {
           status: string
         }[]
       }
+      my_content_stats: {
+        Args: { p_kind: string; p_target: string }
+        Returns: Json
+      }
       nearby_charger_hosts: {
         Args: { p_emergency: boolean; p_lat: number; p_lng: number }
         Returns: {
@@ -5856,6 +5913,14 @@ export type Database = {
           terms_version: string
         }
         Returns: string
+      }
+      record_content_link_visit: {
+        Args: { p_kind: string; p_target: string }
+        Returns: undefined
+      }
+      record_content_share: {
+        Args: { p_kind: string; p_target: string }
+        Returns: undefined
       }
       record_daily_activity: {
         Args: Record<PropertyKey, never>
