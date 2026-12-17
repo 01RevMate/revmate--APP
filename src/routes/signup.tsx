@@ -8,6 +8,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
+import { PendingAdvertPreview } from "@/components/PendingAdvertPreview";
 import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
 import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { seo } from "@/lib/seo";
@@ -168,6 +169,19 @@ function SignupPage() {
     setStep("sent");
   }
 
+  // Facebook and Instagram open the email link in Safari, which can't see
+  // what was typed in their in-app browser. Logging in here, once the email is
+  // confirmed, keeps them on this page with their advert still on the phone.
+  async function continueAfterConfirm() {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) return goOn();
+    toast.error(
+      /confirm/i.test(error.message)
+        ? "Not confirmed yet. Tap the link in the email first, then come back here."
+        : error.message,
+    );
+  }
+
   const stepIndex = STEPS.indexOf(step);
   const back = stepIndex > 0 ? () => setStep(STEPS[stepIndex - 1]!) : null;
   const input = "w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm";
@@ -210,6 +224,10 @@ function SignupPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {(step === "birthday" || step === "sent") && (
+        <PendingAdvertPreview redirect={redirect} joined={step === "sent"} />
       )}
 
       {step === "birthday" && (
@@ -432,7 +450,12 @@ function SignupPage() {
       )}
 
       {step === "sent" && (
-        <EmailSent email={email} redirectTo={window.location.origin + (redirect ?? "")} />
+        <EmailSent
+          email={email}
+          redirectTo={window.location.origin + (redirect ?? "")}
+          onContinue={continueAfterConfirm}
+          backToAdvert={!!redirect && /^\/sell(\?|$)/.test(redirect)}
+        />
       )}
 
       {stepIndex >= 0 && (
@@ -448,9 +471,20 @@ function SignupPage() {
 }
 
 /** After sign-up: the confirm-your-email screen, with a resend and a way to fix a typo. */
-function EmailSent({ email, redirectTo }: { email: string; redirectTo: string }) {
+function EmailSent({
+  email,
+  redirectTo,
+  onContinue,
+  backToAdvert,
+}: {
+  email: string;
+  redirectTo: string;
+  onContinue: () => Promise<void>;
+  backToAdvert: boolean;
+}) {
   const [wait, setWait] = useState(30);
   const [sending, setSending] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -483,6 +517,24 @@ function EmailSent({ email, redirectTo }: { email: string; redirectTo: string })
           We've sent a link to <span className="font-medium text-foreground">{email}</span>. Tap it
           to finish joining.
         </p>
+      </div>
+      <div className="space-y-2 rounded-xl border border-border p-4">
+        <p className="text-sm font-medium">
+          {backToAdvert
+            ? "Then come back to this page and tap Continue. Your advert is waiting here."
+            : "Then come back to this page and tap Continue."}
+        </p>
+        <Button
+          type="button"
+          className="w-full"
+          disabled={checking}
+          onClick={() => {
+            setChecking(true);
+            void onContinue().finally(() => setChecking(false));
+          }}
+        >
+          {checking ? "Checking…" : "I've confirmed, continue"}
+        </Button>
       </div>
       <ul className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
         <li>Can't see it? Check your junk or spam folder.</li>

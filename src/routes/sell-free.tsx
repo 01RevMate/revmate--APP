@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -13,7 +13,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
 import { parsePastedAdvert } from "@/lib/advertPaste";
 import { FUEL_LABELS, TRANSMISSION_LABELS } from "@/lib/vehicleSpecs";
-import { PENDING_ADVERT_MAX, savePendingAdvert } from "@/lib/pendingAdvert";
+import {
+  PENDING_ADVERT_MAX,
+  readPendingAdvertDetails,
+  savePendingAdvert,
+} from "@/lib/pendingAdvert";
 import { seo } from "@/lib/seo";
 
 // Shareable "sell your car free" link: revmate.co.uk/sell-free. A seller
@@ -61,6 +65,21 @@ function SellFreePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [text, setText] = useState("");
+  const [ready, setReady] = useState(false);
+  const textBox = useRef<HTMLTextAreaElement>(null);
+
+  // Keep anything pasted while the page was still loading, or saved earlier on
+  // this phone, so Continue never comes back with an empty box.
+  useEffect(() => {
+    const saved = readPendingAdvertDetails();
+    setText(textBox.current?.value || (saved?.kind === "sell" ? saved.text : ""));
+    setReady(true);
+  }, []);
+
+  // Saved as they type, so a reload or a slow first tap loses nothing.
+  useEffect(() => {
+    if (ready && text.trim()) savePendingAdvert(text);
+  }, [ready, text]);
   const found = useMemo(() => (text.trim() ? parsePastedAdvert(text) : null), [text]);
 
   useEffect(() => {
@@ -77,6 +96,7 @@ function SellFreePage() {
     : [];
 
   function carryOn() {
+    if (!ready) return;
     if (text.trim()) savePendingAdvert(text);
     if (user) void navigate({ to: "/sell", search: { garageCarId: undefined, car: true } });
     else void navigate({ to: "/signup", search: { redirect: "/sell?car=true" } });
@@ -111,6 +131,7 @@ function SellFreePage() {
         </label>
         <textarea
           id="advert"
+          ref={textBox}
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={6}
@@ -139,7 +160,8 @@ function SellFreePage() {
         <button
           type="button"
           onClick={carryOn}
-          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground"
+          disabled={!ready}
+          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-60"
         >
           {user ? "Continue" : "Continue, it's free"} <ArrowRight className="size-5" />
         </button>

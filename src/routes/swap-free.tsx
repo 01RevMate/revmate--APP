@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
@@ -12,7 +12,11 @@ import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
 import { parsePastedAdvert } from "@/lib/advertPaste";
-import { PENDING_ADVERT_MAX, savePendingAdvert } from "@/lib/pendingAdvert";
+import {
+  PENDING_ADVERT_MAX,
+  readPendingAdvertDetails,
+  savePendingAdvert,
+} from "@/lib/pendingAdvert";
 import { MAX_SWAP_WANTED } from "@/lib/swaps";
 import { seo } from "@/lib/seo";
 
@@ -62,6 +66,25 @@ function SwapFreePage() {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [wanted, setWanted] = useState("");
+  const [ready, setReady] = useState(false);
+  const textBox = useRef<HTMLTextAreaElement>(null);
+  const wantedBox = useRef<HTMLInputElement>(null);
+
+  // Keep anything typed while the page was still loading, or saved earlier on
+  // this phone, so Continue never comes back with empty boxes.
+  useEffect(() => {
+    const saved = readPendingAdvertDetails();
+    const typedText = textBox.current?.value ?? "";
+    const typedWanted = wantedBox.current?.value ?? "";
+    setText(typedText || (saved?.kind === "swap" ? saved.text : ""));
+    setWanted(typedWanted || (saved?.kind === "swap" ? saved.wanted : ""));
+    setReady(true);
+  }, []);
+
+  // Saved as they type, so a reload or a slow first tap loses nothing.
+  useEffect(() => {
+    if (ready && (text.trim() || wanted.trim())) savePendingAdvert(text, { wanted, kind: "swap" });
+  }, [ready, text, wanted]);
   const found = useMemo(() => (text.trim() ? parsePastedAdvert(text) : null), [text]);
 
   useEffect(() => {
@@ -69,6 +92,7 @@ function SwapFreePage() {
   }, []);
 
   function carryOn() {
+    if (!ready) return;
     if (text.trim() || wanted.trim()) savePendingAdvert(text, { wanted, kind: "swap" });
     if (user) void navigate({ to: "/sell", search: { garageCarId: undefined, swap: true } });
     else void navigate({ to: "/signup", search: { redirect: "/sell?swap=true" } });
@@ -104,6 +128,7 @@ function SwapFreePage() {
             What would you swap for?
           </span>
           <input
+            ref={wantedBox}
             value={wanted}
             onChange={(e) => setWanted(e.target.value)}
             maxLength={MAX_SWAP_WANTED}
@@ -117,6 +142,7 @@ function SwapFreePage() {
             Paste your advert <span className="font-normal text-muted-foreground">(optional)</span>
           </span>
           <textarea
+            ref={textBox}
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={5}
@@ -134,7 +160,8 @@ function SwapFreePage() {
         <button
           type="button"
           onClick={carryOn}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground"
+          disabled={!ready}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-60"
         >
           {user ? "Continue" : "Continue, it's free"} <ArrowRight className="size-5" />
         </button>
