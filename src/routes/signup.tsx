@@ -2,7 +2,14 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Loader2, ShieldCheck } from "lucide-react";
+import { PasswordFields } from "@/components/PasswordFields";
+import {
+  BREACHED_MESSAGE,
+  friendlyPasswordError,
+  passwordSeenInLeak,
+  passwordsReady,
+} from "@/lib/passwordCheck";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
@@ -47,14 +54,6 @@ function readAgeBlock(): boolean {
   }
 }
 
-function passwordProblems(password: string): string | null {
-  if (password.length < 8) return "Use at least 8 characters.";
-  if (/^(.)\1+$/.test(password)) return "Don't use one repeated character.";
-  if (/^(password|12345678|qwerty|revmate)/i.test(password))
-    return "That password is too easy to guess.";
-  return null;
-}
-
 function SignupPage() {
   const navigate = useNavigate();
   const router = useRouter();
@@ -63,7 +62,9 @@ function SignupPage() {
   const [birthDate, setBirthDate] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordNote, setPasswordNote] = useState<string | null>(null);
+  const [checkingPassword, setCheckingPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [checkingName, setCheckingName] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -83,7 +84,6 @@ function SignupPage() {
 
   const age = birthDate ? ageOn(birthDate) : null;
   const handle = normalizeUsername(username);
-  const passwordIssue = password ? passwordProblems(password) : null;
 
   function submitBirthday(e: React.FormEvent) {
     e.preventDefault();
@@ -103,9 +103,17 @@ function SignupPage() {
     setStep("account");
   }
 
-  function submitAccount(e: React.FormEvent) {
+  async function submitAccount(e: React.FormEvent) {
     e.preventDefault();
-    if (passwordIssue) return;
+    if (!passwordsReady(password, confirmPassword)) return;
+    // Catch a leaked password now, not at the last step.
+    setCheckingPassword(true);
+    const leaked = await passwordSeenInLeak(password);
+    setCheckingPassword(false);
+    if (leaked) {
+      setPasswordNote(BREACHED_MESSAGE);
+      return;
+    }
     if (!username.trim()) setUsername(suggestUsername(email));
     setStep("username");
   }
@@ -153,6 +161,16 @@ function SignupPage() {
     });
     setSaving(false);
     if (error) {
+      // A password the server won't accept goes back to the password step with
+      // the reason shown there, keeping everything else they've filled in.
+      const passwordError = friendlyPasswordError(error.message);
+      if (passwordError) {
+        setPasswordNote(passwordError);
+        setPassword("");
+        setConfirmPassword("");
+        setStep("account");
+        return;
+      }
       toast.error(
         /13 or older/i.test(error.message)
           ? `RevMate is for people ${MIN_AGE} and over.`
@@ -265,42 +283,28 @@ function SignupPage() {
               className={input}
             />
           </label>
-          <label className="block space-y-1.5">
-            <span className="text-sm font-medium">Password</span>
-            <span className="relative block">
-              <input
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                required
-                minLength={8}
-                maxLength={72}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={`${input} pr-10`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground"
-              >
-                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </span>
-            <span
-              className={`block text-xs ${passwordIssue ? "text-destructive" : "text-muted-foreground"}`}
-            >
-              {passwordIssue ??
-                (password.length >= 12
-                  ? "Strong length — nice."
-                  : "At least 8 characters. Three random words make a strong password.")}
-            </span>
-          </label>
+          <PasswordFields
+            password={password}
+            confirm={confirmPassword}
+            onPassword={(value) => {
+              setPassword(value);
+              setPasswordNote(null);
+            }}
+            onConfirm={setConfirmPassword}
+            serverIssue={passwordNote}
+            inputClassName={input}
+          />
           <Button
             type="submit"
             className="w-full"
-            disabled={!email || !password || !!passwordIssue}
+            disabled={
+              !email ||
+              !passwordsReady(password, confirmPassword) ||
+              !!passwordNote ||
+              checkingPassword
+            }
           >
+            {checkingPassword && <Loader2 className="size-4 animate-spin" />}
             Next
           </Button>
         </form>
