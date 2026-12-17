@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ListYourCarCTA } from "@/components/ListYourCarCTA";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, CarFront, ClipboardList, Plus, Search, X } from "lucide-react";
@@ -53,13 +54,9 @@ function SwapsPage() {
           <h1 className="flex items-center gap-2 text-2xl font-bold"><ArrowLeftRight className="size-6 text-primary" /> Car swaps</h1>
           <p className="mt-1 text-sm text-muted-foreground">{listings.length} car{listings.length === 1 ? "" : "s"} open to swaps</p>
         </div>
-        <Button asChild>
-          {/* Keep the exact destination when the existing Sell sign-in wall opens. */}
-          <Link to="/sell" search={{ garageCarId: undefined, swap: true }}>
-            <Plus /> Post a swap
-          </Link>
-        </Button>
       </header>
+      {/* The Sell page asks visitors to join first and keeps the swap destination. */}
+      <ListYourCarCTA kind="swap" className="mt-4" />
       <nav aria-label="Buy, sell and swap" className="mt-5 flex flex-wrap gap-2 border-b border-border pb-4">
         <Button variant="outline" asChild><Link to="/marketplace">Buy &amp; Sell</Link></Button>
         <Button variant="secondary" asChild><Link to="/swaps" aria-current="page"><ArrowLeftRight /> Swap feed</Link></Button>
@@ -96,7 +93,7 @@ function SwapsPage() {
             <h2 className="mt-3 text-lg font-semibold">{query || tag ? "No matching swaps" : mine ? "No swap adverts yet" : "No cars posted for swaps yet"}</h2>
             <Button asChild className="mt-4">
               <Link to="/sell" search={{ garageCarId: undefined, swap: true }}>
-                <Plus /> Post your car
+                <Plus /> Swap your car
               </Link>
             </Button>
           </div>

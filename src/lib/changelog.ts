@@ -32,6 +32,7 @@ export const RELEASES: Release[] = [
       "Selling a car is much quicker for new members: no need to add it to your garage first. Type the car in, add photos and a price, and post. Afterwards RevMate asks if you'd like the car in your garage too, then helps you share the advert and takes you to the feed to see it. The welcome pop-up waits until you've finished.",
       "When you end a swap advert you can now pick \"Swapped\", and a linked garage car moves to Previously owned, just like a sale.",
       "Sign-up suggests a username for you, which you can keep or change. Joining from the feed brings you back to the feed; joining from a sell or swap link takes you straight to your advert.",
+      "A big, clear Sell your car button on Buy & Sell. On the Swaps tab and the swap feed it becomes Swap your car, with the three steps shown: add your car, say what you'd swap for, get offers.",
       "Prompts now come one at a time, in stages: first you just see the feed, then a small banner offers notifications (straight away once you've posted an advert), and only on a later day a small banner offers Add to Home Screen. No more pop-ups stacking up.",
       "The Share button on adverts no longer gets stuck after one share.",
       "A cleaner home feed: one row of filters with a Topic menu instead of two rows of pills, no empty gap at the top, calmer Revs and Meets buttons, and a slim one-line guest bar, so posts start higher up. A quiet feed now points you to cars for sale, swaps, meets and fuel prices.",

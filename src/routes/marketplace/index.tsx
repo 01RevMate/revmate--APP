@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ListYourCarCTA } from "@/components/ListYourCarCTA";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -359,21 +360,16 @@ function MarketplacePage() {
     }
   }
 
-  const sellButton = (
-    <Link
-      to="/sell"
-      search={{ garageCarId: undefined }}
-      onClick={(e) => {
-        if (!user) {
-          e.preventDefault();
-          openAuthModal("Create a free account to list a car or part.");
-        }
-      }}
-      className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow hover:bg-primary/90"
-    >
-      <BadgePoundSterling className="size-4" /> Sell
-    </Link>
-  );
+  const guardSell = (e: React.MouseEvent) => {
+    if (!user) {
+      e.preventDefault();
+      openAuthModal(
+        swaps
+          ? "Create a free account to post your car for swaps."
+          : "Create a free account to list a car or part.",
+      );
+    }
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
@@ -390,8 +386,13 @@ function MarketplacePage() {
             )}
           </p>
         </div>
-        {sellButton}
       </header>
+
+      <ListYourCarCTA
+        kind={swaps ? "swap" : type === "part" ? "part" : "sell"}
+        onClick={guardSell}
+        className="mt-4"
+      />
 
       {/* Sticky so the search is always one thumb away while scrolling. */}
       <div className="sticky top-14 z-20 -mx-3 mt-4 space-y-4 border-b border-border bg-background px-3 pb-4 pt-3 transition-[top] duration-300 ease-out [html[data-nav-hidden]_&]:top-0 sm:-mx-4 sm:px-4 md:top-0">
@@ -716,18 +717,13 @@ function MarketplacePage() {
           <li>
             <Link
               to="/sell"
-              search={{ garageCarId: undefined }}
-              onClick={(e) => {
-                if (!user) {
-                  e.preventDefault();
-                  openAuthModal("Create a free account to list a car or part.");
-                }
-              }}
+              search={swaps ? { garageCarId: undefined, swap: true } : { garageCarId: undefined }}
+              onClick={guardSell}
               className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center hover:bg-primary/10"
             >
               <Sparkles className="size-6 text-primary" />
-              <p className="text-sm font-bold">Got something to sell?</p>
-              <p className="text-xs text-muted-foreground">List it free in a couple of minutes</p>
+              <p className="text-sm font-bold">{swaps ? "Got a car to swap?" : "Got something to sell?"}</p>
+              <p className="text-xs text-muted-foreground">{swaps ? "Post it free in a couple of minutes" : "List it free in a couple of minutes"}</p>
               <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary">
                 Start listing <ArrowRight className="size-3.5" />
               </span>
