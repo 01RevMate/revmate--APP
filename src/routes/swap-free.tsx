@@ -6,6 +6,7 @@ import {
   ClipboardPaste,
   Handshake,
   Search,
+  Share2,
   ShieldCheck,
 } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
@@ -54,10 +55,10 @@ const PERKS = [
     text: "People offer their car. Accept, decline or chat.",
   },
   {
-    icon: Search,
+    icon: Share2,
     colour: "bg-orange-500",
-    title: "Found on Google",
-    text: "Swap adverts show up in Google and AI search.",
+    title: "One link to share",
+    text: "Share your advert on Facebook, WhatsApp and more.",
   },
 ];
 

@@ -52,10 +52,10 @@ function SwapsPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><ArrowLeftRight className="size-6 text-primary" /> Car swaps</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{listings.length} car{listings.length === 1 ? "" : "s"} open to swaps</p>
+          <p className="mt-1 text-sm text-muted-foreground">{isLoading ? "Loading swaps…" : isError ? "Couldn't load swaps" : `${listings.length} car${listings.length === 1 ? "" : "s"} open to swaps`}</p>
         </div>
       </header>
-      {/* The Sell page asks visitors to join first and keeps the swap destination. */}
+      {/* Visitors go to the swap-free page, which saves their advert before they join. */}
       <ListYourCarCTA kind="swap" className="mt-4" />
       <nav aria-label="Buy, sell and swap" className="mt-5 flex flex-wrap gap-2 border-b border-border pb-4">
         <Button variant="outline" asChild><Link to="/marketplace">Buy &amp; Sell</Link></Button>

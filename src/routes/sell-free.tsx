@@ -6,6 +6,7 @@ import {
   ClipboardPaste,
   MessageCircle,
   Search,
+  Share2,
   ShieldCheck,
 } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/sell-free")({
     seo({
       title: "Sell your car free — RevMate",
       description:
-        "Already advertised your car on Facebook? Paste your advert into RevMate and it's ready in seconds. No fees, buyers message you in the app, and adverts show up on Google.",
+        "Already advertised your car on Facebook? Paste your advert into RevMate and it's ready in seconds. No fees, buyers message you in the app, and you get one link to share anywhere.",
       path: "/sell-free",
       image: "/og-sell-free.png",
       imageAlt: "Sell your car free on RevMate",
@@ -54,10 +55,10 @@ const PERKS = [
     text: "Buyers message you in the app.",
   },
   {
-    icon: Search,
+    icon: Share2,
     colour: "bg-orange-500",
-    title: "Found on Google",
-    text: "Adverts show up in Google and AI search.",
+    title: "One link to share",
+    text: "Share your advert on Facebook, WhatsApp and more.",
   },
 ];
 

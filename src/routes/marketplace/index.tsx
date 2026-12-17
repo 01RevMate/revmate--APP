@@ -376,7 +376,8 @@ function MarketplacePage() {
   }
 
   const guardSell = (e: React.MouseEvent) => {
-    if (!user) {
+    // Visitors selling a car go to /sell-free or /swap-free instead (no prompt).
+    if (!user && type === "part") {
       e.preventDefault();
       openAuthModal(
         swaps
@@ -392,7 +393,9 @@ function MarketplacePage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Buy & Sell</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {listings ? `${listings.length} for sale` : "Cars and parts from the community"}
+            {listings
+              ? `${listings.length} ${listings.length === 1 ? "listing" : "listings"}`
+              : "Cars and parts from the community"}
             {newToday > 0 && (
               <span className="ml-1 font-semibold text-emerald-600">· {newToday} new today</span>
             )}
@@ -733,8 +736,14 @@ function MarketplacePage() {
         {!isLoading && visible.length > 0 && (
           <li>
             <Link
-              to="/sell"
-              search={swaps ? { garageCarId: undefined, swap: true } : { garageCarId: undefined }}
+              to={!user && type !== "part" ? (swaps ? "/swap-free" : "/sell-free") : "/sell"}
+              search={
+                !user && type !== "part"
+                  ? {}
+                  : swaps
+                    ? { garageCarId: undefined, swap: true }
+                    : { garageCarId: undefined }
+              }
               onClick={guardSell}
               className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center hover:bg-primary/10"
             >

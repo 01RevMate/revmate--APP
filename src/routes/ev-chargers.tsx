@@ -11,6 +11,7 @@ import {
   List,
   Loader2,
   LocateFixed,
+  ArrowRight,
   Map as MapIcon,
   MessageCircle,
   PlugZap,
@@ -305,10 +306,24 @@ function EvChargersPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Postcode or town"
+            aria-label="Postcode or town"
             enterKeyHint="search"
             className="h-8 min-h-8 min-w-0 flex-1 bg-transparent text-sm leading-8 outline-none"
           />
-          {searching && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+          {searching ? (
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          ) : (
+            search.trim() && (
+              // A visible Search button, as well as the keyboard's Search key.
+              <button
+                type="submit"
+                aria-label="Search"
+                className="-mr-2 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+              >
+                <ArrowRight className="size-4" />
+              </button>
+            )
+          )}
         </label>
         <button
           type="button"

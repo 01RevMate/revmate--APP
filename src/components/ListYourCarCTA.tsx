@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeftRight, BadgePoundSterling, ChevronRight, Wrench } from "lucide-react";
 
 type Kind = "sell" | "swap" | "part";
@@ -39,7 +40,21 @@ export function ListYourCarCTA({
   className?: string;
 }) {
   const copy = COPY[kind];
-  const Icon = copy.icon;
+  const { user, loading } = useAuth();
+  // Visitors start on the friendly sell/swap page, which keeps what they type
+  // and shows it at sign-up. Parts still go through the sign-in prompt.
+  const visitorPage =
+    !user && !loading && kind !== "part" ? (kind === "swap" ? "/swap-free" : "/sell-free") : null;
+  if (visitorPage) {
+    return (
+      <Link
+        to={visitorPage}
+        className={`group block rounded-3xl bg-gradient-to-br p-4 text-white transition-transform active:scale-[0.98] ${copy.tone} ${className}`}
+      >
+        <CtaBody kind={kind} />
+      </Link>
+    );
+  }
   return (
     <Link
       to="/sell"
@@ -47,6 +62,16 @@ export function ListYourCarCTA({
       onClick={onClick}
       className={`group block rounded-3xl bg-gradient-to-br p-4 text-white transition-transform active:scale-[0.98] ${copy.tone} ${className}`}
     >
+      <CtaBody kind={kind} />
+    </Link>
+  );
+}
+
+function CtaBody({ kind }: { kind: Kind }) {
+  const copy = COPY[kind];
+  const Icon = copy.icon;
+  return (
+    <>
       {kind === "swap" ? (
         // Swap: centred, so it reads as one clear button.
         <span className="flex flex-col items-center text-center">
@@ -72,6 +97,6 @@ export function ListYourCarCTA({
           </span>
         </span>
       )}
-    </Link>
+    </>
   );
 }
