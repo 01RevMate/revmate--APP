@@ -27,9 +27,8 @@ export function openInstallPrompt() {
 }
 
 /**
- * The "Add to home screen" prompt. Auto-opens once for signed-in users who
- * haven't installed the app, and re-opens whenever something calls
- * openInstallPrompt() (e.g. the More menu's "Install the app" entry).
+ * The "Add to home screen" instructions. Opens whenever something calls
+ * openInstallPrompt(): the staged Home Screen banner or the More menu.
  */
 export function InstallAppPrompt() {
   const { user } = useAuth();
@@ -57,16 +56,8 @@ export function InstallAppPrompt() {
     return () => window.removeEventListener(OPEN_INSTALL_EVENT, handler);
   }, []);
 
-  // Auto-open once for signed-in users who haven't installed or dismissed it.
-  // Not inside TikTok/Instagram's built-in browser, where installing isn't possible.
-  useEffect(() => {
-    if (!user || !profile?.onboarded_at || detectInAppBrowser()) return;
-    if (isAppInstalled() || installPromptDismissed()) return;
-    const timer = setTimeout(() => {
-      if (!isAppInstalled() && !installPromptDismissed()) setOpen(true);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [user, profile?.onboarded_at]);
+  // No auto-open: the small Home Screen banner (PushNotificationPrompt) offers
+  // this on a later day, so new members aren't hit with every prompt at once.
 
   if (installed) return null;
 

@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ListingPhotosEditor } from "@/components/ListingPhotosEditor";
 import { ShareListingButton } from "@/components/ShareListingButton";
-import { PushNotificationToggle } from "@/components/PushNotificationToggle";
 import {
   createListing,
   fetchMySellableGarageCars,
@@ -43,9 +42,9 @@ import { CarDamageEditor, CarDamageDisplay } from "@/components/CarDamageMap";
 import type { DamageMark } from "@/lib/carDamage";
 import { parsePastedAdvert } from "@/lib/advertPaste";
 import { clearPendingAdvert, readPendingAdvertDetails } from "@/lib/pendingAdvert";
-import { usePushFeature } from "@/lib/features";
+import { markMemberActive } from "@/lib/nudgeStages";
 
-type Posted = { id: string; title: string; linked: boolean };
+type Posted = { id: string; title: string; linked: boolean; inFeed: boolean };
 type SellIntent = "sale" | "sale_or_swap";
 
 /**
@@ -224,6 +223,7 @@ export function SwapAdvertWizard({
         },
         extras: { ...swap.fields, open_to_offers: selling },
       });
+      let inFeed = false;
       if (share) {
         try {
           const post = await createPost({
@@ -233,13 +233,15 @@ export function SwapAdvertWizard({
             listingId: id,
             ...(garageId ? { postedAsGarageCarId: garageId } : {}),
           });
+          inFeed = true;
           await attachImagesToPost(post, photos.slice(0, 5));
         } catch {
           toast.warning("Your advert is posted, but couldn’t be shared to Community.");
         }
       }
       await qc.invalidateQueries({ queryKey: ["listings"] });
-      setPosted({ id, title, linked: Boolean(garageId) });
+      markMemberActive(userId, "advert");
+      setPosted({ id, title, linked: Boolean(garageId), inFeed });
       window.scrollTo({ top: 0 });
     } catch (e) {
       toast.error(
@@ -673,7 +675,6 @@ function AfterPosting({
   onLinked: () => void;
 }) {
   const qc = useQueryClient();
-  const pushOn = usePushFeature();
   const [garage, setGarage] = useState<"ask" | "adding" | "skipped">(
     posted.linked ? "skipped" : "ask",
   );
@@ -793,12 +794,6 @@ function AfterPosting({
               className="mt-4 w-full"
             />
           </section>
-          {pushOn && (
-            <section className="rounded-3xl bg-card p-5" aria-label="Notifications">
-              <h2 className="mb-3 font-semibold">Know when someone messages</h2>
-              <PushNotificationToggle userId={userId} />
-            </section>
-          )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" asChild>
               <Link to="/marketplace/$listingId" params={{ listingId: posted.id }}>
@@ -807,7 +802,13 @@ function AfterPosting({
               </Link>
             </Button>
             <Button asChild>
-              <Link to={leaveTo}>Done</Link>
+              {posted.inFeed ? (
+                <Link to="/" search={{ view: "community" }}>
+                  See it in the feed
+                </Link>
+              ) : (
+                <Link to={leaveTo}>Done</Link>
+              )}
             </Button>
           </div>
         </>
