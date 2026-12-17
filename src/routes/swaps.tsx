@@ -11,16 +11,22 @@ import { ListingCardSkeleton } from "@/components/PageSkeletons";
 import { fetchSwapListings } from "@/lib/marketplace";
 import { isSwapListing, swapTags } from "@/lib/swaps";
 import { dealIntent, INTENT_INFO, type DealIntent } from "@/lib/dealIntent";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/swaps")({
-  head: () => ({ meta: [
-    { title: "Car Swaps — RevMate" },
-    { name: "description", content: "Find UK car swaps on RevMate. Browse photos and swap wishes, propose your car, message owners and manage your agreements." },
-    { property: "og:title", content: "Car Swaps — RevMate" },
-    { property: "og:description", content: "Browse the car swap feed, post your car and arrange a swap directly with another member." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
+  head: () =>
+    seo({
+      title: "Cars up for swap — RevMate",
+      description:
+        "Browse UK car swaps on RevMate. See photos and what each owner would swap for, message them free, and post your own car in a couple of minutes.",
+      path: "/swaps",
+      image: "/og-swaps.png",
+      imageAlt: "Cars up for swap on RevMate",
+      extraMeta: [
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+      ],
+    }),
   component: SwapsPage,
 });
 

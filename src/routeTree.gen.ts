@@ -40,6 +40,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SwapRouteImport } from './routes/swap'
 import { Route as SwapFreeRouteImport } from './routes/swap-free'
 import { Route as SwapsRouteImport } from './routes/swaps'
 import { Route as UpdatesDotjsonRouteImport } from './routes/updates[.]json'
@@ -235,6 +236,11 @@ const SignupRoute = SignupRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwapRoute = SwapRouteImport.update({
+  id: '/swap',
+  path: '/swap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SwapFreeRoute = SwapFreeRouteImport.update({
@@ -478,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap': typeof SwapRoute
   '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
@@ -552,6 +559,7 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap': typeof SwapRoute
   '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
@@ -627,6 +635,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/signup': typeof SignupRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/swap': typeof SwapRoute
   '/swap-free': typeof SwapFreeRoute
   '/swaps': typeof SwapsRoute
   '/updates.json': typeof UpdatesDotjsonRoute
@@ -703,6 +712,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap'
     | '/swap-free'
     | '/swaps'
     | '/updates.json'
@@ -777,6 +787,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap'
     | '/swap-free'
     | '/swaps'
     | '/updates.json'
@@ -851,6 +862,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/signup'
     | '/sitemap.xml'
+    | '/swap'
     | '/swap-free'
     | '/swaps'
     | '/updates.json'
@@ -926,6 +938,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   SignupRoute: typeof SignupRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SwapRoute: typeof SwapRoute
   SwapFreeRoute: typeof SwapFreeRoute
   SwapsRoute: typeof SwapsRoute
   UpdatesDotjsonRoute: typeof UpdatesDotjsonRoute
@@ -1184,6 +1197,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/swap': {
+      id: '/swap'
+      path: '/swap'
+      fullPath: '/swap'
+      preLoaderRoute: typeof SwapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/swap-free': {
@@ -1530,6 +1550,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   SignupRoute: SignupRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SwapRoute: SwapRoute,
   SwapFreeRoute: SwapFreeRoute,
   SwapsRoute: SwapsRoute,
   UpdatesDotjsonRoute: UpdatesDotjsonRoute,
