@@ -37,20 +37,14 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 - On iPhone, push only works once RevMate is added to the Home Screen
   (Share → Add to Home Screen) and opened from there.
 
-### 2. Admin: delete accounts for good, and see who has phone notifications on
-
-- File: `drizzle/migrations/0096_admin_delete_and_push_status.sql` (`sql-to-run/48_admin_delete_and_push_status.sql`).
-  Rollback: `drizzle/migrations/0096_admin_delete_and_push_status_down.sql` (drops the two functions, touches no data).
-- Added: 2026-12-17
-- Adds two admin-only functions. `admin_delete_account` reuses the existing
-  "Delete my account" erasure, and only works on accounts already removed or
-  banned (never yourself or another admin). `admin_push_status` shows how many
-  devices each member has notifications on for, with no device details.
-- Tested on an in-memory Postgres: `node scripts/sql-tests/admin_delete_push.test.mjs`.
-- Until it runs, Admin → People shows "needs SQL step 48" and Delete for good explains it needs this.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ## Applied
+
+### D1. Admin: delete accounts for good, and see who has phone notifications on
+
+- File: `drizzle/migrations/0096_admin_delete_and_push_status.sql`; ready-to-run copy: `sql-to-run/applied/48_admin_delete_and_push_status.sql`.
+  Rollback: `drizzle/migrations/0096_admin_delete_and_push_status_down.sql`.
+- Applied: 2026-12-17 (run by the owner in the SQL editor, no errors).
+- Adds `admin_delete_account` (removed/banned accounts only, never yourself or another admin; reuses the existing erasure) and `admin_push_status` (device counts only). No data changed.
 
 ### C1. Twenty-four-hour post editing
 
