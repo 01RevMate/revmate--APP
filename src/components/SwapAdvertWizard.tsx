@@ -44,6 +44,10 @@ import type { DamageMark } from "@/lib/carDamage";
 import { parsePastedAdvert } from "@/lib/advertPaste";
 import { clearPendingAdvert, readPendingAdvertDetails } from "@/lib/pendingAdvert";
 import { markMemberActive } from "@/lib/nudgeStages";
+import { LocationField } from "@/components/SellExtras";
+import { useMarketUpgradeFeature, type PlaceFix } from "@/lib/marketDeals";
+import { useMarketplaceFeatures } from "@/lib/marketplace";
+import { useMyPlace } from "@/lib/myArea";
 import {
   APPROVED_VEHICLE_MAKES,
   canonicalApprovedVehicleMake,
@@ -95,6 +99,16 @@ export function SwapAdvertWizard({
   const [share, setShare] = useState(true);
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState<Posted | null>(null);
+  // Optional area, so the advert shows under "Near me". Starts from the
+  // member's own private area (shown here, and they can change or clear it).
+  const locationOn = useMarketUpgradeFeature();
+  const areaOn = useMarketplaceFeatures();
+  const myPlace = useMyPlace();
+  const [place, setPlace] = useState<PlaceFix | null>(null);
+  const [placeTouched, setPlaceTouched] = useState(false);
+  useEffect(() => {
+    if (myPlace && !placeTouched) setPlace((current) => current ?? myPlace);
+  }, [myPlace, placeTouched]);
   const saving = useRef(false);
   const selection = useRef(0);
   const {
@@ -234,7 +248,18 @@ export function SwapAdvertWizard({
           ...(fuel ? { fuel_type: fuel } : {}),
           ...(gearbox ? { transmission: gearbox } : {}),
         },
-        extras: { ...swap.fields, open_to_offers: selling },
+        ...(areaOn && place?.town ? { locationArea: place.town } : {}),
+        extras: {
+          ...swap.fields,
+          open_to_offers: selling,
+          ...(locationOn && place
+            ? {
+                location_district: place.district,
+                location_lat: place.lat,
+                location_lng: place.lng,
+              }
+            : {}),
+        },
       });
       let inFeed = false;
       if (share) {
@@ -559,6 +584,15 @@ export function SwapAdvertWizard({
           )}
           {step === 3 && (
             <>
+              {locationOn && (
+                <LocationField
+                  value={place}
+                  onChange={(next) => {
+                    setPlaceTouched(true);
+                    setPlace(next);
+                  }}
+                />
+              )}
               <Field label="Condition, modifications & history">
                 <Textarea
                   aria-label="Car description"

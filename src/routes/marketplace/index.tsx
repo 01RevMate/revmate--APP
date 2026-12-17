@@ -197,9 +197,12 @@ function MarketplacePage() {
   const gridPartners = shownPartners.filter((p) => p.placement === "grid");
   const bannerPartner = shownPartners.find((p) => p.placement === "banner");
 
-  const visible = useMemo(() => {
+  const { visible, unplaced } = useMemo(() => {
     const priceBand = PRICE_BANDS.find((b) => b.id === band) ?? PRICE_BANDS[0]!;
     const term = query.trim().toLowerCase();
+    // Adverts that don't say where they are can't be checked against "Near me".
+    // They're kept aside and shown under their own heading, not hidden.
+    const noArea: MarketListing[] = [];
     const list = (listings ?? []).filter((listing) => {
       if (type && listing.type !== type) return false;
       if (swaps && !listing.open_to_swaps) return false;
@@ -208,14 +211,11 @@ function MarketplacePage() {
       if (partFiltersOn && partCategory && listing.part_category !== partCategory) return false;
       if (partFiltersOn && condition && listing.item_condition !== condition) return false;
       if (partFiltersOn && postageOnly && !listing.postage_available) return false;
-      if (place && radius) {
+      let areaUnknown = false;
+      if (place && radius && !listing.postage_available) {
         const miles = listingMiles(listing, place);
-        if (
-          miles == null
-            ? !listing.postage_available
-            : miles > Number(radius) && !listing.postage_available
-        )
-          return false;
+        if (miles == null) areaUnknown = true;
+        else if (miles > Number(radius)) return false;
       }
       if (band !== "any") {
         if (listing.price == null) return false;
@@ -233,16 +233,22 @@ function MarketplacePage() {
           listing.cars?.model,
           listing.location_area,
           listing.swap_wanted,
+          listing.make,
+          listing.model,
         ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
         if (!term.split(/\s+/).every((word) => haystack.includes(word))) return false;
       }
+      if (areaUnknown) {
+        noArea.push(listing);
+        return false;
+      }
       return true;
     });
     const price = (l: MarketListing) => (l.price == null ? null : Number(l.price));
-    return list.sort((a, b) => {
+    const sorted = list.sort((a, b) => {
       if (sort === "price_low") return (price(a) ?? Infinity) - (price(b) ?? Infinity);
       if (sort === "price_high") return (price(b) ?? -1) - (price(a) ?? -1);
       if (sort === "watched") return (b.saves_count ?? 0) - (a.saves_count ?? 0);
@@ -258,6 +264,8 @@ function MarketplacePage() {
       const featured = Number(isFeatured(b)) - Number(isFeatured(a));
       return featured || b.created_at.localeCompare(a.created_at);
     });
+    noArea.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return { visible: sorted, unplaced: noArea };
   }, [
     listings,
     type,
@@ -557,6 +565,7 @@ function MarketplacePage() {
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {visible.length} {visible.length === 1 ? "result" : "results"}
+            {unplaced.length > 0 && ` + ${unplaced.length} no area`}
             {newSinceVisit > 0 && (sort === "newest" || sort === "best") && (
               <span className="ml-1 font-semibold text-emerald-600">
                 · {newSinceVisit} new since your last visit
@@ -679,7 +688,9 @@ function MarketplacePage() {
 
       {!isLoading && visible.length === 0 && (
         <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {watchlistOnly
+          {unplaced.length > 0
+            ? `Nothing within ${radius} miles that shares its area. See the ones below that didn't say where they are.`
+            : watchlistOnly
             ? "Nothing on your watchlist yet — tap the heart on a listing to watch it and get price-drop alerts."
             : query || band !== "any" || filterCount > 0
               ? "Nothing matches that yet. Try a wider search — new listings land every day."
@@ -731,6 +742,35 @@ function MarketplacePage() {
           </li>
         )}
       </ul>
+
+      {!isLoading && unplaced.length > 0 && (
+        <section className="mt-8" aria-label="Adverts with no area">
+          <h2 className="text-base font-bold">No area given ({unplaced.length})</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            These didn't say where they are, so they could be further away. Message the seller to
+            check.
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+            {unplaced.map((listing) => (
+              <li key={listing.id}>
+                <MarketListingCard
+                  listing={listing}
+                  isNewSinceVisit={
+                    !!lastVisit && new Date(listing.created_at).getTime() > lastVisit
+                  }
+                  watched={watchIds?.has(listing.id) ?? false}
+                  canWatch={market}
+                  onToggleWatch={() => void toggleWatch(listing)}
+                  isMine={user?.id === listing.user_id}
+                  miles={null}
+                  fits={fitsMyCar(listing, myCars)}
+                  guide={priceGuide(listing, listings ?? [])}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <CompareBar />
     </div>
   );
