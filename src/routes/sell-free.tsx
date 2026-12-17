@@ -167,7 +167,7 @@ function SellFreePage() {
         </button>
         <p className="mt-2 text-center text-xs text-muted-foreground">
           {text.trim()
-            ? "Saved on this phone only until you post it."
+            ? "Saved on this device only until you post it."
             : "No advert yet? Tap Continue and write one on RevMate."}
         </p>
       </section>

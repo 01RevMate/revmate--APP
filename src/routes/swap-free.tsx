@@ -166,7 +166,7 @@ function SwapFreePage() {
           {user ? "Continue" : "Continue, it's free"} <ArrowRight className="size-5" />
         </button>
         <p className="-mt-2 text-center text-xs text-muted-foreground">
-          Saved on this phone only until you post it.
+          Saved on this device only until you post it.
         </p>
       </section>
 
