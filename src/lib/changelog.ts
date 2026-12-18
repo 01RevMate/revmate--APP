@@ -89,6 +89,7 @@ export const RELEASES: Release[] = [
       "Fix a problem can start with Electric already picked from EV help.",
     ],
     fixes: [
+      "Security tightening behind the scenes: phone notifications can only be triggered by RevMate itself, seller complaints can only be upheld by admins, admins can't pick their own post as a challenge winner, and the charger map's lookup key is no longer visible in the browser.",
       "Businesses that only travel to customers are no longer shown an address box when they reopen their listing.",
     ],
     requiredSql: [
@@ -99,6 +100,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0097_content_stats.sql",
       "drizzle/migrations/0098_safe_new_user_usernames.sql",
       "drizzle/migrations/0099_same_brand_adverts.sql",
+      "drizzle/migrations/0096_security_hardening_step_53.sql",
     ],
   },
   {

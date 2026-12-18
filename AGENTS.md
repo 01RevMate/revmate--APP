@@ -82,3 +82,5 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 - Sell/swap paste boxes treat a bare link as no text (`isLinkOnly`); RevMate never fetches Facebook content.
 - Buy & Sell and /swaps put the newest live adverts in their server HTML (<noscript> links + ItemList JSON-LD) via `fetchListingLinksSeo` (signed-out read, server only); listing pages and the sitemap already carry their own SEO.
 - AI/search visibility: robots.txt names search and AI answer bots (OAI-SearchBot, ChatGPT-User, Bingbot, PerplexityBot, Claude-SearchBot, Applebot) with the same private-path disallows; `public/llms.txt` is the AI guide; advert pages render `CrawlableListing` (<noscript>) from the loader's public fields.
+- Phone pushes are authorised by a single-use code the notifications trigger stores in `private.push_dispatches` and `send-push` redeems with `claim_push_dispatch` (service role only); no shared password, so an outside caller can never trigger a push.
+- Third-party API keys stay in server secrets behind a server function (e.g. `OCM_KEY` in `src/lib/ocm.server.ts`), never in `VITE_` variables, which ship to every browser.
