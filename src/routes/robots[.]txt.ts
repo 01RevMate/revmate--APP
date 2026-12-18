@@ -1,6 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { absoluteUrl } from "@/lib/seo";
 
+// Pages that are only for signed-in members or are one-off links.
+const PRIVATE_PATHS = [
+  "/settings",
+  "/messages",
+  "/admin",
+  "/analytics",
+  "/reset-password",
+  "/forgot-password",
+];
+
 // Served from a route (not public/) so the sitemap line always carries the
 // site's real address.
 export const Route = createFileRoute("/robots.txt")({
@@ -9,15 +19,23 @@ export const Route = createFileRoute("/robots.txt")({
       GET: () =>
         new Response(
           [
-            "User-agent: *",
-            "Allow: /",
-            "Disallow: /settings",
-            "Disallow: /messages",
-            "Disallow: /admin",
-            "Disallow: /analytics",
-            "Disallow: /reset-password",
-            "Disallow: /forgot-password",
-            "",
+            // Search and AI answer engines are named so they never fall back to
+            // a stricter default. Every group repeats the private paths.
+            ...[
+              "*",
+              "Googlebot",
+              "Bingbot",
+              "OAI-SearchBot",
+              "ChatGPT-User",
+              "PerplexityBot",
+              "Claude-SearchBot",
+              "Applebot",
+            ].flatMap((agent) => [
+              `User-agent: ${agent}`,
+              "Allow: /",
+              ...PRIVATE_PATHS.map((path) => `Disallow: ${path}`),
+              "",
+            ]),
             `Sitemap: ${absoluteUrl("/sitemap.xml")}`,
             "",
           ].join("\n"),

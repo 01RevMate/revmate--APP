@@ -44,3 +44,41 @@ describe("crawlable Buy & Sell links", () => {
     ]);
   });
 });
+
+import { CrawlableListing } from "../src/components/CrawlableListings";
+describe("advert text for AI and search readers", () => {
+  test("title, price, facts and description in plain HTML", () => {
+    const html = renderToString(
+      createElement(CrawlableListing, {
+        listing: {
+          id: "x",
+          title: "2012 VW Scirocco GT",
+          description: "Full history, new clutch.",
+          headline: null,
+          price: 5200,
+          open_to_swaps: true,
+          open_to_offers: null,
+          swap_wanted: "BMW 3 Series",
+          year: 2012,
+          make: "Volkswagen",
+          model: "Scirocco",
+          photos: [],
+          type: "car",
+          mileage: 88000,
+          created_at: "2026-12-01",
+          location_area: null,
+          seller: "driver",
+          car: null,
+        },
+      }),
+    );
+    expect(html).toContain("<h1>2012 VW Scirocco GT</h1>");
+    expect(html).toContain("£5,200 or swap");
+    expect(html).toContain("88,000 miles");
+    expect(html).toContain("Would swap for: BMW 3 Series");
+    expect(html).toContain("Full history, new clutch.");
+  });
+  test("nothing for a missing advert", () => {
+    expect(renderToString(createElement(CrawlableListing, { listing: null }))).toBe("");
+  });
+});

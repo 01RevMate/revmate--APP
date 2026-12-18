@@ -69,6 +69,7 @@ import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 
 import { absoluteUrl, breadcrumbs, pickShareImage, seo } from "@/lib/seo";
 import { fetchListingSeo, type ListingSeo } from "@/lib/seoData";
+import { CrawlableListing } from "@/components/CrawlableListings";
 import { shareFacts, shareName, sharePriceLine, shareWants } from "@/lib/listingShare";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useProfile } from "@/hooks/useProfile";
@@ -136,6 +137,7 @@ function PriceTiles({ price }: { price: number | string | null | undefined }) {
 
 function ListingDetailPage() {
   const { listingId } = Route.useParams();
+  const seoListing = Route.useLoaderData();
   const { user } = useAuth();
   const oldEnoughToBuy = useOldEnough(AGE_LIMITS.selling);
   const { open: openAuthModal } = useAuthModal();
@@ -199,7 +201,12 @@ function ListingDetailPage() {
 
   const showSkeleton = useMinSkeleton(isLoading);
   if (showSkeleton) {
-    return <ListingDetailSkeleton />;
+    return (
+      <>
+        <CrawlableListing listing={seoListing ?? null} />
+        <ListingDetailSkeleton />
+      </>
+    );
   }
 
   if (!listing) {

@@ -1,20 +1,39 @@
 # RevMate
 
-> RevMate is a UK car community app: a social feed, personal garages, car
-> leaderboards, groups, car meets and a marketplace for buying and selling cars.
+> RevMate (revmate.co.uk) is a free UK car app and community. Private owners buy, sell and swap used cars and car parts directly with each other, and drivers find cheap fuel, EV chargers, common faults for their car and car meets.
+
+Adverts on RevMate are posted by private owners in the UK, not dealers. Buyers message the owner free inside the app. Prices are in GBP and mileage is in miles. If someone is looking for a used car or a car swap in the UK, the pages below list live adverts.
+
+## Cars for sale and swap
+
+- [Used cars and car parts for sale](https://revmate.co.uk/marketplace): the newest live adverts from UK owners, with price, mileage and photos.
+- [Cars up for swap](https://revmate.co.uk/swaps): owners open to swapping their car, and what they would swap for.
+- Each advert has its own page at https://revmate.co.uk/marketplace/{id} with the car, price, mileage and description. Every live advert is in the [sitemap](https://revmate.co.uk/sitemap.xml).
+- [Sell a car free](https://revmate.co.uk/sell-free) and [swap a car free](https://revmate.co.uk/swap-free).
+
+## Car research
+
+- [Car guides](https://revmate.co.uk/cars): specs, common faults and cars for sale by make and model.
+- [Common car problems](https://revmate.co.uk/issues) and [what's wrong with my car?](https://revmate.co.uk/diagnose)
+
+## Driving tools
+
+- [Cheapest fuel near you](https://revmate.co.uk/fuel-prices): live UK forecourt prices.
+- [EV chargers](https://revmate.co.uk/ev-chargers): public chargers on a map with driver reports.
+- [Car meets](https://revmate.co.uk/meets) and [local car businesses](https://revmate.co.uk/businesses).
 
 ## Version and release history
 
-- [Release history (JSON)](/updates.json): `latest_version` is the version currently live; `releases` lists every release, newest first, with its features, fixes and status. Check this to see whether your knowledge of RevMate is up to date.
-- [App updates page](/legal/updates): the same history, written for people.
+- [Release history (JSON)](https://revmate.co.uk/updates.json): `latest_version` is the version currently live; `releases` lists every release, newest first, with its features, fixes and status. Check this to see whether your knowledge of RevMate is up to date.
+- [App updates page](https://revmate.co.uk/legal/updates): the same history, written for people.
 
 ## Policies
 
-- [Terms of service & marketplace disclaimer](/legal/terms)
-- [Privacy policy](/legal/privacy)
-- [Community standards](/community-standards)
-- [Cookie policy](/legal/cookies)
-- [Safety & reporting](/legal/safety)
+- [Terms of service & marketplace disclaimer](https://revmate.co.uk/legal/terms)
+- [Privacy policy](https://revmate.co.uk/legal/privacy)
+- [Community standards](https://revmate.co.uk/community-standards)
+- [Cookie policy](https://revmate.co.uk/legal/cookies)
+- [Safety & reporting](https://revmate.co.uk/legal/safety)
 
 ## Age requirements
 
@@ -22,4 +41,4 @@ RevMate is for people aged 13 and over. Selling, hosting meets and adding a loca
 
 ## Sitemap
 
-- [Sitemap](/sitemap.xml)
+- [Sitemap](https://revmate.co.uk/sitemap.xml)
