@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BadgePoundSterling,
-  ClipboardPaste,
-  MessageCircle,
-  Search,
-  Share2,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, BadgePoundSterling, MessageCircle, Search, Share2 } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
-import { parsePastedAdvert } from "@/lib/advertPaste";
-import { FUEL_LABELS, TRANSMISSION_LABELS } from "@/lib/vehicleSpecs";
+import { isLinkOnly } from "@/lib/advertPaste";
+import { AdvertTextBox } from "@/components/AdvertTextBox";
 import {
-  PENDING_ADVERT_MAX,
+  clearPendingAdvert,
   readPendingAdvertDetails,
   savePendingAdvert,
 } from "@/lib/pendingAdvert";
@@ -79,26 +71,21 @@ function SellFreePage() {
 
   // Saved as they type, so a reload or a slow first tap loses nothing.
   useEffect(() => {
-    if (ready && text.trim()) savePendingAdvert(text);
+    if (!ready) return;
+    if (text.trim() && !isLinkOnly(text)) savePendingAdvert(text);
+    else if (isLinkOnly(text)) clearPendingAdvert();
   }, [ready, text]);
-  const found = useMemo(() => (text.trim() ? parsePastedAdvert(text) : null), [text]);
+  const usableText = !!text.trim() && !isLinkOnly(text);
 
   useEffect(() => {
     countVisit("sell-free", getAttribution()?.source ?? "direct");
   }, []);
 
-  const chips = found
-    ? [
-        found.price != null ? `£${found.price.toLocaleString("en-GB")}` : null,
-        found.mileage != null ? `${found.mileage.toLocaleString("en-GB")} miles` : null,
-        found.fuel_type ? FUEL_LABELS[found.fuel_type] : null,
-        found.transmission ? TRANSMISSION_LABELS[found.transmission] : null,
-      ].filter((c): c is string => !!c)
-    : [];
-
   function carryOn() {
     if (!ready) return;
-    if (text.trim()) savePendingAdvert(text);
+    // A bare Facebook link is never kept: they write the advert on RevMate instead.
+    if (text.trim() && !isLinkOnly(text)) savePendingAdvert(text);
+    else clearPendingAdvert();
     if (user) void navigate({ to: "/sell", search: { garageCarId: undefined, car: true } });
     else void navigate({ to: "/signup", search: { redirect: "/sell?car=true" } });
   }
@@ -125,52 +112,29 @@ function SellFreePage() {
         </p>
       </section>
 
-      <section className="mt-5 rounded-3xl border border-border bg-card p-4">
-        <label htmlFor="advert" className="flex items-center gap-2 text-sm font-semibold">
-          <ClipboardPaste className="size-4 text-primary" />
-          Paste your advert
-        </label>
-        <textarea
-          id="advert"
-          ref={textBox}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={6}
-          maxLength={PENDING_ADVERT_MAX}
-          placeholder={"e.g. 2015 Ford Fiesta ST-2\n£7,250 ono\n68k miles, petrol, manual…"}
-          className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
-        />
-        {chips.length > 0 && (
-          <div className="mt-2" aria-live="polite">
-            <p className="text-xs text-muted-foreground">We found</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {chips.map((c) => (
-                <span key={c} className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                  {c}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        {found && found.removedContacts > 0 && (
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
-            We'll leave out your phone number and email.
-          </p>
-        )}
+      <section className="mt-5 space-y-3">
         <button
           type="button"
           onClick={carryOn}
           disabled={!ready}
-          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-60"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-60"
         >
-          {user ? "Continue" : "Continue, it's free"} <ArrowRight className="size-5" />
+          Start a listing <ArrowRight className="size-5" />
         </button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          {text.trim()
-            ? "Saved on this device only until you post it."
-            : "No advert yet? Tap Continue and write one on RevMate."}
+        <p className="text-center text-xs text-muted-foreground">
+          {user ? "Free, takes a couple of minutes." : "Free. Join in a minute, then add your car."}
         </p>
+        <AdvertTextBox
+          text={text}
+          onText={setText}
+          textRef={textBox}
+          placeholder={"e.g. 2015 Ford Fiesta ST-2\n£7,250 ono\n68k miles, petrol, manual…"}
+        />
+        {usableText && (
+          <p className="text-center text-xs text-muted-foreground">
+            Saved on this device only until you post it.
+          </p>
+        )}
       </section>
 
       <ul className="mt-6 space-y-3">
@@ -192,7 +156,7 @@ function SellFreePage() {
       <h2 className="mt-8 px-1 text-base font-bold">How it works</h2>
       <ol className="mt-3 space-y-2 text-sm">
         {[
-          "Paste your advert, or skip and write one.",
+          "Tap Start a listing. Got an advert already? Paste its text to save typing.",
           "Join free and add your car with a photo.",
           "Check the details we filled in, then post.",
         ].map((step, i) => (

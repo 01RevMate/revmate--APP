@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowLeftRight,
-  ArrowRight,
-  ClipboardPaste,
-  Handshake,
-  Search,
-  Share2,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Handshake, Search, Share2 } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
-import { parsePastedAdvert } from "@/lib/advertPaste";
+import { isLinkOnly } from "@/lib/advertPaste";
+import { AdvertTextBox } from "@/components/AdvertTextBox";
 import {
-  PENDING_ADVERT_MAX,
+  clearPendingAdvert,
   readPendingAdvertDetails,
   savePendingAdvert,
 } from "@/lib/pendingAdvert";
@@ -84,9 +77,10 @@ function SwapFreePage() {
 
   // Saved as they type, so a reload or a slow first tap loses nothing.
   useEffect(() => {
-    if (ready && (text.trim() || wanted.trim())) savePendingAdvert(text, { wanted, kind: "swap" });
+    const keep = isLinkOnly(text) ? "" : text;
+    if (ready && (keep.trim() || wanted.trim() || isLinkOnly(text)))
+      savePendingAdvert(keep, { wanted, kind: "swap" });
   }, [ready, text, wanted]);
-  const found = useMemo(() => (text.trim() ? parsePastedAdvert(text) : null), [text]);
 
   useEffect(() => {
     countVisit("swap-free", getAttribution()?.source ?? "direct");
@@ -94,7 +88,10 @@ function SwapFreePage() {
 
   function carryOn() {
     if (!ready) return;
-    if (text.trim() || wanted.trim()) savePendingAdvert(text, { wanted, kind: "swap" });
+    // A bare Facebook link is never kept: they write the advert on RevMate instead.
+    const keep = isLinkOnly(text) ? "" : text;
+    if (keep.trim() || wanted.trim()) savePendingAdvert(keep, { wanted, kind: "swap" });
+    else clearPendingAdvert();
     if (user) void navigate({ to: "/sell", search: { garageCarId: undefined, swap: true } });
     else void navigate({ to: "/signup", search: { redirect: "/sell?swap=true" } });
   }
@@ -137,34 +134,19 @@ function SwapFreePage() {
             className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
           />
         </label>
-        <label className="block">
-          <span className="flex items-center gap-2 text-sm font-semibold">
-            <ClipboardPaste className="size-4 text-primary" />
-            Paste your advert <span className="font-normal text-muted-foreground">(optional)</span>
-          </span>
-          <textarea
-            ref={textBox}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={5}
-            maxLength={PENDING_ADVERT_MAX}
-            placeholder={"e.g. 2012 BMW 320d M Sport\n98k miles, full history…"}
-            className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
-          />
-        </label>
-        {found && found.removedContacts > 0 && (
-          <p className="-mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
-            We'll leave out your phone number and email.
-          </p>
-        )}
+        <AdvertTextBox
+          text={text}
+          onText={setText}
+          textRef={textBox}
+          placeholder={"e.g. 2012 BMW 320d M Sport\n98k miles, full history…"}
+        />
         <button
           type="button"
           onClick={carryOn}
           disabled={!ready}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-bold text-primary-foreground disabled:opacity-60"
         >
-          {user ? "Continue" : "Continue, it's free"} <ArrowRight className="size-5" />
+          Start a listing <ArrowRight className="size-5" />
         </button>
         <p className="-mt-2 text-center text-xs text-muted-foreground">
           Saved on this device only until you post it.

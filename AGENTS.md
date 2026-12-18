@@ -78,3 +78,5 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 - Admin → Promote (`src/lib/promoKit.ts`) shares short `?via=fb|wa|ig|tt|qr|x` links; `captureAttribution` maps them to a source and uses the page as the campaign, so Marketing counts them without long UTM strings.
 - Owner stats for posts/adverts come from `my_content_stats` (owner-only SECURITY DEFINER, counts only); shares are recorded once per member per day and `?via=` visits per item per day, so no viewer identities are ever exposed to the owner.
 - "Continue with Google" uses `@lovable.dev/cloud-auth-js` via `src/integrations/lovable`; new OAuth users get a random `@driverNNNNN` from `handle_new_user` (0098, never their email) and must pass `ConsentGate` (age + terms) like everyone else.
+- Home Same Brand/My Car browsing uses `feedFilterCarId` in `src/lib/feedCarFilter.ts`: no pick means all current garage makes, chips narrow it, and the composer's posted-as car never changes the filter; `community_feed` (0099) also matches adverts by their own make/model.
+- Sell/swap paste boxes treat a bare link as no text (`isLinkOnly`); RevMate never fetches Facebook content.

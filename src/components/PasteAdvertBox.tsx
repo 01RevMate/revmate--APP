@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ClipboardPaste, ChevronDown } from "lucide-react";
-import { parsePastedAdvert, type PastedAdvert } from "@/lib/advertPaste";
+import { ClipboardPaste, ChevronDown, Link2Off } from "lucide-react";
+import { isLinkOnly, parsePastedAdvert, type PastedAdvert } from "@/lib/advertPaste";
 import { clearPendingAdvert, readPendingAdvert } from "@/lib/pendingAdvert";
 
 /**
@@ -11,6 +11,7 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [fromEarlier, setFromEarlier] = useState(false);
+  const linkOnly = isLinkOnly(text);
 
   // An advert pasted on /sell-free before joining: open it ready to use.
   useEffect(() => {
@@ -44,12 +45,12 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
         </span>
         <span className="flex-1">
           <span className="block text-sm font-semibold">
-            {fromEarlier ? "Your advert is ready" : "Posted it somewhere else?"}
+            {fromEarlier ? "Your advert text is ready" : "Use text from an existing advert"}
           </span>
           <span className="block text-xs text-muted-foreground">
             {fromEarlier
               ? "Tap Fill in for me to use it"
-              : "Paste your advert and we'll fill this in"}
+              : "Optional: paste it and we'll fill this in"}
           </span>
         </span>
         <ChevronDown
@@ -58,14 +59,32 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
       </button>
       {open && (
         <div className="space-y-2 px-3 pb-3">
+          <label htmlFor="paste-advert" className="block text-sm font-semibold">
+            Paste your advert description
+          </label>
+          <p id="paste-advert-hint" className="-mt-1 text-xs text-muted-foreground">
+            Paste the text, not the Facebook link.
+          </p>
           <textarea
+            id="paste-advert"
+            aria-describedby="paste-advert-hint"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={5}
             maxLength={5000}
-            placeholder="Paste the text from your Facebook or other advert…"
+            placeholder="e.g. 2015 Ford Fiesta ST-2, £7,250 ono, 68k miles…"
             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
+          {linkOnly && (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2.5 text-sm leading-snug"
+            >
+              <Link2Off className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+              That's a link, and RevMate can't open Facebook adverts. Copy the advert's words
+              instead, or just fill in the form below yourself.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {!text && typeof navigator !== "undefined" && "clipboard" in navigator && (
               <button
@@ -78,7 +97,7 @@ export function PasteAdvertBox({ onFill }: { onFill: (advert: PastedAdvert) => v
             )}
             <button
               type="button"
-              disabled={!text.trim()}
+              disabled={!text.trim() || linkOnly}
               onClick={() => {
                 onFill(parsePastedAdvert(text));
                 clearPendingAdvert();

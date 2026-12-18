@@ -10,6 +10,16 @@ auctions, feed & badges) were run together on 20 October 2026. Left to do:
 the optional phone notifications setup. Step 30 (business profiles) was applied
 exactly as committed on 20 October 2026; types regenerated and photo count confirmed as 0.
 
+
+---
+
+## Prompt S3 — Same Brand feed shows adverts for all your garage makes
+
+Free to run yourself: Lovable Cloud → Database → SQL editor, paste
+`sql-to-run/52_same_brand_adverts.sql`, Run. Or ask Lovable:
+
+> Run the SQL in `sql-to-run/52_same_brand_adverts.sql` exactly as written. It only replaces the `public.community_feed` function. Don't change any other code.
+
 ---
 
 ## Prompt S2 — safe usernames for new accounts (applied)

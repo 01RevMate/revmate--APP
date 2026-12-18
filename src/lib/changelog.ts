@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Home → Same Brand now shows cars for sale for every make in your garage (for example BMW and Volkswagen), not just one. Tap a brand chip to narrow it, or All my brands to go back. Picking which car you post as no longer changes what you're browsing.",
+      "Sell and swap links: Start a listing is the main button. Pasting text from an old advert is an optional shortcut, and if you paste just a Facebook link it explains to copy the advert's words instead.",
       "Joining now starts with a simple choice: Continue with Google or Continue with email, on the sign-up page and the join pop-up. Inside the Facebook, Instagram or TikTok browser, where Google blocks sign-in, it explains how to open RevMate in your browser instead. You can now log in or sign up with Google. New Google accounts still confirm their age and agree to the terms first, and get a random username (never their email) that they can change in Settings.",
       "New short link revmate.co.uk/swap opens the swap feed, and sharing it on Facebook or WhatsApp now shows a proper \"Cars up for swap\" picture card.",
       "Messages has a fresh iPhone-style look: a Chats list with search and a blue dot for unread chats, and conversations with blue bubbles for your messages, a frosted header and a rounder message box.",
@@ -93,6 +95,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0095_harden_post_edit_window_step_47.sql",
       "drizzle/migrations/0097_content_stats.sql",
       "drizzle/migrations/0098_safe_new_user_usernames.sql",
+      "drizzle/migrations/0099_same_brand_adverts.sql",
     ],
   },
   {

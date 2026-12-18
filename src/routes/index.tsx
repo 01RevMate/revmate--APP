@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
 import { fetchFeed, fetchMyLikedPostIds, type PostWithAuthor } from "@/lib/posts";
 import { fetchForYouFeed } from "@/lib/engagement";
+import { brandChoices, brandSummary, carChoices, feedFilterCarId } from "@/lib/feedCarFilter";
 import { useEngagementFeatures } from "@/lib/features";
 import { StoriesRow } from "@/components/Stories";
 import { FeedHighlights } from "@/components/FeedHighlights";
@@ -117,11 +118,12 @@ function HomeContent() {
   const [composerOpen, setComposerOpen] = useState(false);
   function changeScope(next: FeedScope) {
     setScope(next);
+    setPickedCarId(null);
   }
   const [category, setCategory] = useState<CategoryFilter>("all");
-  // A car chosen in the composer also focuses My Car/Same Brand on that car.
-  // Until then, the feed can show matches for every current car in the garage.
-  const [sessionFilterCarId, setSessionFilterCarId] = useState<string | null>(null);
+  // My Car / Same Brand match every current garage car until the member picks
+  // one brand or car below the tabs. The car they post as never changes this.
+  const [pickedCarId, setPickedCarId] = useState<string | null>(null);
 
   const { data: garage } = useQuery({
     queryKey: ["garage", user?.id],
@@ -142,13 +144,19 @@ function HomeContent() {
     () => (garage ?? []).filter((c) => c.ownership_status !== "previous"),
     [garage],
   );
-  // Posting as a specific car pins My Car/Same Brand to that car — no need to ask.
+  // The car they usually post as (only preselects the composer).
   const activeCar = useMemo(
     () => currentCars.find((c) => c.id === profile?.active_garage_car_id) ?? null,
     [currentCars, profile?.active_garage_car_id],
   );
   const hasGarageCars = currentCars.length > 0;
-  const filterCarId = sessionFilterCarId ?? activeCar?.id ?? null;
+  const filterCarId = feedFilterCarId(scope, pickedCarId, currentCars);
+  const feedCarChoices =
+    scope === "same_brand"
+      ? brandChoices(currentCars)
+      : scope === "my_car"
+        ? carChoices(currentCars)
+        : [];
   const {
     data: pages,
     isLoading: feedLoading,
@@ -280,6 +288,38 @@ function HomeContent() {
                   />
                   <CategoryMenu category={category} onCategoryChange={setCategory} />
                 </div>
+                {user && feedCarChoices.length > 1 && (
+                  <div
+                    role="group"
+                    aria-label={scope === "same_brand" ? "Choose a brand" : "Choose a car"}
+                    className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:px-0"
+                  >
+                    {[
+                      {
+                        carId: null as string | null,
+                        label: scope === "same_brand" ? "All my brands" : "All my cars",
+                      },
+                      ...feedCarChoices,
+                    ].map((choice) => {
+                      const on = filterCarId === choice.carId;
+                      return (
+                        <button
+                          key={choice.carId ?? "all"}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setPickedCarId(choice.carId)}
+                          className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+                            on
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-black/[0.05] text-foreground hover:bg-black/10 dark:bg-white/[0.08] dark:hover:bg-white/15"
+                          }`}
+                        >
+                          {choice.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {engagement && <FeedHighlights />}
 
                 {!user ? null : scope === "my_groups" ? (
@@ -322,8 +362,7 @@ function HomeContent() {
                           }}
                           requiredCarIdentity={scope === "my_car" || scope === "same_brand"}
                           garageCars={currentCars}
-                          preferredGarageCarId={filterCarId}
-                          onGarageCarSelected={setSessionFilterCarId}
+                          preferredGarageCarId={filterCarId ?? activeCar?.id ?? null}
                           audience={scope === "friends" ? "friends" : "public"}
                         />
                       </DialogContent>
@@ -394,6 +433,8 @@ function HomeContent() {
                   <div className="mx-3 rounded-lg border border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground sm:mx-0">
                     {scope === "my_car"
                       ? "No posts about your car yet — be the first."
+                      : scope === "same_brand" && !filterCarId && currentCars.length > 0
+                        ? `No posts about ${brandSummary(currentCars)} here yet.`
                       : scope === "friends" && following?.length === 0
                         ? "You are not following anyone yet — visit a profile and tap Follow."
                         : scope === "friends"

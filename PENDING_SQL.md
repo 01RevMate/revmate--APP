@@ -11,6 +11,20 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 0. Same Brand feed: adverts for every make in your garage
+
+- File: `drizzle/migrations/0099_same_brand_adverts.sql` (`sql-to-run/52_same_brand_adverts.sql`).
+- Added: 2026-12-18
+- Needed by: Home → Same Brand (and My Car) → For Sale. Before it runs, adverts
+  only match through the car they were "posted as", so a member with a BMW and a
+  VW can miss BMW adverts. The new brand chips still work; they just show fewer
+  adverts until this runs.
+- Replaces one function, `community_feed`, with the same version plus an extra
+  match on the advert's own make/model. Still runs with the viewer's own
+  permissions, so post visibility, blocks and For Sale rules are unchanged.
+  Nothing is deleted; safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).

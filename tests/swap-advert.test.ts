@@ -55,3 +55,17 @@ describe("guessMakeModel", () => {
     expect(g("Audi £4500")).toEqual({ make: "Audi", model: "" });
   });
 });
+
+import { isLinkOnly } from "../src/lib/advertPaste";
+describe("isLinkOnly", () => {
+  test("a bare Facebook link", () => {
+    expect(isLinkOnly("https://www.facebook.com/marketplace/item/123456789/")).toBe(true);
+    expect(isLinkOnly("  facebook.com/share/p/abc123  ")).toBe(true);
+    expect(isLinkOnly("https://fb.me/abcd https://m.facebook.com/x")).toBe(true);
+  });
+  test("real advert text, even with a link in it", () => {
+    expect(isLinkOnly("2015 Ford Fiesta ST-2 £7,250 68k miles")).toBe(false);
+    expect(isLinkOnly("BMW 320d, 98k, swap for golf https://facebook.com/x")).toBe(false);
+    expect(isLinkOnly("")).toBe(false);
+  });
+});

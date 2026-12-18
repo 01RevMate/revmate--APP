@@ -130,3 +130,20 @@ export function parsePastedAdvert(raw: string): PastedAdvert {
     removedContacts: removed,
   };
 }
+
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b(?:m\.)?(?:facebook|fb)\.(?:com|me|watch)\/\S*/gi;
+
+/**
+ * True when what was pasted is just a link (e.g. a Facebook Marketplace URL)
+ * with no advert text. RevMate never opens those links, so the member is
+ * asked to paste the words instead.
+ */
+export function isLinkOnly(raw: string): boolean {
+  const text = raw.trim();
+  if (!text) return false;
+  if (!URL_RE.test(text)) return false;
+  URL_RE.lastIndex = 0;
+  const rest = text.replace(URL_RE, " ").replace(/[^A-Za-z0-9£]+/g, "");
+  URL_RE.lastIndex = 0;
+  return rest.length < 8;
+}
