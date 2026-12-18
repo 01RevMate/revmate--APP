@@ -80,3 +80,4 @@ are in `APP_STORE_GUIDE.md`; payments and deals are in `MONETISATION_SETUP.md`.
 - "Continue with Google" uses `@lovable.dev/cloud-auth-js` via `src/integrations/lovable`; new OAuth users get a random `@driverNNNNN` from `handle_new_user` (0098, never their email) and must pass `ConsentGate` (age + terms) like everyone else.
 - Home Same Brand/My Car browsing uses `feedFilterCarId` in `src/lib/feedCarFilter.ts`: no pick means all current garage makes, chips narrow it, and the composer's posted-as car never changes the filter; `community_feed` (0099) also matches adverts by their own make/model.
 - Sell/swap paste boxes treat a bare link as no text (`isLinkOnly`); RevMate never fetches Facebook content.
+- Buy & Sell and /swaps put the newest live adverts in their server HTML (<noscript> links + ItemList JSON-LD) via `fetchListingLinksSeo` (signed-out read, server only); listing pages and the sitemap already carry their own SEO.

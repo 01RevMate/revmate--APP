@@ -227,3 +227,45 @@ export function fetchBusinessSeo(id: string) {
     };
   });
 }
+
+/** One live advert as search engines and link readers see it on Buy & Sell. */
+export type ListingLinkSeo = {
+  id: string;
+  title: string;
+  price: number | null;
+  open_to_swaps: boolean;
+  type: string;
+  mileage: number | null;
+  photo: string | null;
+};
+
+/**
+ * The newest live adverts for the Buy & Sell and swap pages, so their HTML
+ * lists real adverts before the app loads (Google, link previews and AI
+ * readers that don't run the app). Signed-out read: only what any visitor may
+ * see. Runs on the server only; in the app the page loads its own list.
+ */
+export function fetchListingLinksSeo(opts: { swapsOnly?: boolean } = {}) {
+  if (typeof window !== "undefined") return Promise.resolve(null);
+  return safely(async (): Promise<ListingLinkSeo[]> => {
+    let q = supabase
+      .from("listings")
+      .select("id, title, price, open_to_swaps, type, mileage, photos")
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(48);
+    if (opts.swapsOnly) q = q.eq("open_to_swaps", true).eq("type", "car");
+    const { data } = await q;
+    return (data ?? [])
+      .filter((l) => !/\bqa test\b/i.test(l.title))
+      .map((l) => ({
+        id: l.id,
+        title: l.title,
+        price: l.price,
+        open_to_swaps: l.open_to_swaps,
+        type: l.type,
+        mileage: l.mileage,
+        photo: l.photos?.[0] ?? null,
+      }));
+  });
+}

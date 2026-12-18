@@ -30,6 +30,7 @@ export const RELEASES: Release[] = [
     status: "needs_database_update",
     highlights: [
       "Home → Same Brand now shows cars for sale for every make in your garage (for example BMW and Volkswagen), not just one. Tap a brand chip to narrow it, or All my brands to go back. Picking which car you post as no longer changes what you're browsing.",
+      "Buy & Sell and the swap feed now include the newest live adverts in the page itself, so Google and other search tools can find and list them.",
       "Campaign links are simpler: each one has a single button that does what it says. revmate.co.uk/go/swap is new and goes straight to a swap advert; Fuel, EV chargers and Meets open their pages with no sign-up. The extras are tucked under More on RevMate and How it works.",
       "Sell and swap links: Start a listing is the main button. Pasting text from an old advert is an optional shortcut, and if you paste just a Facebook link it explains to copy the advert's words instead.",
       "Joining now starts with a simple choice: Continue with Google or Continue with email, on the sign-up page and the join pop-up. Inside the Facebook, Instagram or TikTok browser, where Google blocks sign-in, it explains how to open RevMate in your browser instead. You can now log in or sign up with Google. New Google accounts still confirm their age and agree to the terms first, and get a random username (never their email) that they can change in Settings.",

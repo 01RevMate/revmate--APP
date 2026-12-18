@@ -56,6 +56,8 @@ import { toast } from "sonner";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useAuth } from "@/hooks/useAuth";
 import { seo } from "@/lib/seo";
+import { fetchListingLinksSeo } from "@/lib/seoData";
+import { CrawlableListings, listingItemList } from "@/components/CrawlableListings";
 import { MarketListingCard } from "@/components/MarketListingCard";
 import {
   fetchMarketListings,
@@ -110,8 +112,11 @@ export const Route = createFileRoute("/marketplace/")({
       : search["type"] === "car" || search["type"] === "part"
         ? { type: search["type"] }
         : {},
-  head: () =>
+  // Server only: the newest live adverts go into the HTML for Google.
+  loader: () => fetchListingLinksSeo(),
+  head: ({ loaderData }) =>
     seo({
+      jsonLd: listingItemList(loaderData ?? null, "Cars and parts for sale on RevMate"),
       title: "Used Cars & Car Parts for Sale in the UK — RevMate Buy & Sell",
       description:
         "Browse used cars and car parts for sale from UK enthusiasts on RevMate. See prices, mileage, photos and price drops, and message sellers directly.",
@@ -121,6 +126,7 @@ export const Route = createFileRoute("/marketplace/")({
 });
 
 function MarketplacePage() {
+  const seoListings = Route.useLoaderData();
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
   const queryClient = useQueryClient();
@@ -389,6 +395,7 @@ function MarketplacePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
+      <CrawlableListings listings={seoListings ?? null} />
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Buy & Sell</h1>

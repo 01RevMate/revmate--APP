@@ -12,10 +12,15 @@ import { fetchSwapListings } from "@/lib/marketplace";
 import { isSwapListing, swapTags } from "@/lib/swaps";
 import { dealIntent, INTENT_INFO, type DealIntent } from "@/lib/dealIntent";
 import { seo } from "@/lib/seo";
+import { fetchListingLinksSeo } from "@/lib/seoData";
+import { CrawlableListings, listingItemList } from "@/components/CrawlableListings";
 
 export const Route = createFileRoute("/swaps")({
-  head: () =>
+  // Server only: the newest live swap adverts go into the HTML for Google.
+  loader: () => fetchListingLinksSeo({ swapsOnly: true }),
+  head: ({ loaderData }) =>
     seo({
+      jsonLd: listingItemList(loaderData ?? null, "Cars up for swap on RevMate"),
       title: "Cars up for swap — RevMate",
       description:
         "Browse UK car swaps on RevMate. See photos and what each owner would swap for, message them free, and post your own car in a couple of minutes.",
@@ -31,6 +36,7 @@ export const Route = createFileRoute("/swaps")({
 });
 
 function SwapsPage() {
+  const seoListings = Route.useLoaderData();
   const { user } = useAuth();
   const { open } = useAuthModal();
   const [query, setQuery] = useState("");
@@ -55,6 +61,7 @@ function SwapsPage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-5 sm:py-7">
+      <CrawlableListings listings={seoListings ?? null} />
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><ArrowLeftRight className="size-6 text-primary" /> Car swaps</h1>
