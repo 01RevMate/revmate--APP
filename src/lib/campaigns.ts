@@ -60,7 +60,7 @@ export const CAMPAIGNS: Campaign[] = [
   },
   {
     slug: "swap",
-    emoji: "🔁",
+    emoji: "🤝",
     headline: "Swap your car",
     sub: "Post your car, say what you'd swap for, and let offers come to you. Free.",
     points: ["Free swap adverts", "Offers and messages in the app", "Seen by real UK car people"],

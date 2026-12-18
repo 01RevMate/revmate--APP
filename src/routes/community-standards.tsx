@@ -19,7 +19,7 @@ const rules = [
   ],
   [
     "Keep discussions relevant",
-    "Use All Cars for general automotive discussion. My Car and Same Brand use the car you post as. Group discussions stay inside the selected group and must follow its rules.",
+    "Use All Cars for general automotive discussion. My Car and Same Brand show posts for the cars in your garage, and you can narrow them to one car or brand. Group discussions stay inside the selected group and must follow its rules.",
   ],
   [
     "Your profile owns your garage",
