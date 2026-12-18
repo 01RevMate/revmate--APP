@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check } from "lucide-react";
-import { FoundingSpotsNote } from "@/components/FoundingMember";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
@@ -25,9 +24,12 @@ export const Route = createFileRoute("/go/$campaign")({
         },
         { name: "robots", content: "noindex, follow" },
         { property: "og:title", content: title },
-        ...(params.campaign === "sell"
+        ...(params.campaign === "sell" || params.campaign === "swap"
           ? [
-              { property: "og:image", content: `${PRIMARY_ORIGIN}/og-sell-free.png` },
+              {
+                property: "og:image",
+                content: `${PRIMARY_ORIGIN}/${params.campaign === "swap" ? "og-swaps" : "og-sell-free"}.png`,
+              },
               { property: "og:image:width", content: "1200" },
               { property: "og:image:height", content: "630" },
             ]
@@ -50,6 +52,29 @@ function CampaignPage() {
     trackAdEvent("ViewContent", { content_id: slug, content_type: "product" });
   }, [slug]);
 
+  const others = CAMPAIGNS.filter((x) => x.slug !== c?.slug);
+  const menu = (
+    <ul className="mt-2 space-y-2">
+      {others.map((x) => (
+        <li key={x.slug}>
+          <Link
+            to={x.to}
+            className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted/50"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+              <EmojiIcon emoji={x.emoji} className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{x.cta}</span>
+              <span className="block truncate text-xs text-muted-foreground">{x.headline}</span>
+            </span>
+            <ArrowRight className="size-4 text-muted-foreground" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <main className="mx-auto max-w-md px-4 pb-10 pt-4">
       <InAppBrowserTip />
@@ -69,13 +94,7 @@ function CampaignPage() {
               {c.headline}
             </h1>
             <p className="mt-2 text-white/85">{c.sub}</p>
-            <ul className="mt-4 space-y-1.5 text-sm">
-              {c.points.map((p) => (
-                <li key={p} className="flex items-center gap-2">
-                  <Check className="size-4 text-emerald-400" /> {p}
-                </li>
-              ))}
-            </ul>
+            {/* The one thing this link promises. */}
             <Link
               to={c.to}
               className="mt-6 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-lg font-bold text-neutral-900"
@@ -95,40 +114,42 @@ function CampaignPage() {
         )}
       </div>
 
-      {!user && (
-        <div className="mt-4 space-y-2">
-          <FoundingSpotsNote />
-          <Link
-            to="/signup"
-            className="flex min-h-12 items-center justify-center rounded-2xl border border-input font-semibold"
-          >
-            Join RevMate free
-          </Link>
-        </div>
+      {c ? (
+        <>
+          <ul className="mt-4 space-y-1.5 px-1 text-sm text-muted-foreground">
+            {c.points.map((p) => (
+              <li key={p} className="flex items-center gap-2">
+                <Check className="size-4 shrink-0 text-emerald-500" aria-hidden /> {p}
+              </li>
+            ))}
+          </ul>
+          <details className="group mt-8">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl px-1 text-sm font-semibold text-muted-foreground">
+              More on RevMate
+              <ChevronDown
+                className="size-4 transition-transform group-open:rotate-180"
+                aria-hidden
+              />
+            </summary>
+            {menu}
+          </details>
+        </>
+      ) : (
+        <>
+          <h2 className="mt-6 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Pick what you need
+          </h2>
+          {menu}
+          {!user && (
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              New here?{" "}
+              <Link to="/signup" className="font-medium underline">
+                Join RevMate free
+              </Link>
+            </p>
+          )}
+        </>
       )}
-
-      <h2 className="mt-8 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        {c ? "More on RevMate" : "Pick what you need"}
-      </h2>
-      <ul className="mt-2 space-y-2">
-        {CAMPAIGNS.filter((x) => x.slug !== c?.slug).map((x) => (
-          <li key={x.slug}>
-            <Link
-              to={x.to}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted/50"
-            >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-                <EmojiIcon emoji={x.emoji} className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{x.cta}</span>
-                <span className="block truncate text-xs text-muted-foreground">{x.headline}</span>
-              </span>
-              <ArrowRight className="size-4 text-muted-foreground" />
-            </Link>
-          </li>
-        ))}
-      </ul>
     </main>
   );
 }

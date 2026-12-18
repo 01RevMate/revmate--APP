@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftRight, ArrowRight, Handshake, Search, Share2 } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, ChevronDown, Handshake, Search, Share2 } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
@@ -134,12 +134,6 @@ function SwapFreePage() {
             className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
           />
         </label>
-        <AdvertTextBox
-          text={text}
-          onText={setText}
-          textRef={textBox}
-          placeholder={"e.g. 2012 BMW 320d M Sport\n98k miles, full history…"}
-        />
         <button
           type="button"
           onClick={carryOn}
@@ -149,54 +143,74 @@ function SwapFreePage() {
           Start a listing <ArrowRight className="size-5" />
         </button>
         <p className="-mt-2 text-center text-xs text-muted-foreground">
-          Saved on this device only until you post it.
+          {user ? (
+            "Free, takes a couple of minutes."
+          ) : (
+            <>
+              Free. Join in a minute, then add your car. Already on RevMate?{" "}
+              <Link
+                to="/login"
+                search={{ redirect: "/sell?swap=true" }}
+                className="font-medium underline"
+              >
+                Log in
+              </Link>
+            </>
+          )}
         </p>
+        <AdvertTextBox
+          text={text}
+          onText={setText}
+          textRef={textBox}
+          placeholder={"e.g. 2012 BMW 320d M Sport\n98k miles, full history…"}
+        />
+        {(wanted.trim() || (text.trim() && !isLinkOnly(text))) && (
+          <p className="text-center text-xs text-muted-foreground">
+            Saved on this device only until you post it.
+          </p>
+        )}
       </section>
 
-      <ul className="mt-6 space-y-3">
-        {PERKS.map(({ icon: Icon, colour, title, text: body }) => (
-          <li key={title} className="flex items-center gap-3">
-            <span
-              className={`app-icon flex size-10 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
-            >
-              <Icon className="size-5" />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold">{title}</span>
-              <span className="block text-xs text-muted-foreground">{body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <details className="group mt-8 rounded-2xl bg-muted/40 p-3">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-1 text-sm font-semibold">
+          How it works
+          <ChevronDown
+            className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <ul className="mt-3 space-y-3">
+          {PERKS.map(({ icon: Icon, colour, title, text: body }) => (
+            <li key={title} className="flex items-center gap-3">
+              <span
+                className={`app-icon flex size-10 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
+              >
+                <Icon className="size-5" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="block text-xs text-muted-foreground">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
 
-      <h2 className="mt-8 px-1 text-base font-bold">How it works</h2>
-      <ol className="mt-3 space-y-2 text-sm">
-        {[
-          "Say what you'd swap for. Paste your advert if you have one.",
-          "Join free, pick your car and add photos.",
-          "Get swap offers and agree the details in the app.",
-        ].map((step, i) => (
-          <li key={step} className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">
-              {i + 1}
-            </span>
-            {step}
-          </li>
-        ))}
-      </ol>
+        <ol className="mt-4 space-y-2 text-sm">
+          {[
+            "Say what you'd swap for and tap Start a listing.",
+            "Join free, pick your car and add photos.",
+            "Get swap offers and agree the details in the app.",
+          ].map((step, i) => (
+            <li key={step} className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </details>
 
-      {!user && (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already on RevMate?{" "}
-          <Link
-            to="/login"
-            search={{ redirect: "/sell?swap=true" }}
-            className="font-medium underline"
-          >
-            Log in
-          </Link>
-        </p>
-      )}
       <p className="mt-3 text-center text-xs text-muted-foreground">
         Only post your own car. RevMate isn't part of the swap.{" "}
         <Link to="/swaps" className="underline">

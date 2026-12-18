@@ -8,6 +8,7 @@ export type CampaignLink =
   | "/ev-chargers"
   | "/sell"
   | "/sell-free"
+  | "/swap-free"
   | "/meets"
   | "/marketplace"
   | "/cars"
@@ -58,6 +59,16 @@ export const CAMPAIGNS: Campaign[] = [
     to: "/sell-free",
   },
   {
+    slug: "swap",
+    emoji: "🔁",
+    headline: "Swap your car",
+    sub: "Post your car, say what you'd swap for, and let offers come to you. Free.",
+    points: ["Free swap adverts", "Offers and messages in the app", "Seen by real UK car people"],
+    cta: "Start a swap listing",
+    // Works before joining, then signs up and lands on the swap advert form.
+    to: "/swap-free",
+  },
+  {
     slug: "meets",
     emoji: "🏁",
     headline: "Car meets near you",
@@ -90,7 +101,7 @@ export const CAMPAIGNS: Campaign[] = [
   },
 ];
 
-/** The link-in-bio page (and anything unknown) shows every campaign. */
+/** The link-in-bio page (and anything unknown) shows every campaign as a menu. */
 export function findCampaign(slug: string): Campaign | null {
   return CAMPAIGNS.find((c) => c.slug === slug) ?? null;
 }

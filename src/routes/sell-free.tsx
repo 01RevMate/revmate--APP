@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BadgePoundSterling, MessageCircle, Search, Share2 } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  BadgePoundSterling,
+  MessageCircle,
+  Search,
+  Share2,
+} from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
@@ -108,7 +115,7 @@ function SellFreePage() {
           Sell your car free
         </h1>
         <p className="relative mt-2 text-white/80">
-          Already posted it on Facebook? Paste the same advert here and it's ready in seconds.
+          List your car in a couple of minutes. No fees, ever.
         </p>
       </section>
 
@@ -122,7 +129,20 @@ function SellFreePage() {
           Start a listing <ArrowRight className="size-5" />
         </button>
         <p className="text-center text-xs text-muted-foreground">
-          {user ? "Free, takes a couple of minutes." : "Free. Join in a minute, then add your car."}
+          {user ? (
+            "Free, takes a couple of minutes."
+          ) : (
+            <>
+              Free. Join in a minute, then add your car. Already on RevMate?{" "}
+              <Link
+                to="/login"
+                search={{ redirect: "/sell?car=true" }}
+                className="font-medium underline"
+              >
+                Log in
+              </Link>
+            </>
+          )}
         </p>
         <AdvertTextBox
           text={text}
@@ -137,50 +157,46 @@ function SellFreePage() {
         )}
       </section>
 
-      <ul className="mt-6 space-y-3">
-        {PERKS.map(({ icon: Icon, colour, title, text: body }) => (
-          <li key={title} className="flex items-center gap-3">
-            <span
-              className={`app-icon flex size-10 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
-            >
-              <Icon className="size-5" />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold">{title}</span>
-              <span className="block text-xs text-muted-foreground">{body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <details className="group mt-8 rounded-2xl bg-muted/40 p-3">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between px-1 text-sm font-semibold">
+          How it works
+          <ChevronDown
+            className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <ul className="mt-3 space-y-3">
+          {PERKS.map(({ icon: Icon, colour, title, text: body }) => (
+            <li key={title} className="flex items-center gap-3">
+              <span
+                className={`app-icon flex size-10 shrink-0 items-center justify-center rounded-full text-white ${colour}`}
+              >
+                <Icon className="size-5" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="block text-xs text-muted-foreground">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
 
-      <h2 className="mt-8 px-1 text-base font-bold">How it works</h2>
-      <ol className="mt-3 space-y-2 text-sm">
-        {[
-          "Tap Start a listing. Got an advert already? Paste its text to save typing.",
-          "Join free and add your car with a photo.",
-          "Check the details we filled in, then post.",
-        ].map((step, i) => (
-          <li key={step} className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">
-              {i + 1}
-            </span>
-            {step}
-          </li>
-        ))}
-      </ol>
+        <ol className="mt-4 space-y-2 text-sm">
+          {[
+            "Tap Start a listing. Got an advert already? Paste its text to save typing.",
+            "Join free and add your car with a photo.",
+            "Check the details we filled in, then post.",
+          ].map((step, i) => (
+            <li key={step} className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-bold text-background">
+                {i + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </details>
 
-      {!user && (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already on RevMate?{" "}
-          <Link
-            to="/login"
-            search={{ redirect: "/sell?car=true" }}
-            className="font-medium underline"
-          >
-            Log in
-          </Link>
-        </p>
-      )}
       <p className="mt-3 text-center text-xs text-muted-foreground">
         Only post your own car.{" "}
         <Link to="/marketplace" className="underline">

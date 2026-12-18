@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
+import { ChevronDown, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { CAMPAIGNS } from "@/lib/campaigns";
 import { looseDb } from "@/lib/looseDb";
@@ -46,25 +46,44 @@ export function AdminMarketing() {
       <div>
         <h3 className="font-semibold">Your links</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Put the <strong>bio link</strong> in your TikTok profile. Use a page link in each post's
-          caption or comments, and the <strong>ad link</strong> as the website in TikTok Ads
-          Manager, so ad visits are counted separately.
+          Put the <strong>bio link</strong> in your TikTok profile. For a post, copy the link for
+          what it's about. Each one opens straight onto that page.
         </p>
         <p className="mt-2 rounded-xl bg-muted/60 p-3 text-sm">
           Posting on Facebook or WhatsApp? Use <strong>Admin → Promote</strong> instead. Its links
           are short and count each app separately.
         </p>
         <ul className="mt-3 space-y-2">
-          <LinkRow label="Bio link (everything)" url={`${PRIMARY_ORIGIN}/go/tiktok`} />
+          <LinkRow label="📱 Bio link (everything)" url={`${PRIMARY_ORIGIN}/go/tiktok`} />
           {CAMPAIGNS.map((c) => (
             <LinkRow
               key={c.slug}
-              label={`${c.emoji} ${c.headline}`}
+              label={`${c.emoji} ${c.cta}`}
               url={`${PRIMARY_ORIGIN}/go/${c.slug}`}
-              adUrl={`${PRIMARY_ORIGIN}/go/${c.slug}?utm_source=tiktok&utm_medium=paid&utm_campaign=${c.slug}`}
             />
           ))}
         </ul>
+        <details className="group mt-3 rounded-xl border border-border p-3">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-sm font-semibold">
+            Advanced: TikTok paid ad links
+            <ChevronDown
+              className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Only for the website box in TikTok Ads Manager, so ad visits are counted separately.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {CAMPAIGNS.map((c) => (
+              <LinkRow
+                key={c.slug}
+                label={`${c.emoji} ${c.cta} (ad)`}
+                url={`${PRIMARY_ORIGIN}/go/${c.slug}?utm_source=tiktok&utm_medium=paid&utm_campaign=${c.slug}`}
+              />
+            ))}
+          </ul>
+        </details>
       </div>
 
       <div>
@@ -124,28 +143,22 @@ export function AdminMarketing() {
   );
 }
 
-function LinkRow({ label, url, adUrl }: { label: string; url: string; adUrl?: string }) {
+function LinkRow({ label, url }: { label: string; url: string }) {
   return (
-    <li className="rounded-xl border border-border p-3">
-      <p className="truncate text-sm font-semibold">{label}</p>
-      <div className="mt-1 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => copy(url)}
-          className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-semibold"
-        >
-          <Copy className="size-3" /> {url.replace(/^https:\/\//, "")}
-        </button>
-        {adUrl && (
-          <button
-            type="button"
-            onClick={() => copy(adUrl)}
-            className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs font-semibold"
-          >
-            <Copy className="size-3" /> TikTok ads only
-          </button>
-        )}
-      </div>
+    <li className="flex items-center gap-3 rounded-xl border border-border p-3">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{label}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {url.replace(/^https:\/\//, "")}
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={() => copy(url)}
+        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+      >
+        <Copy className="size-4" aria-hidden /> Copy link
+      </button>
     </li>
   );
 }
