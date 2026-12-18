@@ -13,12 +13,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt S3 — Same Brand feed shows adverts for all your garage makes
+## Prompt S3 — Same Brand feed adverts (applied)
 
-Free to run yourself: Lovable Cloud → Database → SQL editor, paste
-`sql-to-run/52_same_brand_adverts.sql`, Run. Or ask Lovable:
-
-> Run the SQL in `sql-to-run/52_same_brand_adverts.sql` exactly as written. It only replaces the `public.community_feed` function. Don't change any other code.
+Applied by the owner in the SQL editor on 18 December 2026. The SQL is at `sql-to-run/applied/52_same_brand_adverts.sql`. No further run is needed.
 
 ---
 
