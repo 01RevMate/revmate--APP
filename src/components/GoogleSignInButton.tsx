@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
+import { keepAttributionForSignIn, withAttribution } from "@/lib/attribution";
 import { detectInAppBrowser, IN_APP_NAMES, type InAppBrowser } from "@/lib/inAppBrowser";
 import { googleErrorToast, rememberAfterGoogle, takeAfterGoogle } from "@/lib/googleSignIn";
 
@@ -48,7 +49,7 @@ export function GoogleSignInButton({
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(withAttribution(window.location.href));
       toast.success("Link copied. Paste it into Safari or Chrome.");
     } catch {
       toast.error("Couldn't copy. Use ••• then Open in browser instead.");
@@ -63,6 +64,7 @@ export function GoogleSignInButton({
     }
     setBusy(true);
     rememberAfterGoogle(redirect);
+    keepAttributionForSignIn();
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,

@@ -54,6 +54,14 @@ export function useAdsConsent(): [AdsConsent, (v: "yes" | "no") => void] {
       // private browsing: remembered for this visit only
     }
     window.dispatchEvent(new Event(EVENT));
+    // Saying no also forgets the remembered campaign (src/lib/attribution.ts).
+    if (v === "no") {
+      try {
+        localStorage.removeItem("revmate:campaign");
+      } catch {
+        // nothing stored
+      }
+    }
     // Withdrawing consent: reload so the pixel's script is gone.
     if (v === "no" && loadedId) window.location.reload();
   }, []);

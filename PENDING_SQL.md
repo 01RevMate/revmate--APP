@@ -11,6 +11,16 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 0. Google sign-ups show their campaign
+
+- File: `drizzle/migrations/0102_google_signup_source.sql` (`sql-to-run/56_google_signup_source.sql`).
+- Added: 2026-12-19
+- Needed by: Admin → Marketing sign-ups for people who join with "Continue
+  with Google". Nothing breaks before it runs; those sign-ups just show as
+  "(none)".
+- Adds one function, `save_my_signup_source` (a brand-new account, first 2
+  days, saves its campaign once into `signup_sources`).
+
 ### 0. Invite friends
 
 - File: `drizzle/migrations/0101_invites.sql` (`sql-to-run/55_invites.sql`).

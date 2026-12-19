@@ -27,6 +27,11 @@ const STORAGE: { name: string; purpose: string }[] = [
   { name: "Age check", purpose: "Stops sign-up being retried straight away after an age check." },
   { name: "Ad cookies answer", purpose: "Remembers whether you allowed TikTok ad cookies." },
   {
+    name: "Campaign you came from",
+    purpose:
+      'Only if you allow ad cookies: the name of the RevMate link or advert you arrived from (for example "sell" and "facebook"), for 7 days, so we know which adverts work.',
+  },
+  {
     name: "Offline app files",
     purpose: "Lets the app open quickly and receive notifications if you turn them on.",
   },
@@ -36,7 +41,7 @@ function CookiesPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      updated="19 October 2026"
+      updated="19 December 2026"
       intro={
         <p>
           <strong>

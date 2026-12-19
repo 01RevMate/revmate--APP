@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Marketing now credits sign-ups to the right campaign more often: people who join with Google are counted, and (only if they allow ad cookies) a campaign is remembered for 7 days.",
       "RevMate news posts and sponsored posts now have the same thin divider line as other posts in the phone feed.",
       "Invite friends: find your own invite link in the menu, share it in one tap, and see how many friends have joined. Earn the Recruiter badge at 3 friends and RevMate Ambassador at 10.",
       "New RevMate Team chat in Messages: get help, tips and news from the RevMate team, and reply any time. You can mute group messages from the chat's info button; messages written just to you always arrive.",
@@ -105,6 +106,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0099_same_brand_adverts.sql",
       "drizzle/migrations/0100_team_inbox.sql",
       "drizzle/migrations/0101_invites.sql",
+      "drizzle/migrations/0102_google_signup_source.sql",
       "drizzle/migrations/0096_security_hardening_step_53.sql",
     ],
   },
