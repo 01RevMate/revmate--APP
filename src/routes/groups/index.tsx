@@ -30,6 +30,9 @@ import { CardGridSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
 
 export const Route = createFileRoute("/groups/")({
+  // ?create=true opens the new-group form (used by revmate.co.uk/go/groups).
+  validateSearch: (search: Record<string, unknown>): { create?: true } =>
+    search["create"] === true || search["create"] === "true" ? { create: true } : {},
   head: () =>
     seo({
       title: "Car clubs & owners groups — RevMate",
@@ -49,6 +52,11 @@ function GroupsPage() {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("discover");
   const [creating, setCreating] = useState(false);
+  const { create } = Route.useSearch();
+  // Arrived from a "Start a group" link: open the form once they're signed in.
+  useEffect(() => {
+    if (create && user) setCreating(true);
+  }, [create, user]);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -324,56 +332,57 @@ function GroupsPage() {
       )}
       {isLoading && <CardGridSkeleton />}
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {!isLoading && visibleGroups.map((group) => (
-          <Link
-            key={group.id}
-            to="/groups/$slug"
-            params={{ slug: group.slug }}
-            className="overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/50 hover:shadow-sm"
-          >
-            {groupCovers && (
-              <GroupCoverBanner
-                coverUrl={group.cover_url}
-                makeName={group.make_name}
-                className="aspect-[3/1]"
-              />
-            )}
-            <div className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                {/* relative + z-10 so it sits over the cover photo, not under it. */}
-                <div
-                  className={`relative z-10 rounded-[18px] ${groupCovers ? "-mt-11 bg-card p-1 shadow-md" : ""}`}
-                >
-                  <GroupIcon
-                    iconUrl={groupIconUrl(group)}
-                    makeName={group.make_name}
-                    className="size-12"
-                  />
-                </div>
-                {group.visibility === "private" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <Lock className="size-3.5" /> Private
-                  </span>
-                )}
-              </div>
-              <h2 className="mt-4 font-semibold">{group.name}</h2>
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                {group.description || "A RevMate community group."}
-              </p>
-              {(group.make_name || group.model_name) && (
-                <p className="mt-3 text-xs font-medium text-primary">
-                  {[group.make_name, group.model_name].filter(Boolean).join(" ")}
-                  {groupRules && groupRuleLabel(group) && (
-                    <span className="text-muted-foreground"> · owners only</span>
-                  )}
-                </p>
+        {!isLoading &&
+          visibleGroups.map((group) => (
+            <Link
+              key={group.id}
+              to="/groups/$slug"
+              params={{ slug: group.slug }}
+              className="overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/50 hover:shadow-sm"
+            >
+              {groupCovers && (
+                <GroupCoverBanner
+                  coverUrl={group.cover_url}
+                  makeName={group.make_name}
+                  className="aspect-[3/1]"
+                />
               )}
-              <p className="mt-3 text-xs text-muted-foreground">
-                {memberCountLabel(group.member_count)}
-              </p>
-            </div>
-          </Link>
-        ))}
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  {/* relative + z-10 so it sits over the cover photo, not under it. */}
+                  <div
+                    className={`relative z-10 rounded-[18px] ${groupCovers ? "-mt-11 bg-card p-1 shadow-md" : ""}`}
+                  >
+                    <GroupIcon
+                      iconUrl={groupIconUrl(group)}
+                      makeName={group.make_name}
+                      className="size-12"
+                    />
+                  </div>
+                  {group.visibility === "private" && (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Lock className="size-3.5" /> Private
+                    </span>
+                  )}
+                </div>
+                <h2 className="mt-4 font-semibold">{group.name}</h2>
+                <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                  {group.description || "A RevMate community group."}
+                </p>
+                {(group.make_name || group.model_name) && (
+                  <p className="mt-3 text-xs font-medium text-primary">
+                    {[group.make_name, group.model_name].filter(Boolean).join(" ")}
+                    {groupRules && groupRuleLabel(group) && (
+                      <span className="text-muted-foreground"> · owners only</span>
+                    )}
+                  </p>
+                )}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {memberCountLabel(group.member_count)}
+                </p>
+              </div>
+            </Link>
+          ))}
       </div>
       {!isLoading && !error && visibleGroups.length === 0 && (
         <div className="mt-8 rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">

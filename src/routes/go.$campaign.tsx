@@ -4,7 +4,7 @@ import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution, skipLandingInInstalledApp } from "@/lib/attribution";
-import { CAMPAIGNS, findCampaign } from "@/lib/campaigns";
+import { CAMPAIGNS, campaignHref, findCampaign, type Campaign } from "@/lib/campaigns";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
 import { EmojiIcon } from "@/components/EmojiIcon";
@@ -40,6 +40,14 @@ export const Route = createFileRoute("/go/$campaign")({
   component: CampaignPage,
 });
 
+/** Where a campaign button goes: straight there, or sign up first if it needs an account. */
+function ctaLink(c: Campaign, signedIn: boolean) {
+  if (c.signUpFirst && !signedIn) {
+    return { to: "/signup" as const, search: { redirect: campaignHref(c) } };
+  }
+  return { to: c.to, search: c.search };
+}
+
 function CampaignPage() {
   const { campaign: slug } = Route.useParams();
   const { user } = useAuth();
@@ -64,7 +72,7 @@ function CampaignPage() {
       {others.map((x) => (
         <li key={x.slug}>
           <Link
-            to={x.to}
+            {...(ctaLink(x, !!user) as { to: "/" })}
             className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted/50"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
@@ -102,7 +110,7 @@ function CampaignPage() {
             <p className="mt-2 text-white/85">{c.sub}</p>
             {/* The one thing this link promises. */}
             <Link
-              to={c.to}
+              {...(ctaLink(c, !!user) as { to: "/" })}
               className="mt-6 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-lg font-bold text-neutral-900"
             >
               {c.cta} <ArrowRight className="size-5" />

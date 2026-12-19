@@ -13,6 +13,8 @@ export type CampaignLink =
   | "/marketplace"
   | "/cars"
   | "/diagnose"
+  | "/groups"
+  | "/"
   | "/signup";
 
 export type Campaign = {
@@ -23,7 +25,19 @@ export type Campaign = {
   points: string[];
   cta: string;
   to: CampaignLink;
+  /** Extra query for `to`, e.g. { create: true } opens the new-group form. */
+  search?: Record<string, string | boolean>;
+  /** Needs an account: visitors sign up first, then land on `to`. */
+  signUpFirst?: boolean;
 };
+
+/** The full in-app address of a campaign's button, e.g. "/groups?create=true". */
+export function campaignHref(c: Pick<Campaign, "to" | "search">): string {
+  const q = new URLSearchParams(
+    Object.entries(c.search ?? {}).map(([k, v]) => [k, String(v)]),
+  ).toString();
+  return q ? `${c.to}?${q}` : c.to;
+}
 
 export const CAMPAIGNS: Campaign[] = [
   {
@@ -67,6 +81,34 @@ export const CAMPAIGNS: Campaign[] = [
     cta: "Start a swap listing",
     // Works before joining, then signs up and lands on the swap advert form.
     to: "/swap-free",
+  },
+  {
+    slug: "showcase",
+    emoji: "📸",
+    headline: "Show off your car",
+    sub: "Post your car with a few photos and get likes and comments from real UK car people. Free.",
+    points: [
+      "Photos and your build story",
+      "Likes and comments from owners",
+      "Add it to your garage too",
+    ],
+    cta: "Post your car",
+    // Opens the post box on the home feed (sign up first if needed).
+    to: "/",
+    search: { view: "community", compose: true },
+    signUpFirst: true,
+  },
+  {
+    slug: "groups",
+    emoji: "👥",
+    headline: "Start a car group",
+    sub: "Make a group for your car club, your make or your local meet crew. Free.",
+    points: ["Public or private", "Your own rules and moderators", "Posts just for your members"],
+    cta: "Start a group",
+    // Opens the new-group form (sign up first if needed).
+    to: "/groups",
+    search: { create: true },
+    signUpFirst: true,
   },
   {
     slug: "meets",

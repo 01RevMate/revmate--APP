@@ -24,6 +24,13 @@ export const PROMO_LINKS: PromoLink[] = [
     path: "/sell-free",
   },
   { id: "swap-free", label: "Swap your car", hint: "Post a car for swaps", path: "/swap-free" },
+  {
+    id: "showcase",
+    label: "Show off your car",
+    hint: "Post your car with photos",
+    path: "/go/showcase",
+  },
+  { id: "groups", label: "Start a car group", hint: "Club, make or meet crew", path: "/go/groups" },
   { id: "marketplace", label: "Cars for sale", hint: "Buy & Sell", path: "/marketplace" },
   { id: "swaps", label: "Cars up for swaps", hint: "The swap feed", path: "/swaps" },
   {
@@ -134,6 +141,20 @@ export const PROMO_POSTS: PromoPost[] = [
     title: "Fault help",
     linkId: "diagnose",
     text: "If your car's playing up, describe the problem on RevMate and it gives you the likely causes and what to check first: {link}",
+  },
+  {
+    id: "showcase-post",
+    group: "Community",
+    title: "Show off your car",
+    linkId: "showcase",
+    text: "Proud of your car? Stick it on RevMate with a few photos and tell people about your build. Real UK car people like and comment, and it's free.\n\n{link}",
+  },
+  {
+    id: "groups-post",
+    group: "Community",
+    title: "Start a group for your club",
+    linkId: "groups",
+    text: "Run a car club, owners group or meet crew? You can start your own group on RevMate for free: public or private, your own rules, and posts just for your members.\n\n{link}",
   },
   {
     id: "intro",

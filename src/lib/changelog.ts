@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "New share links: revmate.co.uk/go/showcase opens the post box to show off your car, and revmate.co.uk/go/groups opens the form to start a car group (new visitors join free first).",
       "The Home Screen app no longer reopens on a TikTok or campaign page: it goes straight to your feed. Campaign page visits are also no longer counted twice in Marketing.",
       "Marketing now credits sign-ups to the right campaign more often: people who join with Google are counted, and (only if they allow ad cookies) a campaign is remembered for 7 days.",
       "RevMate news posts and sponsored posts now have the same thin divider line as other posts in the phone feed.",

@@ -116,6 +116,14 @@ function HomeContent() {
   // Mobile posts via the bottom-nav compose button; desktop opens the same
   // composer from a compact trigger bar instead of showing it inline.
   const [composerOpen, setComposerOpen] = useState(false);
+  // Arrived from a "Post your car" link (…?compose=true): open the post box once.
+  const [autoComposed, setAutoComposed] = useState(false);
+  useEffect(() => {
+    if (compose && user && !autoComposed) {
+      setAutoComposed(true);
+      setComposerOpen(true);
+    }
+  }, [compose, user, autoComposed]);
   function changeScope(next: FeedScope) {
     setScope(next);
     setPickedCarId(null);
