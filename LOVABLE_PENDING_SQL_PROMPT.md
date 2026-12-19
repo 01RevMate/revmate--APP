@@ -15,21 +15,15 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt G1 — Google sign-up campaigns
+## Prompt G1 — Google sign-up campaigns (applied)
 
-Free to run yourself: Lovable Cloud → Database → SQL editor, paste
-`sql-to-run/56_google_signup_source.sql`, Run. Or ask Lovable:
-
-> Run the SQL in `sql-to-run/56_google_signup_source.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/56_google_signup_source.sql`. No further run is needed.
 
 ---
 
-## Prompt I1 — Invite friends
+## Prompt I1 — Invite friends (applied)
 
-Free to run yourself: Lovable Cloud → Database → SQL editor, paste
-`sql-to-run/55_invites.sql`, Run. Or ask Lovable:
-
-> Run the SQL in `sql-to-run/55_invites.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/55_invites.sql`. No further run is needed.
 
 ---
 

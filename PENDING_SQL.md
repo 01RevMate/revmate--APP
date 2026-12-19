@@ -11,31 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. Google sign-ups show their campaign
-
-- File: `drizzle/migrations/0102_google_signup_source.sql` (`sql-to-run/56_google_signup_source.sql`).
-- Added: 2026-12-19
-- Needed by: Admin → Marketing sign-ups for people who join with "Continue
-  with Google". Nothing breaks before it runs; those sign-ups just show as
-  "(none)".
-- Adds one function, `save_my_signup_source` (a brand-new account, first 2
-  days, saves its campaign once into `signup_sources`).
-
-### 0. Invite friends
-
-- File: `drizzle/migrations/0101_invites.sql` (`sql-to-run/55_invites.sql`).
-- Added: 2026-12-19
-- Needed by: Menu → Invite friends (the friends-joined count) and Admin →
-  Promote → Top inviters. Invite links work before it runs; joins are
-  counted once it has run (a new member's app tries again next time).
-- Adds one table (`invites`, nobody reads it directly) and three functions:
-  `claim_invite` (a brand-new account credits the friend who invited them,
-  once, never themselves), `my_invites` (your count and newest friends) and
-  `admin_top_inviters`. Awards Recruiter (3 friends) and RevMate Ambassador
-  (10) badges. Nothing existing changes. Safe to re-run. Tested on an
-  in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -58,6 +33,35 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### J1. Google sign-ups show their campaign (step 56)
+
+- Applied by the owner in the SQL editor on 19 December 2026.
+
+- File: `drizzle/migrations/0102_google_signup_source.sql` (`sql-to-run/applied/56_google_signup_source.sql`).
+- Added: 2026-12-19
+- Needed by: Admin → Marketing sign-ups for people who join with "Continue
+  with Google". Nothing breaks before it runs; those sign-ups just show as
+  "(none)".
+- Adds one function, `save_my_signup_source` (a brand-new account, first 2
+  days, saves its campaign once into `signup_sources`).
+
+### I1. Invite friends (step 55)
+
+- Applied by the owner in the SQL editor on 19 December 2026.
+
+- File: `drizzle/migrations/0101_invites.sql` (`sql-to-run/applied/55_invites.sql`).
+- Added: 2026-12-19
+- Needed by: Menu → Invite friends (the friends-joined count) and Admin →
+  Promote → Top inviters. Invite links work before it runs; joins are
+  counted once it has run (a new member's app tries again next time).
+- Adds one table (`invites`, nobody reads it directly) and three functions:
+  `claim_invite` (a brand-new account credits the friend who invited them,
+  once, never themselves), `my_invites` (your count and newest friends) and
+  `admin_top_inviters`. Awards Recruiter (3 friends) and RevMate Ambassador
+  (10) badges. Nothing existing changes. Safe to re-run. Tested on an
+  in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
 ### H1. RevMate Team inbox
 
