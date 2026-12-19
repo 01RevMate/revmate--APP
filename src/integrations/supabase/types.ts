@@ -5549,6 +5549,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      claim_push_dispatch: {
+        Args: { p_notification_id: string; p_token: string }
+        Returns: boolean
+      }
       common_issues: {
         Args: { for_make: string; for_model?: string }
         Returns: {

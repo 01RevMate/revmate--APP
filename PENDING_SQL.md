@@ -13,7 +13,7 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ### 0. RevMate Team inbox
 
-- File: `drizzle/migrations/0100_team_inbox.sql` (`sql-to-run/53_team_inbox.sql`).
+- File: `drizzle/migrations/0100_team_inbox.sql` (`sql-to-run/54_team_inbox.sql`).
 - Added: 2026-12-19
 - Needed by: Admin → Team inbox and the "RevMate Team" chat in Messages. Until
   it runs, the admin page says it isn't switched on and members don't see the
@@ -41,18 +41,24 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
      - `VAPID_PUBLIC_KEY` — the public key
      - `VAPID_PRIVATE_KEY` — the private key
      - `VAPID_SUBJECT` — `mailto:` followed by your email
-     - `PUSH_WEBHOOK_SECRET` — any long random password you make up
   4. Deploy the edge function `supabase/functions/send-push`.
-  5. Tell the database where the function is — `sql-to-run/14_push_setup_after_keys.sql`,
-     with the same random password as step 3:
-     ```sql
-     SELECT vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-push', 'push_function_url');
-     SELECT vault.create_secret('<the PUSH_WEBHOOK_SECRET value>', 'push_webhook_secret');
-     ```
+  5. Nothing else: since step 53 the database calls the function itself and
+     authorises each push with a single-use code, so no shared password is needed.
 - On iPhone, push only works once RevMate is added to the Home Screen
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### S1. Security hardening (step 53)
+
+- File: `drizzle/migrations/0096_security_hardening_step_53.sql` (`sql-to-run/applied/53_security_hardening.sql`).
+- Added and applied: 2026-12-18 (applied by Lovable, unchanged).
+- Banned or removed admins lose admin access; seller complaints can only be
+  filed as "open"; members only trigger meet reminders for their own meets; an
+  admin can't pick their own post as a challenge winner; a sale's buyer can only
+  be chosen through "pick the buyer"; and each phone notification is authorised
+  by a single-use code from the database (`send-push` redeployed to match).
+  Nothing is deleted; safe to re-run.
 
 ### G1. Same Brand feed: adverts for every make in your garage
 

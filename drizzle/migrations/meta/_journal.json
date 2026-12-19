@@ -673,6 +673,13 @@
       "when": 1797372206875,
       "tag": "0095_harden_post_edit_window_step_47",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797614637546,
+      "tag": "0096_security_hardening_step_53",
+      "breakpoints": true
     }
   ]
 }

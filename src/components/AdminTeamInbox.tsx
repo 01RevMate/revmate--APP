@@ -51,7 +51,7 @@ export function AdminTeamInbox() {
       <section className="mt-6 rounded-2xl bg-muted/60 p-4 text-sm">
         <p className="font-semibold">Team inbox isn't switched on yet</p>
         <p className="mt-1 text-muted-foreground">
-          Run <strong>sql-to-run/53_team_inbox.sql</strong> in Lovable Cloud → Database → SQL
+          Run <strong>sql-to-run/54_team_inbox.sql</strong> in Lovable Cloud → Database → SQL
           editor, then come back here.
         </p>
       </section>

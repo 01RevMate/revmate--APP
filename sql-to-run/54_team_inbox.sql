@@ -1,4 +1,4 @@
--- Step 53: RevMate Team inbox (admins message members as RevMate Team).
+-- Step 54: RevMate Team inbox (admins message members as RevMate Team).
 -- Copy of drizzle/migrations/0100_team_inbox.sql. Safe to re-run.
 
 -- RevMate Team inbox: admins message one member or a group as "RevMate Team",

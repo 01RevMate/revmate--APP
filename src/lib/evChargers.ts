@@ -1,11 +1,12 @@
 // Public EV charge points from OpenStreetMap (free, no key, good UK
-// coverage), merged with Open Charge Map when VITE_OCM_KEY is set (free key
+// coverage), merged with Open Charge Map through our server, which holds the key (free key
 // from openchargemap.org; fills gaps and adds "not working" reports). We ask the Overpass API for the chargers inside the part of the
 // map you're looking at. Nothing about the viewer is stored: the request
 // only carries the map's edges, the same as any map app.
 //
 // OpenStreetMap doesn't know whether a charger is in use right now, so the
 // page says so rather than guessing.
+import { getOcmChargers } from "./ocm.functions";
 
 export type SpeedClass = "ultra" | "rapid" | "fast" | "slow" | "unknown";
 
@@ -280,8 +281,9 @@ async function fetchOsm(bounds: Bounds, signal?: AbortSignal): Promise<Charger[]
 
 // ---------- Open Charge Map ----------
 
-const OCM_KEY = import.meta.env["VITE_OCM_KEY"] as string | undefined;
-export const OCM_ENABLED = !!OCM_KEY;
+// The Open Charge Map key stays on the server (src/lib/ocm.server.ts); the
+// browser only ever asks our own server function for a box of chargers.
+export const OCM_ENABLED = true;
 
 type OcmPoi = {
   ID: number;
@@ -399,22 +401,9 @@ export function parseOcmPoi(poi: OcmPoi): Charger | null {
 }
 
 async function fetchOcm(bounds: Bounds, signal?: AbortSignal): Promise<Charger[]> {
-  if (!OCM_KEY) return [];
-  const params = new URLSearchParams({
-    output: "json",
-    countrycode: "GB",
-    maxresults: "500",
-    compact: "false",
-    verbose: "false",
-    boundingbox: `(${bounds.north},${bounds.west}),(${bounds.south},${bounds.east})`,
-    key: OCM_KEY,
-  });
-  const res = await fetch(`https://api.openchargemap.io/v3/poi/?${params}`, {
-    signal: signal ?? null,
-  });
-  if (!res.ok) throw new Error(`Open Charge Map lookup failed (${res.status})`);
-  const json = (await res.json()) as OcmPoi[];
-  return json.map(parseOcmPoi).filter((c): c is Charger => c !== null);
+  const { json } = await getOcmChargers({ data: bounds, ...(signal ? { signal } : {}) });
+  const pois = JSON.parse(json) as OcmPoi[];
+  return pois.map(parseOcmPoi).filter((c): c is Charger => c !== null);
 }
 
 /** Same charger in both lists (within ~60 m): keep one, filling its gaps. */

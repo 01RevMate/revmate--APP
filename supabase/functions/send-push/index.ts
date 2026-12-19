@@ -1,13 +1,14 @@
 // Sends RevMate notifications to people's phones via Web Push.
 //
 //   GET  → { publicKey } so the app can subscribe a device.
-//   POST → called by the database trigger in 0032_push_notifications.sql
-//          with { notification_id } and the x-push-secret header; looks the
-//          notification up and pushes it to every device of its recipient.
+//   POST → called by the database trigger on notifications with
+//          { notification_id } and an x-push-token header: a single-use code
+//          the database made for that notification. The code is checked (and
+//          used up) with claim_push_dispatch() before anything is sent, so
+//          nobody else can ask for a push.
 //
 // Secrets (set in the project's edge function secrets):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (e.g. mailto:you@example.com),
-//   PUSH_WEBHOOK_SECRET (same value as the push_webhook_secret Vault secret).
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (e.g. mailto:you@example.com).
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -20,7 +21,6 @@ const corsHeaders = {
 const publicKey = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const privateKey = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const subject = Deno.env.get("VAPID_SUBJECT") ?? "mailto:hello@revmate.co.uk";
-const webhookSecret = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
 
 if (publicKey && privateKey) webpush.setVapidDetails(subject, publicKey, privateKey);
 
@@ -112,16 +112,21 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  // If a shared secret is configured, enforce it. Otherwise only very recent
-  // notifications are pushed, and only ever to their own recipient, so a
-  // stray call can't send anything new or to anyone else.
-  if (webhookSecret && req.headers.get("x-push-secret") !== webhookSecret) {
-    return json({ error: "Unauthorised" }, 401);
-  }
   if (!publicKey || !privateKey) return json({ error: "Push is not configured" }, 503);
 
   const { notification_id } = await req.json().catch(() => ({}));
-  if (typeof notification_id !== "string") return json({ error: "notification_id required" }, 400);
+  if (typeof notification_id !== "string" || !/^[0-9a-f-]{36}$/i.test(notification_id)) {
+    return json({ error: "notification_id required" }, 400);
+  }
+  // Only the database can start a push: it hands over a single-use code for
+  // this notification, which is checked and used up here. No code, no push.
+  const token = req.headers.get("x-push-token") ?? "";
+  if (!token || token.length > 200) return json({ error: "Unauthorised" }, 401);
+  const { data: claimed, error: claimError } = await admin.rpc("claim_push_dispatch", {
+    p_notification_id: notification_id,
+    p_token: token,
+  });
+  if (claimError || claimed !== true) return json({ error: "Unauthorised" }, 401);
 
   const { data: notification } = await admin
     .from("notifications")

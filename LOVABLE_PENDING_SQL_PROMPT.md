@@ -17,9 +17,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 ## Prompt T1 — RevMate Team inbox
 
 Free to run yourself: Lovable Cloud → Database → SQL editor, paste
-`sql-to-run/53_team_inbox.sql`, Run. Or ask Lovable:
+`sql-to-run/54_team_inbox.sql`, Run. Or ask Lovable:
 
-> Run the SQL in `sql-to-run/53_team_inbox.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+> Run the SQL in `sql-to-run/54_team_inbox.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
 
 ---
 
@@ -153,12 +153,12 @@ Please set up web push notifications for RevMate:
    - VAPID_PUBLIC_KEY  = the generated public key
    - VAPID_PRIVATE_KEY = the generated private key
    - VAPID_SUBJECT     = mailto:<my email address>
-   - PUSH_WEBHOOK_SECRET = a new long random string
 4. Deploy (or redeploy) the edge function in supabase/functions/send-push
    (it must allow calls without a user JWT — supabase/config.toml already
    sets verify_jwt = false for it).
-5. Run sql-to-run/14_push_setup_after_keys.sql, replacing
-   <PUSH_WEBHOOK_SECRET> with the same value used in step 3.
+5. Run sql-to-run/applied/53_security_hardening.sql if it hasn't been run
+   (it makes the database authorise each push with a single-use code, so
+   no shared password is needed).
 
 Then confirm the send-push function returns a publicKey on a GET request.
 ```
