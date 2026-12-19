@@ -147,10 +147,7 @@ export function GuestWelcome() {
 
       {preview.length > 0 && (
         <section className="mt-7 text-left" aria-labelledby="guest-welcome-latest">
-          <h2
-            id="guest-welcome-latest"
-            className="px-1 text-base font-bold"
-          >
+          <h2 id="guest-welcome-latest" className="px-1 text-base font-bold">
             Happening on RevMate
           </h2>
           <ul className="mt-2 grid gap-2">
