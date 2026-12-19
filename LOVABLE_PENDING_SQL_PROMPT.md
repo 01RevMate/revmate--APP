@@ -14,12 +14,9 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt T1 — RevMate Team inbox
+## Prompt T1 — RevMate Team inbox (applied)
 
-Free to run yourself: Lovable Cloud → Database → SQL editor, paste
-`sql-to-run/54_team_inbox.sql`, Run. Or ask Lovable:
-
-> Run the SQL in `sql-to-run/54_team_inbox.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/54_team_inbox.sql`. No further run is needed.
 
 ---
 

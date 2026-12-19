@@ -11,21 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. RevMate Team inbox
-
-- File: `drizzle/migrations/0100_team_inbox.sql` (`sql-to-run/54_team_inbox.sql`).
-- Added: 2026-12-19
-- Needed by: Admin → Team inbox and the "RevMate Team" chat in Messages. Until
-  it runs, the admin page says it isn't switched on and members don't see the
-  chat. Nothing else changes.
-- Adds three new tables (`team_messages`, `team_broadcasts`, `team_preferences`)
-  that nobody can read directly, plus functions for admins (send to one member
-  or a group, inbox, thread, recent group messages) and members (read, reply,
-  mute group messages). Members 16+ only; members never see which admin wrote;
-  5 group messages a day at most. Existing messages are untouched. Safe to
-  re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -48,6 +33,21 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### H1. RevMate Team inbox
+
+- File: `drizzle/migrations/0100_team_inbox.sql` (`sql-to-run/applied/54_team_inbox.sql`).
+- Added and applied: 2026-12-19 (run by the owner in the SQL editor).
+- Needed by: Admin → Team inbox and the "RevMate Team" chat in Messages. Until
+  it runs, the admin page says it isn't switched on and members don't see the
+  chat. Nothing else changes.
+- Adds three new tables (`team_messages`, `team_broadcasts`, `team_preferences`)
+  that nobody can read directly, plus functions for admins (send to one member
+  or a group, inbox, thread, recent group messages) and members (read, reply,
+  mute group messages). Members 16+ only; members never see which admin wrote;
+  5 group messages a day at most. Existing messages are untouched. Safe to
+  re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
 ### S1. Security hardening (step 53)
 

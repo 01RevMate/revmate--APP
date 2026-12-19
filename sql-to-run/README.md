@@ -8,7 +8,6 @@ been run live in `applied/` for reference.
 |---|------|--------------|--------|
 | 13 | `13_push_notifications.sql` | Phone push notifications | Optional |
 | 14 | `14_push_setup_after_keys.sql` | Connects the database to the push sender | Only with 13, after the keys are set up |
-| 54 | `54_team_inbox.sql` | RevMate Team inbox: message one member or a group, members reply | Free to run yourself in the SQL editor |
 | 43 | `43_business_remove_first_day_wait.sql` | Lets new members with a confirmed email start a business draft straight away | Runs automatically when its draft is accepted |
 
 Already applied (in `applied/`): 1–4 on 27 Sep 2026, 5–12 on 28 Sep 2026,
