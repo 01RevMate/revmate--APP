@@ -131,6 +131,26 @@ export const sendTeamGroup = (
 export const sendTeamDirect = (username: string, body: string, link: string | null) =>
   rpc<string>("team_send_direct", { p_username: username, p_body: body, p_link: link });
 
+/** Ready-made buttons for team messages: what the button says and where it goes. */
+export const TEAM_LINK_PRESETS: { label: string; link: string }[] = [
+  { label: "Sell your car", link: "/sell?car=true" },
+  { label: "Swap your car", link: "/sell?swap=true" },
+  { label: "Add your car", link: "/garage" },
+  { label: "Browse Buy & Sell", link: "/marketplace" },
+  { label: "See car swaps", link: "/swaps" },
+  { label: "Find car meets", link: "/meets" },
+  { label: "Join a group", link: "/groups" },
+  { label: "Cheap fuel near you", link: "/fuel-prices" },
+  { label: "Find EV chargers", link: "/ev-chargers" },
+  { label: "Fix a car problem", link: "/diagnose" },
+  { label: "Turn on notifications", link: "/settings" },
+];
+
+/** The button text members see: the preset's words, or "Open". */
+export function teamLinkLabel(link: string) {
+  return TEAM_LINK_PRESETS.find((p) => p.link === link)?.label ?? "Open";
+}
+
 /** "/sell" stays, "sell" becomes "/sell", anything outside RevMate is refused. */
 export function cleanTeamLink(raw: string): string | null | "invalid" {
   const value = raw.trim();

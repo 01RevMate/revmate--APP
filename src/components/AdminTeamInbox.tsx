@@ -25,6 +25,8 @@ import {
   sendTeamDirect,
   sendTeamGroup,
   TEAM_AUDIENCES,
+  TEAM_LINK_PRESETS,
+  teamLinkLabel,
   teamInboxMissing,
   type TeamAudience,
   type TeamThreadSummary,
@@ -145,6 +147,7 @@ function TeamComposer({ onSent }: { onSent: () => void }) {
   const [username, setUsername] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
+  const [customLink, setCustomLink] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -186,6 +189,7 @@ function TeamComposer({ onSent }: { onSent: () => void }) {
       }
       setBody("");
       setLink("");
+      setCustomLink(false);
       setUsername("");
       await queryClient.invalidateQueries({ queryKey: ["admin"] });
       onSent();
@@ -289,23 +293,55 @@ function TeamComposer({ onSent }: { onSent: () => void }) {
         </span>
       </label>
 
-      <label className="block">
-        <span className="text-sm font-semibold">Button opens (optional)</span>
-        <input
-          value={link}
-          onChange={(e) => setLink(e.target.value)}
-          placeholder="/sell-free"
-          autoCapitalize="none"
-          className={`${input} mt-1.5`}
-        />
-        <span
-          className={`mt-1 block text-xs ${cleanLink === "invalid" ? "text-destructive" : "text-muted-foreground"}`}
+      <div>
+        <p className="text-sm font-semibold">Add a button (optional)</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[{ label: "No button", link: "" }, ...TEAM_LINK_PRESETS].map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={!customLink && link === p.link}
+              onClick={() => {
+                setCustomLink(false);
+                setLink(p.link);
+              }}
+              className={`min-h-10 rounded-full px-3.5 text-sm font-medium ${!customLink && link === p.link ? "bg-foreground text-background" : "bg-muted"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={customLink}
+            onClick={() => {
+              setCustomLink(true);
+              setLink("");
+            }}
+            className={`min-h-10 rounded-full px-3.5 text-sm font-medium ${customLink ? "bg-foreground text-background" : "bg-muted"}`}
+          >
+            Other page…
+          </button>
+        </div>
+        {customLink && (
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="/u/username or /cars/bmw"
+            aria-label="Page the button opens"
+            autoCapitalize="none"
+            className={`${input} mt-2`}
+          />
+        )}
+        <p
+          className={`mt-1.5 text-xs ${cleanLink === "invalid" ? "text-destructive" : "text-muted-foreground"}`}
         >
           {cleanLink === "invalid"
-            ? "Use a RevMate page, like /sell-free, /swaps or /meets."
-            : "Adds an Open button under your message."}
-        </span>
-      </label>
+            ? "Use a RevMate page, like /swaps or /meets."
+            : cleanLink
+              ? `Members see a "${teamLinkLabel(cleanLink)}" button.`
+              : "No button under your message."}
+        </p>
+      </div>
 
       <button
         type="button"
@@ -415,7 +451,7 @@ function AdminTeamThread({ thread, onBack }: { thread: TeamThreadSummary; onBack
               >
                 {format(new Date(m.created_at), "d MMM HH:mm")}
                 {m.from_team && m.sender_username ? ` · ${displayUsername(m.sender_username)}` : ""}
-                {m.link ? ` · button: ${m.link}` : ""}
+                {m.link ? ` · button: ${teamLinkLabel(m.link)}` : ""}
               </p>
             </div>
           </li>

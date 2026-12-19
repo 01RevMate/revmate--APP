@@ -22,6 +22,7 @@ import {
   markTeamRead,
   replyToTeam,
   setTeamGroupMuted,
+  teamLinkLabel,
 } from "@/lib/teamInbox";
 
 // The member's private chat with RevMate Team. Static path, so it never
@@ -215,7 +216,7 @@ function TeamChat() {
                         href={m.link}
                         className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
                       >
-                        Open <ExternalLink className="size-3.5" aria-hidden />
+                        {teamLinkLabel(m.link)} <ExternalLink className="size-3.5" aria-hidden />
                       </a>
                     )}
                   </div>
