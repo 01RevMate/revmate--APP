@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "The Home Screen app no longer reopens on a TikTok or campaign page: it goes straight to your feed. Campaign page visits are also no longer counted twice in Marketing.",
       "Marketing now credits sign-ups to the right campaign more often: people who join with Google are counted, and (only if they allow ad cookies) a campaign is remembered for 7 days.",
       "RevMate news posts and sponsored posts now have the same thin divider line as other posts in the phone feed.",
       "Invite friends: find your own invite link in the menu, share it in one tap, and see how many friends have joined. Earn the Recruiter badge at 3 friends and RevMate Ambassador at 10.",

@@ -1,6 +1,7 @@
 import { looseDb } from "@/lib/looseDb";
 import { detectInAppBrowser } from "@/lib/inAppBrowser";
 import { recordLinkVisit, sharedLinkTarget } from "@/lib/contentStats";
+import { isAppInstalled } from "@/lib/pwaInstall";
 
 // Where a visitor came from (a TikTok post, an ad…), so we can see which
 // campaigns work. Kept in memory and sent with the sign-up form if they join.
@@ -60,9 +61,30 @@ export function pathCampaign(pathname: string): string {
   return clean(first) ?? "home";
 }
 
+// ---- Home Screen app opening on a campaign page ----
+// iPhone sometimes reopens the Home Screen app on the last page, or the icon
+// was saved while on a TikTok/campaign page. Those pages are for new
+// visitors, so the app goes to the feed instead (only on that first page).
+const firstPath = typeof window !== "undefined" ? window.location.pathname : null;
+let launchChecked = false;
+let skippedLanding = false;
+
+/** True once, if the installed app has just opened on this campaign page. */
+export function skipLandingInInstalledApp(pathname: string): boolean {
+  if (launchChecked) return false;
+  launchChecked = true;
+  skippedLanding = pathname === firstPath && isAppInstalled();
+  return skippedLanding;
+}
+
 /** Reads ?utm_… from the first page someone opens. Call once on load. */
 export function captureAttribution() {
   if (current || typeof window === "undefined") return;
+  if (skippedLanding || (isAppInstalled() && /^\/go\//.test(window.location.pathname))) {
+    // Not a real campaign visit, so don't count it.
+    current = { campaign: null, source: null, medium: null, landing: "/" };
+    return;
+  }
   const url = new URL(window.location.href);
   const p = url.searchParams;
   const goCampaign = /^\/go\/([a-z0-9_-]{1,40})\/?$/.exec(url.pathname)?.[1] ?? null;
@@ -224,7 +246,8 @@ export function isStaffDevice(): boolean {
 /** Counts a campaign visit (once per page load per campaign). */
 export function countVisit(campaign: string, source: string | null) {
   if (typeof window !== "undefined" && isStaffDevice()) return;
-  const key = `${campaign}:${source}`;
+  // Same key whether the source is missing or "direct", so one visit counts once.
+  const key = `${campaign}:${source ?? "direct"}`;
   if (counted.has(key)) return;
   counted.add(key);
   // Supabase only sends the request once something waits on it.

@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
-import { countVisit, getAttribution } from "@/lib/attribution";
+import { countVisit, getAttribution, skipLandingInInstalledApp } from "@/lib/attribution";
 import { CAMPAIGNS, findCampaign } from "@/lib/campaigns";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
@@ -44,13 +44,19 @@ function CampaignPage() {
   const { campaign: slug } = Route.useParams();
   const { user } = useAuth();
   const c = findCampaign(slug);
+  const navigate = useNavigate();
 
   useEffect(() => {
+    // The Home Screen app reopened here: go to the feed, don't count a visit.
+    if (skipLandingInInstalledApp(window.location.pathname)) {
+      void navigate({ to: "/", replace: true });
+      return;
+    }
     const a = getAttribution();
     // Arrived on another page first and tapped through here: still count it.
     if (/^[a-z0-9_-]{1,40}$/.test(slug)) countVisit(slug, a?.source ?? "direct");
     trackAdEvent("ViewContent", { content_id: slug, content_type: "product" });
-  }, [slug]);
+  }, [slug, navigate]);
 
   const others = CAMPAIGNS.filter((x) => x.slug !== c?.slug);
   const menu = (
