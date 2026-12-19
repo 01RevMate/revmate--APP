@@ -177,6 +177,9 @@ function DiagnosePage() {
 
   const remaining = area ? questionsFor(area, answers) : [];
   const current = remaining.find((q) => !answers.some((a) => a.questionId === q.id)) ?? null;
+  // Lots of dashboard lights to pick from: shown as a grid of dash tiles.
+  const dashOptions = current?.options.filter((o) => o.dash) ?? [];
+  const lightGrid = dashOptions.length >= 6 ? dashOptions : [];
   const step = area ? remaining.indexOf(current ?? remaining[remaining.length - 1]!) + 1 : 0;
   const result = useMemo(
     () => (area && !current ? diagnose(area, answers) : null),
@@ -531,31 +534,51 @@ function DiagnosePage() {
               <p className="mt-1.5 text-[15px] text-muted-foreground">{current.help}</p>
             )}
             <div className="mt-5">
-              <Group>
-                {current.options.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => answer(current.id, o.id)}
-                    className={`${ROW} min-h-14`}
-                  >
-                    {o.dash ? (
-                      // Like the real light: coloured symbol on a dark dashboard.
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-neutral-900">
-                        <DashIcon symbol={o.dash} className="size-7" />
+              {lightGrid.length > 0 && (
+                // Many warning lights: a grid of dash tiles, like looking at the dash.
+                <div className="mb-3 grid grid-cols-3 gap-2">
+                  {lightGrid.map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => answer(current.id, o.id)}
+                      className="flex min-h-[104px] flex-col items-center justify-start gap-2 rounded-2xl bg-card px-1.5 pb-2.5 pt-3 text-center active:scale-[0.97] active:opacity-80"
+                    >
+                      <span className="flex size-14 items-center justify-center rounded-xl bg-neutral-900">
+                        <DashIcon symbol={o.dash!} className="size-9" />
                       </span>
-                    ) : (
-                      o.emoji && (
-                        <EmojiIcon
-                          emoji={o.emoji}
-                          className="size-5 shrink-0 text-muted-foreground"
-                        />
-                      )
-                    )}
-                    <span className="flex-1 text-[17px] leading-snug">{o.label}</span>
-                    <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
-                  </button>
-                ))}
+                      <span className="text-[13px] font-medium leading-tight">{o.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <Group>
+                {current.options
+                  .filter((o) => !lightGrid.includes(o))
+                  .map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => answer(current.id, o.id)}
+                      className={`${ROW} min-h-14`}
+                    >
+                      {o.dash ? (
+                        // Like the real light: coloured symbol on a dark dashboard.
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-neutral-900">
+                          <DashIcon symbol={o.dash} className="size-7" />
+                        </span>
+                      ) : (
+                        o.emoji && (
+                          <EmojiIcon
+                            emoji={o.emoji}
+                            className="size-5 shrink-0 text-muted-foreground"
+                          />
+                        )
+                      )}
+                      <span className="flex-1 text-[17px] leading-snug">{o.label}</span>
+                      <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                    </button>
+                  ))}
               </Group>
             </div>
             <AnswersSoFar area={area} answers={answers} onChange={changeAnswer} />

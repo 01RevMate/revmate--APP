@@ -47,7 +47,18 @@ export type DashSymbol =
   | "dpf"
   | "glow"
   | "ev_check"
-  | "turtle";
+  | "turtle"
+  | "oil_level"
+  | "pads"
+  | "steering"
+  | "epb"
+  | "traction"
+  | "epc"
+  | "gearbox"
+  | "key"
+  | "bulb"
+  | "service"
+  | "info";
 
 export type Option = {
   id: string;
@@ -339,7 +350,7 @@ export const AREAS: Area[] = [
         urgency: "soon",
         cost: "£60–£300",
         explain:
-          "A steady engine light is often a sensor (oxygen, MAF, EGR). Usually safe to drive gently to a garage.",
+          "A steady engine light is often a sensor (oxygen, MAF, EGR). Usually safe to drive gently to a garage, but it's an MOT fail while it's on.",
         check:
           "Get the fault code read; many garages and parts shops do it cheaply. A loose fuel cap can also trigger it.",
         prior: 2,
@@ -385,14 +396,14 @@ export const AREAS: Area[] = [
       },
       {
         id: "brake_warning",
-        name: "Brake fluid low or pads worn",
+        name: "Low brake fluid or brake system fault",
         system: "brakes",
-        urgency: "soon",
-        cost: "£60–£250",
+        urgency: "stop",
+        cost: "£0–£250",
         explain:
-          "The red brake light can mean low brake fluid (serious) or the handbrake is on. An amber pad light means pads are worn.",
+          "The red brake ( ! ) light means the handbrake is on, the brake fluid is low, or the brake system has a fault. Low fluid usually means worn pads or a leak.",
         check:
-          "Check the handbrake's fully off and the brake fluid level. If the pedal feels soft, don't drive.",
+          "Make sure the handbrake is fully off. Check the brake fluid is between MIN and MAX. If it's low or the pedal feels soft, don't drive it.",
         prior: 0.8,
       },
       {
@@ -488,17 +499,162 @@ export const AREAS: Area[] = [
           "Check the charge level. If it's charged and not freezing or very hot, get the fault codes read.",
         prior: 1,
       },
+      {
+        id: "oil_level",
+        fits: ICE,
+        name: "Engine oil level low",
+        system: "engine",
+        urgency: "soon",
+        cost: "£10–£60",
+        explain:
+          "An amber oil can (often with a wavy line) means the oil level is low, not that pressure is lost. Running it low wears the engine.",
+        check:
+          "Park on level ground, wait 5 minutes and check the dipstick. Top up with the oil grade in your handbook, a little at a time.",
+        prior: 0.6,
+      },
+      {
+        id: "pads_worn",
+        name: "Brake pads worn (wear sensor)",
+        system: "brakes",
+        urgency: "soon",
+        cost: "£90–£300 per axle",
+        explain:
+          "The amber circle with dashed lines either side is the pad wear sensor. The pads are near the end and need replacing soon.",
+        check:
+          "Look through the wheel at the pad thickness. Book them in; the sensor usually needs replacing with the pads.",
+        prior: 0.8,
+      },
+      {
+        id: "power_steering",
+        name: "Power steering fault",
+        system: "steering",
+        urgency: "soon",
+        cost: "£0–£900",
+        explain:
+          "The steering wheel with ( ! ) means the power steering has a fault. The steering may go heavy. Red is more serious than amber.",
+        check:
+          "Stop somewhere safe, switch off for a minute and restart. If the steering is heavy, don't drive it. On older cars, check the power steering fluid.",
+        prior: 0.5,
+      },
+      {
+        id: "epb",
+        name: "Electronic parking brake fault",
+        system: "brakes",
+        urgency: "soon",
+        cost: "£0–£600",
+        explain:
+          "The ( P ) light with ( ! ) means the electric handbrake has a fault. It might not hold the car or might not release.",
+        check:
+          "Don't rely on it on hills: park in gear or in P and on the flat. A garage can read the code; it's often a rear caliper motor or the switch.",
+        prior: 0.4,
+      },
+      {
+        id: "traction",
+        name: "Traction or stability control fault",
+        system: "brakes",
+        urgency: "soon",
+        cost: "£60–£300",
+        explain:
+          "The car with wavy skid lines flashes briefly when it stops a wheel spinning, which is normal. If it stays on, the system is switched off or has a fault. It often shares a wheel speed sensor with ABS.",
+        check:
+          "Check the ESP / traction OFF button hasn't been pressed. If it stays on after a restart, get the code read.",
+        prior: 0.6,
+      },
+      {
+        id: "epc",
+        fits: ICE,
+        name: "Electronic throttle fault (EPC)",
+        system: "engine",
+        urgency: "soon",
+        cost: "£40–£400",
+        explain:
+          "EPC is used by VW, Audi, SEAT and Skoda. It points to the throttle, accelerator pedal or brake light switch, and the car often goes into limp mode.",
+        check:
+          "Ask someone to check both brake lights work: a cheap brake light switch is a common cause. Then get the code read.",
+        prior: 0.4,
+      },
+      {
+        id: "gearbox",
+        fits: ICE,
+        name: "Gearbox fault (limp mode)",
+        system: "gearbox",
+        urgency: "soon",
+        cost: "£0–£2,500",
+        explain:
+          "A gear cog with ( ! ) means the gearbox has found a fault. Automatics often hold one gear to protect themselves.",
+        check:
+          "Stop safely, switch off for 5 minutes and restart. Get the code read before a long drive; low fluid or a sensor is far cheaper than a rebuild.",
+        prior: 0.4,
+      },
+      {
+        id: "key_light",
+        name: "Key not detected or immobiliser fault",
+        system: "electrical",
+        urgency: "soon",
+        cost: "£5–£250",
+        explain:
+          "A key symbol usually means the key's battery is low or the car can't read the key. A flashing key while the car is locked and off is normal: the immobiliser is armed.",
+        check:
+          "Replace the key's coin battery, or try the spare key. Many cars start if you hold the key against the start button.",
+        prior: 0.5,
+      },
+      {
+        id: "bulb",
+        name: "A bulb has gone",
+        system: "electrical",
+        urgency: "monitor",
+        cost: "£5–£50",
+        explain:
+          "A bulb symbol with ( ! ) means one of the outside lights isn't working. It's an MOT fail and can get you pulled over.",
+        check:
+          "Walk round the car with the lights, indicators and brake lights on (use a shop window or a friend).",
+        prior: 0.5,
+      },
+      {
+        id: "service_due",
+        name: "Service reminder (not a fault)",
+        system: "other",
+        urgency: "monitor",
+        cost: "£0",
+        explain: "A spanner symbol means a service is due by miles or time. The car isn't faulty.",
+        check: "Check the service book and book one in. The garage resets the reminder afterwards.",
+        prior: 0.5,
+      },
+      {
+        id: "tpms_fault",
+        name: "Tyre pressure sensor fault",
+        system: "tyres_wheels",
+        urgency: "soon",
+        cost: "£40–£120 per sensor",
+        explain:
+          "If the tyre light flashes for about a minute and then stays on, the sensor system has a fault rather than a tyre being low. It's an MOT fail on most cars from 2012.",
+        check:
+          "Check the pressures anyway. A tyre shop can test the sensors; their batteries often die after 7–10 years.",
+        prior: 0.3,
+      },
+      {
+        id: "info_light",
+        name: "Information light, not a fault",
+        system: "other",
+        urgency: "monitor",
+        cost: "£0",
+        explain:
+          "Green and blue lights just show something's switched on (headlights, cruise, eco mode), and a blue thermometer means the engine's still cold. Every light comes on for a few seconds at start-up as a bulb check. Only red and amber lights that stay on are warnings.",
+        check: "If you're unsure, look the symbol up on the warning-light page of the handbook.",
+        prior: 0.2,
+      },
     ],
     questions: [
       {
         id: "which",
         text: "Which light is on?",
+        help: "Red means stop soon, amber means get it checked, green or blue is just information.",
         options: [
           {
             id: "engine",
             fits: ICE,
             dash: "engine",
-            label: "Engine outline (amber)",
+            label: "Engine",
             emoji: "🟧",
             weights: { engine_sensor: 4, misfire: 2, dpf: 1 },
           },
@@ -506,16 +662,23 @@ export const AREAS: Area[] = [
             id: "oil",
             fits: ICE,
             dash: "oil",
-            label: "Oil can (red)",
+            label: "Red oil can",
             emoji: "🛢️",
             weights: { oil_pressure: 8 },
             danger: "The red oil light can mean the engine is about to be damaged.",
           },
           {
+            id: "oil_level",
+            fits: ICE,
+            dash: "oil_level",
+            label: "Amber oil can",
+            weights: { oil_level: 8 },
+          },
+          {
             id: "battery",
             fits: ICE,
             dash: "battery",
-            label: "Battery (red)",
+            label: "Battery",
             emoji: "🔋",
             weights: { charging: 8 },
           },
@@ -523,7 +686,7 @@ export const AREAS: Area[] = [
             id: "temp",
             fits: ICE,
             dash: "temp",
-            label: "Thermometer (red)",
+            label: "Red thermometer",
             emoji: "🌡️",
             weights: { overheat_light: 8 },
             danger: "Overheating can wreck the engine.",
@@ -531,37 +694,69 @@ export const AREAS: Area[] = [
           {
             id: "brake",
             dash: "brake",
-            label: "Brake ( ! ) or brake pads",
+            label: "Red brake ( ! )",
             emoji: "🛑",
-            weights: { brake_warning: 7 },
+            weights: { brake_warning: 8 },
           },
+          { id: "pads", dash: "pads", label: "Brake pads", weights: { pads_worn: 8 } },
           { id: "abs", dash: "abs", label: "ABS", weights: { abs: 8 } },
+          {
+            id: "epb",
+            dash: "epb",
+            label: "Parking brake",
+            weights: { epb: 8 },
+          },
+          {
+            id: "steering",
+            dash: "steering",
+            label: "Steering wheel !",
+            weights: { power_steering: 8 },
+          },
           {
             id: "airbag",
             dash: "airbag",
-            label: "Airbag / seatbelt person",
+            label: "Airbag",
             weights: { airbag: 8 },
           },
-          { id: "tyre", dash: "tyre", label: "Tyre with ( ! )", weights: { tyre_pressure: 8 } },
+          {
+            id: "tyre",
+            dash: "tyre",
+            label: "Tyre ( ! )",
+            weights: { tyre_pressure: 8, tpms_fault: 2 },
+          },
+          {
+            id: "traction",
+            dash: "traction",
+            label: "Car skidding",
+            weights: { traction: 8 },
+          },
+          { id: "epc", fits: ICE, dash: "epc", label: "EPC", weights: { epc: 8 } },
           {
             id: "dpf",
             dash: "dpf",
             fits: DIESEL,
-            label: "Box with dots (DPF)",
+            label: "DPF (box with dots)",
             weights: { dpf: 8 },
           },
           {
             id: "coil",
             dash: "glow",
             fits: DIESEL,
-            label: "Coil / spring (diesel)",
+            label: "Coil (diesel)",
             weights: { glow_plug: 7 },
+          },
+          {
+            id: "gearbox",
+            fits: ICE,
+            dash: "gearbox",
+            label: "Gear cog !",
+            weights: { gearbox: 8 },
           },
           {
             id: "ev_battery",
             fits: EV,
             dash: "battery",
-            label: "Battery (red)",
+            label: "Battery",
             emoji: "🔋",
             weights: { ev_12v: 8 },
           },
@@ -569,7 +764,7 @@ export const AREAS: Area[] = [
             id: "ev_check",
             fits: EV,
             dash: "ev_check",
-            label: "Car with ( ! ) or 'Check EV system'",
+            label: "Car ( ! ) / Check EV",
             weights: { ev_system: 8 },
             danger: "An EV system fault can stop the car. Get it checked before long journeys.",
           },
@@ -577,20 +772,79 @@ export const AREAS: Area[] = [
             id: "ev_turtle_light",
             fits: EV,
             dash: "turtle",
-            label: "Turtle (reduced power)",
+            label: "Turtle",
             emoji: "🐢",
             weights: { ev_turtle: 8 },
+          },
+          { id: "key", dash: "key", label: "Key", weights: { key_light: 8 } },
+          { id: "bulb", dash: "bulb", label: "Bulb ( ! )", weights: { bulb: 8 } },
+          { id: "service", dash: "service", label: "Spanner", weights: { service_due: 8 } },
+          {
+            id: "info",
+            dash: "info",
+            label: "Green or blue",
+            weights: { info_light: 10 },
+            skip: ["flashing", "others", "driving"],
           },
           NOT_SURE,
         ],
       },
       {
         id: "flashing",
-        fits: ICE,
         text: "Is it flashing or steady?",
         options: [
-          { id: "flashing", label: "Flashing", weights: { misfire: 5, glow_plug: 2 } },
-          { id: "steady", label: "Steady", weights: { engine_sensor: 2 } },
+          {
+            id: "start_only",
+            label: "Only on for a few seconds after starting",
+            weights: { info_light: 12 },
+            skip: ["others", "driving"],
+          },
+          {
+            id: "flashing",
+            label: "Flashing",
+            weights: { misfire: 6, glow_plug: 2, tpms_fault: 6, traction: 1 },
+          },
+          {
+            id: "flash_then_steady",
+            label: "Flashes for a minute, then stays on",
+            weights: { tpms_fault: 8, glow_plug: 1 },
+          },
+          {
+            id: "steady",
+            label: "Steady, stays on",
+            weights: { engine_sensor: 2, tyre_pressure: 2, traction: 1 },
+          },
+          {
+            id: "comes_goes",
+            label: "Comes and goes",
+            weights: { engine_sensor: 1, abs: 1, ev_12v: 1 },
+          },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "others",
+        text: "Did other lights come on with it?",
+        help: "Lights that come on together often share one cause.",
+        options: [
+          { id: "just_one", label: "No, just this one" },
+          {
+            id: "brake_abs",
+            label: "Red brake and ABS together",
+            weights: { brake_warning: 6, abs: 2 },
+            danger:
+              "Red brake and ABS lights together can mean the brakes aren't balanced front to rear.",
+          },
+          {
+            id: "abs_traction",
+            label: "ABS and traction (skidding car) together",
+            weights: { abs: 4, traction: 4 },
+          },
+          {
+            id: "lots",
+            label: "Lots of lights at once",
+            weights: { charging: 5, ev_12v: 6, power_steering: 1 },
+          },
           NOT_SURE,
         ],
       },
@@ -601,18 +855,49 @@ export const AREAS: Area[] = [
           {
             id: "normal",
             label: "Seems normal",
-            weights: { engine_sensor: 2, tyre_pressure: 1, abs: 1, airbag: 1, ev_12v: 1 },
+            weights: {
+              engine_sensor: 2,
+              tyre_pressure: 1,
+              abs: 1,
+              airbag: 1,
+              ev_12v: 1,
+              bulb: 1,
+              service_due: 1,
+            },
           },
           {
             id: "no_power",
             label: "Down on power / limp mode",
-            weights: { dpf: 3, glow_plug: 2, misfire: 1, ev_turtle: 4 },
+            weights: { dpf: 3, glow_plug: 2, misfire: 1, ev_turtle: 4, epc: 4, gearbox: 2 },
           },
           { id: "shaking", fits: ICE, label: "Shaking or running rough", weights: { misfire: 5 } },
+          {
+            id: "heavy_steering",
+            label: "Steering feels heavy",
+            weights: { power_steering: 7, charging: 1 },
+            danger: "Heavy steering can make the car hard to control.",
+          },
+          {
+            id: "stuck_gear",
+            fits: ICE,
+            label: "Stuck in one gear or jerky changes",
+            weights: { gearbox: 7 },
+          },
+          {
+            id: "pulls_brake",
+            label: "Brake pedal soft or car pulls when braking",
+            weights: { brake_warning: 5 },
+            danger: "A soft brake pedal means the brakes could fail.",
+          },
           {
             id: "dim_lights",
             label: "Lights dim or electrics acting up",
             weights: { charging: 4, ev_12v: 4 },
+          },
+          {
+            id: "wont_start",
+            label: "Hard to start or key not found",
+            weights: { key_light: 5, ev_12v: 2, charging: 1 },
           },
           NOT_SURE,
         ],
