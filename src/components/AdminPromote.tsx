@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdminTopInviters } from "@/components/AdminTopInviters";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShareAdverts } from "@/components/AdminShareAdverts";
@@ -178,6 +179,8 @@ export function AdminPromote() {
           </div>
         ))}
       </div>
+
+      <AdminTopInviters />
 
       <p className="rounded-2xl bg-muted/60 p-3 text-xs text-muted-foreground">
         Tips: post 2 to 3 times a week, not all at once. Reply to people rather than dropping links

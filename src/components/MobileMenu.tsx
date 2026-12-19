@@ -17,6 +17,7 @@ import {
   Warehouse,
   MessageCircle,
   Settings,
+  UserPlus,
   ShieldCheck,
   Trophy,
   CalendarDays,
@@ -134,7 +135,13 @@ export function MobileMenu() {
             showExternalIcon
             onNavigate={close}
           />
-          <MenuLink to="/deals" icon={ArrowLeftRight} label="My swaps" requireAuth onNavigate={close} />
+          <MenuLink
+            to="/deals"
+            icon={ArrowLeftRight}
+            label="My swaps"
+            requireAuth
+            onNavigate={close}
+          />
           {storeOpen && (
             <MenuLink to="/store" icon={ShoppingCart} label="RevMate Store" onNavigate={close} />
           )}
@@ -177,6 +184,13 @@ export function MobileMenu() {
             requireAuth
             onNavigate={close}
             badge={unread}
+          />
+          <MenuLink
+            to="/invite"
+            icon={UserPlus}
+            label="Invite friends"
+            requireAuth
+            onNavigate={close}
           />
           <MenuLink
             to="/settings"

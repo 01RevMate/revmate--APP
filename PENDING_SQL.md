@@ -11,6 +11,21 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 0. Invite friends
+
+- File: `drizzle/migrations/0101_invites.sql` (`sql-to-run/55_invites.sql`).
+- Added: 2026-12-19
+- Needed by: Menu → Invite friends (the friends-joined count) and Admin →
+  Promote → Top inviters. Invite links work before it runs; joins are
+  counted once it has run (a new member's app tries again next time).
+- Adds one table (`invites`, nobody reads it directly) and three functions:
+  `claim_invite` (a brand-new account credits the friend who invited them,
+  once, never themselves), `my_invites` (your count and newest friends) and
+  `admin_top_inviters`. Awards Recruiter (3 friends) and RevMate Ambassador
+  (10) badges. Nothing existing changes. Safe to re-run. Tested on an
+  in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).

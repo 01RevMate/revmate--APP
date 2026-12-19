@@ -18,6 +18,8 @@ export const BADGES: Record<string, { label: string; emoji: string; how: string 
   car_of_the_week: { label: "Car of the Week", emoji: "👑", how: "Won Car of the Week" },
   community_charger: { label: "Community Charger", emoji: "⚡", how: "Offered a home charger to stranded EV drivers" },
   challenge_winner: { label: "Challenge winner", emoji: "🏆", how: "Won a weekly challenge" },
+  recruiter: { label: "Recruiter", emoji: "🤝", how: "3 friends joined from their invite" },
+  ambassador: { label: "RevMate Ambassador", emoji: "🌟", how: "10 friends joined from their invite" },
 };
 
 export const BADGE_ORDER = Object.keys(BADGES);

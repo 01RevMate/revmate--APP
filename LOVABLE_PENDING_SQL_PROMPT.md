@@ -12,6 +12,16 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 
 
+
+---
+
+## Prompt I1 — Invite friends
+
+Free to run yourself: Lovable Cloud → Database → SQL editor, paste
+`sql-to-run/55_invites.sql`, Run. Or ask Lovable:
+
+> Run the SQL in `sql-to-run/55_invites.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+
 ---
 
 ## Prompt T1 — RevMate Team inbox (applied)

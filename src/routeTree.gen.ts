@@ -24,6 +24,7 @@ import { Route as EvHelpRouteImport } from './routes/ev-help'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FuelPricesRouteImport } from './routes/fuel-prices'
 import { Route as GarageRouteImport } from './routes/garage'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as LoginRouteImport } from './routes/login'
@@ -56,6 +57,7 @@ import { Route as EvChargersHomeRouteImport } from './routes/ev-chargers_.home'
 import { Route as GoCampaignRouteImport } from './routes/go.$campaign'
 import { Route as GroupsIndexRouteImport } from './routes/groups/index'
 import { Route as GroupsSlugRouteImport } from './routes/groups/$slug'
+import { Route as IUsernameRouteImport } from './routes/i.$username'
 import { Route as LegalCookiesRouteImport } from './routes/legal/cookies'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalSafetyRouteImport } from './routes/legal/safety'
@@ -157,6 +159,11 @@ const FuelPricesRoute = FuelPricesRouteImport.update({
 const GarageRoute = GarageRouteImport.update({
   id: '/garage',
   path: '/garage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssuesRoute = IssuesRouteImport.update({
@@ -320,6 +327,11 @@ const GroupsSlugRoute = GroupsSlugRouteImport.update({
   path: '/groups/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IUsernameRoute = IUsernameRouteImport.update({
+  id: '/i/$username',
+  path: '/i/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalCookiesRoute = LegalCookiesRouteImport.update({
   id: '/legal/cookies',
   path: '/legal/cookies',
@@ -474,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
+  '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
@@ -503,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/ev-chargers/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
   '/groups/$slug': typeof GroupsSlugRoute
+  '/i/$username': typeof IUsernameRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/safety': typeof LegalSafetyRoute
@@ -550,6 +564,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
+  '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
@@ -579,6 +594,7 @@ export interface FileRoutesByTo {
   '/ev-chargers/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
   '/groups/$slug': typeof GroupsSlugRoute
+  '/i/$username': typeof IUsernameRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/safety': typeof LegalSafetyRoute
@@ -627,6 +643,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/fuel-prices': typeof FuelPricesRoute
   '/garage': typeof GarageRoute
+  '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/leaderboard': typeof LeaderboardRoute
   '/login': typeof LoginRoute
@@ -656,6 +673,7 @@ export interface FileRoutesById {
   '/ev-chargers_/home': typeof EvChargersHomeRoute
   '/go/$campaign': typeof GoCampaignRoute
   '/groups/$slug': typeof GroupsSlugRoute
+  '/i/$username': typeof IUsernameRoute
   '/legal/cookies': typeof LegalCookiesRoute
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/safety': typeof LegalSafetyRoute
@@ -705,6 +723,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
+    | '/invite'
     | '/issues'
     | '/leaderboard'
     | '/login'
@@ -734,6 +753,7 @@ export interface FileRouteTypes {
     | '/ev-chargers/home'
     | '/go/$campaign'
     | '/groups/$slug'
+    | '/i/$username'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/safety'
@@ -781,6 +801,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
+    | '/invite'
     | '/issues'
     | '/leaderboard'
     | '/login'
@@ -810,6 +831,7 @@ export interface FileRouteTypes {
     | '/ev-chargers/home'
     | '/go/$campaign'
     | '/groups/$slug'
+    | '/i/$username'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/safety'
@@ -857,6 +879,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/fuel-prices'
     | '/garage'
+    | '/invite'
     | '/issues'
     | '/leaderboard'
     | '/login'
@@ -886,6 +909,7 @@ export interface FileRouteTypes {
     | '/ev-chargers_/home'
     | '/go/$campaign'
     | '/groups/$slug'
+    | '/i/$username'
     | '/legal/cookies'
     | '/legal/privacy'
     | '/legal/safety'
@@ -934,6 +958,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   FuelPricesRoute: typeof FuelPricesRoute
   GarageRoute: typeof GarageRoute
+  InviteRoute: typeof InviteRoute
   IssuesRoute: typeof IssuesRoute
   LeaderboardRoute: typeof LeaderboardRoute
   LoginRoute: typeof LoginRoute
@@ -962,6 +987,7 @@ export interface RootRouteChildren {
   EvChargersHomeRoute: typeof EvChargersHomeRoute
   GoCampaignRoute: typeof GoCampaignRoute
   GroupsSlugRoute: typeof GroupsSlugRoute
+  IUsernameRoute: typeof IUsernameRoute
   LegalCookiesRoute: typeof LegalCookiesRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalSafetyRoute: typeof LegalSafetyRoute
@@ -1097,6 +1123,13 @@ declare module '@tanstack/react-router' {
       path: '/garage'
       fullPath: '/garage'
       preLoaderRoute: typeof GarageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issues': {
@@ -1321,6 +1354,13 @@ declare module '@tanstack/react-router' {
       path: '/groups/$slug'
       fullPath: '/groups/$slug'
       preLoaderRoute: typeof GroupsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i/$username': {
+      id: '/i/$username'
+      path: '/i/$username'
+      fullPath: '/i/$username'
+      preLoaderRoute: typeof IUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/cookies': {
@@ -1555,6 +1595,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   FuelPricesRoute: FuelPricesRoute,
   GarageRoute: GarageRoute,
+  InviteRoute: InviteRoute,
   IssuesRoute: IssuesRoute,
   LeaderboardRoute: LeaderboardRoute,
   LoginRoute: LoginRoute,
@@ -1583,6 +1624,7 @@ const rootRouteChildren: RootRouteChildren = {
   EvChargersHomeRoute: EvChargersHomeRoute,
   GoCampaignRoute: GoCampaignRoute,
   GroupsSlugRoute: GroupsSlugRoute,
+  IUsernameRoute: IUsernameRoute,
   LegalCookiesRoute: LegalCookiesRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalSafetyRoute: LegalSafetyRoute,
