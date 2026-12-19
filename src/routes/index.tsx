@@ -446,13 +446,15 @@ function HomeContent() {
                 {!isLoading &&
                   feedWithAds.map((item) =>
                     item.kind === "ad" ? (
-                      <AdCard key={`ad-${item.ad.id}`} ad={item.ad} />
+                      // Wrapped like posts so the phone divider line isn't hidden by the
+                      // global "cards have no outline" style.
+                      <div key={`ad-${item.ad.id}`}>
+                        <AdCard ad={item.ad} />
+                      </div>
                     ) : item.kind === "news" ? (
-                      <NewsCard
-                        key={`news-${item.news.id}`}
-                        news={item.news}
-                        liked={newsLikes?.has(item.news.id) ?? false}
-                      />
+                      <div key={`news-${item.news.id}`}>
+                        <NewsCard news={item.news} liked={newsLikes?.has(item.news.id) ?? false} />
+                      </div>
                     ) : (
                       <div key={item.post.id} ref={seenRef} data-post-id={item.post.id}>
                         <PostCard

@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "RevMate news posts and sponsored posts now have the same thin divider line as other posts in the phone feed.",
       "Invite friends: find your own invite link in the menu, share it in one tap, and see how many friends have joined. Earn the Recruiter badge at 3 friends and RevMate Ambassador at 10.",
       "New RevMate Team chat in Messages: get help, tips and news from the RevMate team, and reply any time. You can mute group messages from the chat's info button; messages written just to you always arrive.",
       "Home → Same Brand now shows cars for sale for every make in your garage (for example BMW and Volkswagen), not just one. Tap a brand chip to narrow it, or All my brands to go back. Picking which car you post as no longer changes what you're browsing.",
