@@ -83,6 +83,18 @@ export const CAMPAIGNS: Campaign[] = [
     to: "/swap-free",
   },
   {
+    slug: "parts",
+    emoji: "🔩",
+    headline: "Sell your car parts free",
+    sub: "Wheels, seats, lights, spares from a breaker: list them in a couple of minutes. No fees.",
+    points: ["Free part adverts", "Buyers message you in the app", "Seen by real UK car people"],
+    cta: "Sell a part",
+    // Opens the parts form (sign up first if needed).
+    to: "/sell",
+    search: { part: true },
+    signUpFirst: true,
+  },
+  {
     slug: "showcase",
     emoji: "📸",
     headline: "Show off your car",

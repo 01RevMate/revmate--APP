@@ -75,6 +75,8 @@ export const Route = createFileRoute("/sell")({
     ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}),
     // revmate.co.uk/sell-free is about cars, so it skips "What are you selling?".
     ...(search["car"] === true || search["car"] === "true" ? { car: true as const } : {}),
+    // revmate.co.uk/go/parts opens straight on the parts form.
+    ...(search["part"] === true || search["part"] === "true" ? { part: true as const } : {}),
     garageCarId:
       typeof search["garageCarId"] === "string" ? (search["garageCarId"] as string) : undefined,
   }),
@@ -142,7 +144,7 @@ function SellPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const [mode, setMode] = useState<"choose" | "car" | "other">(
-    search.swap || search.car ? "car" : "choose",
+    search.swap || search.car ? "car" : search.part ? "other" : "choose",
   );
   const oldEnough = useOldEnough(AGE_LIMITS.selling);
 

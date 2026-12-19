@@ -23,6 +23,7 @@ export const PROMO_LINKS: PromoLink[] = [
     hint: "Paste a Facebook advert, ready in seconds",
     path: "/sell-free",
   },
+  { id: "parts", label: "Sell car parts free", hint: "Wheels, seats, spares", path: "/go/parts" },
   { id: "swap-free", label: "Swap your car", hint: "Post a car for swaps", path: "/swap-free" },
   {
     id: "showcase",
@@ -99,6 +100,20 @@ export const PROMO_POSTS: PromoPost[] = [
     title: "Short one-liner",
     linkId: "sell-free",
     text: "Sell your car free, no fees, found on Google: {link}",
+  },
+  {
+    id: "parts-group",
+    group: "Selling",
+    title: "Group post: sell your parts free",
+    linkId: "parts",
+    text: "Got car parts lying about? Wheels, seats, lights, spares from a breaker? Stick them on RevMate for free. Buyers message you in the app so your number stays private, and adverts show up on Google.\n\n{link}",
+  },
+  {
+    id: "parts-reply",
+    group: "Selling",
+    title: "Reply to someone selling parts",
+    linkId: "parts",
+    text: "You can put these on RevMate for free too, more people will see them: {link}",
   },
   {
     id: "swap-group",
