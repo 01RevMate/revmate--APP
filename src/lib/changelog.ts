@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Fix a problem shows real dashboard warning lights (engine, oil, battery, temperature, brake, ABS, airbag, tyre pressure and more) so it's easy to pick yours. Results can also suggest a local or UK-wide business that fixes that kind of fault, only when one genuinely fits.",
       "Fix a problem has a new iPhone-style look: pick your car and symptom from simple lists, one question at a time, tap any answer to change it, and a clear most-likely result with other possibilities underneath. Asking owners now writes a friendlier question for you and tells you when it's posted.",
       "New share link revmate.co.uk/go/parts opens straight on the sell-a-part form (new visitors join free first).",
       "Tidier welcome for new visitors: Join free, Log in and Continue as guest are now three full-width buttons, on the home welcome and on invite links.",

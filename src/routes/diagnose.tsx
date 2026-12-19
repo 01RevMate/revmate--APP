@@ -3,6 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  BadgeCheck,
+  Phone,
+  Star,
   Car,
   Check,
   ChevronDown,
@@ -48,6 +51,10 @@ import {
 } from "@/lib/aiDiagnosis";
 import { seo } from "@/lib/seo";
 import { EmojiIcon } from "@/components/EmojiIcon";
+import { DashIcon } from "@/components/DashIcon";
+import { fetchMyArea, BUSINESS_CATEGORY_LABELS } from "@/lib/businesses";
+import { coverageLabel, whereLabel } from "@/lib/businessDiscovery";
+import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib/faultBusinesses";
 
 export const Route = createFileRoute("/diagnose")({
   // ?power=electric (from EV help) starts with Electric picked.
@@ -456,7 +463,11 @@ function DiagnosePage() {
                   className={ROW}
                 >
                   <Tile className={AREA_TILE[a.id] ?? "bg-blue-500"}>
-                    <EmojiIcon emoji={a.emoji} className="size-[18px]" />
+                    {a.id === "warning_light" ? (
+                      <DashIcon symbol="engine" plain className="size-[22px]" />
+                    ) : (
+                      <EmojiIcon emoji={a.emoji} className="size-[18px]" />
+                    )}
                   </Tile>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight">{a.label}</span>
@@ -528,11 +539,18 @@ function DiagnosePage() {
                     onClick={() => answer(current.id, o.id)}
                     className={`${ROW} min-h-14`}
                   >
-                    {o.emoji && (
-                      <EmojiIcon
-                        emoji={o.emoji}
-                        className="size-5 shrink-0 text-muted-foreground"
-                      />
+                    {o.dash ? (
+                      // Like the real light: coloured symbol on a dark dashboard.
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-neutral-900">
+                        <DashIcon symbol={o.dash} className="size-7" />
+                      </span>
+                    ) : (
+                      o.emoji && (
+                        <EmojiIcon
+                          emoji={o.emoji}
+                          className="size-5 shrink-0 text-muted-foreground"
+                        />
+                      )
                     )}
                     <span className="flex-1 text-[17px] leading-snug">{o.label}</span>
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
@@ -633,6 +651,13 @@ function DiagnosePage() {
 
             {!ai?.next_question && (
               <>
+                <FaultBusinesses
+                  system={topSystem}
+                  powertrain={powertrain}
+                  stopDriving={dangers.length > 0 || causes[0]?.urgency === "stop"}
+                  make={car?.make ?? null}
+                  userId={user?.id ?? null}
+                />
                 <SectionLabel>Next steps</SectionLabel>
                 <Group>
                   {asked ? (
@@ -1018,5 +1043,122 @@ function FixesLink({ cause, car }: { cause: CardCause; car: CarChoice | null }) 
       {name ? `How owners fixed ${name.toLowerCase()} problems` : "How owners fixed it"}
       <ChevronRight className="size-4" />
     </Link>
+  );
+}
+
+/**
+ * Businesses that can fix this fault and cover the member's area (or the
+ * whole UK). Shows nothing at all unless one genuinely fits.
+ */
+function FaultBusinesses({
+  system,
+  powertrain,
+  stopDriving,
+  make,
+  userId,
+}: {
+  system: string;
+  powertrain: Powertrain | null;
+  stopDriving: boolean;
+  make: string | null;
+  userId: string | null;
+}) {
+  const categories = faultCategories(system, powertrain, stopDriving);
+  const { data: area } = useQuery({
+    queryKey: ["my-area", userId],
+    enabled: !!userId,
+    queryFn: () => fetchMyArea(userId!),
+    staleTime: 10 * 60_000,
+  });
+  const { data: businesses } = useQuery({
+    queryKey: ["fault-businesses", categories.join(","), area ?? null, make],
+    enabled: categories.length > 0 && (!userId || area !== undefined),
+    queryFn: () => fetchFaultBusinesses({ categories, area: area ?? null, make }),
+    staleTime: 10 * 60_000,
+  });
+  if (!businesses?.length) return null;
+  return (
+    <>
+      <SectionLabel>Can help with this</SectionLabel>
+      <Group>
+        {businesses.map((b) => (
+          <FaultBusinessRow key={b.id} b={b} />
+        ))}
+      </Group>
+    </>
+  );
+}
+
+function FaultBusinessRow({ b }: { b: FaultBusiness }) {
+  const where = coverageLabel(b) ?? whereLabel(b);
+  const book = b.booking_url || b.website;
+  return (
+    <div className="px-4 py-3">
+      <Link
+        to="/businesses/$businessId"
+        params={{ businessId: b.id }}
+        className="flex items-center gap-3"
+      >
+        {b.photo_url ? (
+          <img
+            src={b.photo_url}
+            alt=""
+            className="size-11 shrink-0 rounded-xl bg-muted object-cover"
+          />
+        ) : (
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-[17px] font-bold">
+            {b.name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1 text-[17px] font-semibold leading-tight">
+            <span className="truncate">{b.name}</span>
+            {b.verified && (
+              <BadgeCheck className="size-4 shrink-0 text-sky-500" aria-label="Verified" />
+            )}
+          </span>
+          <span className="block truncate text-[13px] text-muted-foreground">
+            {[BUSINESS_CATEGORY_LABELS[b.category] ?? null, where].filter(Boolean).join(" · ")}
+          </span>
+          <span className="mt-0.5 flex items-center gap-2 text-[13px] text-muted-foreground">
+            {b.reviews_count > 0 && (
+              <span className="inline-flex items-center gap-0.5">
+                <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden />
+                {Number(b.rating_avg).toFixed(1)} ({b.reviews_count})
+              </span>
+            )}
+            {/* Paid placement is always labelled. */}
+            {b.promoted && (
+              <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium">
+                Promoted
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+      </Link>
+      {(b.phone || book) && (
+        <div className="mt-2.5 flex gap-2 pl-14">
+          {b.phone && (
+            <a
+              href={`tel:${b.phone.replace(/[^\d+]/g, "")}`}
+              className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-[15px] font-semibold text-primary-foreground"
+            >
+              <Phone className="size-4" /> Call
+            </a>
+          )}
+          {book && (
+            <a
+              href={book}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-muted px-3 text-[15px] font-semibold"
+            >
+              {b.booking_url ? "Book" : "Website"}
+            </a>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

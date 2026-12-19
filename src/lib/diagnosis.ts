@@ -34,12 +34,29 @@ export type Cause = {
   prior?: number;
 };
 
+/** Dashboard warning-light pictures (see src/components/DashIcon.tsx). */
+export type DashSymbol =
+  | "engine"
+  | "oil"
+  | "battery"
+  | "temp"
+  | "brake"
+  | "abs"
+  | "airbag"
+  | "tyre"
+  | "dpf"
+  | "glow"
+  | "ev_check"
+  | "turtle";
+
 export type Option = {
   id: string;
   /** Only for these powertrains (all when unset). */
   fits?: Powertrain[];
   label: string;
   emoji?: string;
+  /** Shown as the real dashboard light instead of the emoji. */
+  dash?: DashSymbol;
   /** Evidence added to each cause when picked. */
   weights?: Record<string, number>;
   /** Questions to skip after this answer. */
@@ -480,6 +497,7 @@ export const AREAS: Area[] = [
           {
             id: "engine",
             fits: ICE,
+            dash: "engine",
             label: "Engine outline (amber)",
             emoji: "🟧",
             weights: { engine_sensor: 4, misfire: 2, dpf: 1 },
@@ -487,6 +505,7 @@ export const AREAS: Area[] = [
           {
             id: "oil",
             fits: ICE,
+            dash: "oil",
             label: "Oil can (red)",
             emoji: "🛢️",
             weights: { oil_pressure: 8 },
@@ -495,6 +514,7 @@ export const AREAS: Area[] = [
           {
             id: "battery",
             fits: ICE,
+            dash: "battery",
             label: "Battery (red)",
             emoji: "🔋",
             weights: { charging: 8 },
@@ -502,6 +522,7 @@ export const AREAS: Area[] = [
           {
             id: "temp",
             fits: ICE,
+            dash: "temp",
             label: "Thermometer (red)",
             emoji: "🌡️",
             weights: { overheat_light: 8 },
@@ -509,18 +530,37 @@ export const AREAS: Area[] = [
           },
           {
             id: "brake",
+            dash: "brake",
             label: "Brake ( ! ) or brake pads",
             emoji: "🛑",
             weights: { brake_warning: 7 },
           },
-          { id: "abs", label: "ABS", weights: { abs: 8 } },
-          { id: "airbag", label: "Airbag / seatbelt person", weights: { airbag: 8 } },
-          { id: "tyre", label: "Tyre with ( ! )", weights: { tyre_pressure: 8 } },
-          { id: "dpf", fits: DIESEL, label: "Box with dots (DPF)", weights: { dpf: 8 } },
-          { id: "coil", fits: DIESEL, label: "Coil / spring (diesel)", weights: { glow_plug: 7 } },
+          { id: "abs", dash: "abs", label: "ABS", weights: { abs: 8 } },
+          {
+            id: "airbag",
+            dash: "airbag",
+            label: "Airbag / seatbelt person",
+            weights: { airbag: 8 },
+          },
+          { id: "tyre", dash: "tyre", label: "Tyre with ( ! )", weights: { tyre_pressure: 8 } },
+          {
+            id: "dpf",
+            dash: "dpf",
+            fits: DIESEL,
+            label: "Box with dots (DPF)",
+            weights: { dpf: 8 },
+          },
+          {
+            id: "coil",
+            dash: "glow",
+            fits: DIESEL,
+            label: "Coil / spring (diesel)",
+            weights: { glow_plug: 7 },
+          },
           {
             id: "ev_battery",
             fits: EV,
+            dash: "battery",
             label: "Battery (red)",
             emoji: "🔋",
             weights: { ev_12v: 8 },
@@ -528,6 +568,7 @@ export const AREAS: Area[] = [
           {
             id: "ev_check",
             fits: EV,
+            dash: "ev_check",
             label: "Car with ( ! ) or 'Check EV system'",
             weights: { ev_system: 8 },
             danger: "An EV system fault can stop the car. Get it checked before long journeys.",
@@ -535,6 +576,7 @@ export const AREAS: Area[] = [
           {
             id: "ev_turtle_light",
             fits: EV,
+            dash: "turtle",
             label: "Turtle (reduced power)",
             emoji: "🐢",
             weights: { ev_turtle: 8 },
