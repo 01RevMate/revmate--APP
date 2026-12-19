@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Fix a problem has a new iPhone-style look: pick your car and symptom from simple lists, one question at a time, tap any answer to change it, and a clear \"most likely\" result with other possibilities underneath. Asking owners now writes a friendlier question for you and tells you when it's posted.",
       "New share link revmate.co.uk/go/parts opens straight on the sell-a-part form (new visitors join free first).",
       "Tidier welcome for new visitors: Join free, Log in and Continue as guest are now three full-width buttons, on the home welcome and on invite links.",
       "New share links: revmate.co.uk/go/showcase opens the post box to show off your car, and revmate.co.uk/go/groups opens the form to start a car group (new visitors join free first).",

@@ -1,17 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
+  Car,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
   MessageCircleQuestion,
-  RotateCcw,
   Search,
   Sparkles,
   Store,
   Users,
-  Car,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -50,7 +52,9 @@ import { EmojiIcon } from "@/components/EmojiIcon";
 export const Route = createFileRoute("/diagnose")({
   // ?power=electric (from EV help) starts with Electric picked.
   validateSearch: (search: Record<string, unknown>): { power?: Powertrain } =>
-    search["power"] === "electric" || search["power"] === "hybrid" ? { power: search["power"] } : {},
+    search["power"] === "electric" || search["power"] === "hybrid"
+      ? { power: search["power"] }
+      : {},
   head: () =>
     seo({
       title: "What's wrong with my car? Free step-by-step diagnosis — RevMate",
@@ -69,11 +73,71 @@ const MECHANIC_CATEGORY: Record<string, string> = {
   tyres_wheels: "tyres",
 };
 
-const URGENCY_STYLE: Record<Urgency, string> = {
+// iPhone Settings-style coloured icon tiles, one colour per kind of problem.
+const AREA_TILE: Record<string, string> = {
+  leak: "bg-sky-500",
+  warning_light: "bg-red-500",
+  noise: "bg-indigo-500",
+  smoke: "bg-neutral-500",
+  wont_start: "bg-amber-500",
+  driving: "bg-teal-500",
+  overheating: "bg-orange-500",
+  electrical: "bg-yellow-500",
+  gearbox: "bg-slate-500",
+  brakes: "bg-rose-600",
+};
+
+const URGENCY_PILL: Record<Urgency, string> = {
   stop: "bg-red-600 text-white",
   soon: "bg-amber-500 text-black",
   monitor: "bg-emerald-600 text-white",
 };
+const URGENCY_DOT: Record<Urgency, string> = {
+  stop: "bg-red-500",
+  soon: "bg-amber-500",
+  monitor: "bg-emerald-500",
+};
+const URGENCY_SHORT: Record<Urgency, string> = {
+  stop: "Stop driving",
+  soon: "Book it in soon",
+  monitor: "Keep an eye on it",
+};
+
+/* ---------- Small iPhone-style building blocks ---------- */
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-1.5 mt-6 px-4 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+function SectionNote({ children }: { children: ReactNode }) {
+  return <p className="mt-1.5 px-4 text-[13px] leading-snug text-muted-foreground">{children}</p>;
+}
+
+/** A rounded group of rows with thin lines between them. */
+function Group({ children }: { children: ReactNode }) {
+  return (
+    <div className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-card">{children}</div>
+  );
+}
+
+const ROW =
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-muted/70";
+
+function Tile({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <span
+      className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-white ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/* ---------- Page ---------- */
 
 function DiagnosePage() {
   const { user } = useAuth();
@@ -82,16 +146,20 @@ function DiagnosePage() {
   const [area, setArea] = useState<Area | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [car, setCar] = useState<CarChoice | null>(null);
+  const [otherCar, setOtherCar] = useState(false);
   const [pickMake, setPickMake] = useState("");
   const [pickModel, setPickModel] = useState("");
   // Petrol/diesel/hybrid/electric: filled in from the car when we can tell,
   // and the member can change it. EVs get EV causes and no engine ones.
   const [powertrain, setPowertrain] = useState<Powertrain | null>(Route.useSearch().power ?? null);
   const [description, setDescription] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
   const [ai, setAi] = useState<AiResult | null>(null);
   const [followups, setFollowups] = useState<{ question: string; answer: string }[]>([]);
   const [asking, setAsking] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [openCause, setOpenCause] = useState<number | null>(null);
 
   const { data: garage } = useQuery({
     queryKey: ["garage", user?.id],
@@ -115,13 +183,24 @@ function DiagnosePage() {
     staleTime: 10 * 60_000,
   });
 
+  function top() {
+    window.scrollTo({ top: 0 });
+  }
+
+  function clearResult() {
+    setAi(null);
+    setFollowups([]);
+    setAiOpen(false);
+    setAsked(false);
+    setOpenCause(null);
+  }
+
   function reset() {
     setArea(null);
     setAnswers([]);
-    setAi(null);
-    setFollowups([]);
     setDescription("");
-    window.scrollTo({ top: 0 });
+    clearResult();
+    top();
   }
 
   function answer(questionId: string, optionId: string) {
@@ -129,6 +208,14 @@ function DiagnosePage() {
       ...prev.filter((a) => a.questionId !== questionId),
       { questionId, optionId },
     ]);
+    top();
+  }
+
+  /** Go back to an earlier question and answer it again (later answers are cleared). */
+  function changeAnswer(index: number) {
+    setAnswers((prev) => prev.slice(0, index));
+    clearResult();
+    top();
   }
 
   function back() {
@@ -142,6 +229,26 @@ function DiagnosePage() {
       return;
     }
     setAnswers((prev) => prev.slice(0, -1));
+    clearResult();
+  }
+
+  function pickGarageCar(c: (typeof myCars)[number]) {
+    const active = car?.make === c.make && car?.model === c.model && !otherCar;
+    setOtherCar(false);
+    setCar(
+      active
+        ? null
+        : {
+            make: c.make,
+            model: c.model,
+            ...(c.year ? { year: String(c.year) } : {}),
+            ...(c.fuel_type ? { fuel: c.fuel_type } : {}),
+            ...(c.mileage ? { mileage: String(c.mileage) } : {}),
+          },
+    );
+    setPowertrain(
+      active ? null : (powertrainFromFuel(c.fuel_type) ?? modelPowertrain(c.make, c.model)),
+    );
   }
 
   async function runAi(nextFollowups: { question: string; answer: string }[]) {
@@ -168,6 +275,8 @@ function DiagnosePage() {
       });
       setFollowups(nextFollowups);
       setAi(res);
+      setOpenCause(null);
+      top();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "AI diagnosis isn't available right now.");
     } finally {
@@ -177,366 +286,569 @@ function DiagnosePage() {
 
   const carLabel = car?.make ? [car.year, car.make, car.model].filter(Boolean).join(" ") : null;
   const topSystem = ai?.causes[0]?.system ?? result?.causes[0]?.system ?? area?.system ?? "other";
+  const systemName = topSystem === "other" ? null : issueSystemName(topSystem);
   const unsure = ai ? !ai.confident : (result?.confidence ?? 0) < 50;
   const mechanicCategory = MECHANIC_CATEGORY[topSystem];
   const postBody =
     ai?.community_post?.trim() || (result ? helpPostText(result, carLabel, description) : "");
+  const causes = result ? (ai ? ai.causes : result.causes).map(toCard) : [];
+  const dangers = result
+    ? [...new Set([...result.dangers, ...(ai?.safety_warning ? [ai.safety_warning] : [])])]
+    : [];
+
+  function askOwners() {
+    if (!user) {
+      openAuthModal("Create a free account to ask owners.");
+      return;
+    }
+    setPostOpen(true);
+  }
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-12 pt-6">
-      <div className="flex items-center gap-2">
-        {area && (
-          <button
-            type="button"
-            onClick={back}
-            aria-label="Back"
-            className="-ml-2 rounded-full p-2 hover:bg-accent"
-          >
-            <ArrowLeft className="size-5" />
-          </button>
-        )}
-        <h1 className="text-2xl font-extrabold tracking-tight">Fix a problem</h1>
-        {area && (
-          <button
-            type="button"
-            onClick={reset}
-            className="ml-auto inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <RotateCcw className="size-3.5" /> Start again
-          </button>
-        )}
-      </div>
-
-      {!area && (
-        <>
-          <p className="mt-1 text-sm text-muted-foreground">
-            A few quick questions to find what's wrong, how urgent it is and the rough cost.
-          </p>
-
-          <section className="mt-5">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Which car? (optional)
+    // iPhone settings look: light grey page with white groups (dark stays black).
+    <div className="min-h-dvh bg-neutral-100 dark:bg-background">
+      <main className="mx-auto max-w-xl px-4 pb-14 pt-3">
+        {/* Navigation bar: large title on the start screen, compact inside the flow. */}
+        {area ? (
+          <div className="sticky top-0 z-10 -mx-4 flex h-11 items-center bg-neutral-100/85 px-2 backdrop-blur dark:bg-background/85">
+            <button
+              type="button"
+              onClick={back}
+              className="flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-[17px] text-primary"
+            >
+              <ChevronLeft className="size-6" /> Back
+            </button>
+            <p className="pointer-events-none absolute inset-x-24 truncate text-center text-[17px] font-semibold">
+              {area.label}
             </p>
-            <div className="filter-scroll -mx-4 -mt-4 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={reset}
+              className="ml-auto min-h-11 rounded-lg px-2 text-[17px] text-primary"
+            >
+              Start again
+            </button>
+          </div>
+        ) : (
+          <>
+            <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-tight">
+              Fix a problem
+            </h1>
+            <p className="mt-1 text-[15px] text-muted-foreground">
+              Answer a few quick questions to find out what's wrong, how urgent it is and roughly
+              what it costs.
+            </p>
+          </>
+        )}
+
+        {/* ---------- Start: car, powertrain, symptom ---------- */}
+        {!area && (
+          <>
+            <SectionLabel>Your car</SectionLabel>
+            <Group>
               {myCars.map((c) => {
-                const active = car?.make === c.make && car?.model === c.model;
+                const active = !otherCar && car?.make === c.make && car?.model === c.model;
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setCar(
-                        active
-                          ? null
-                          : {
-                              make: c.make,
-                              model: c.model,
-                              ...(c.year ? { year: String(c.year) } : {}),
-                              ...(c.fuel_type ? { fuel: c.fuel_type } : {}),
-                              ...(c.mileage ? { mileage: String(c.mileage) } : {}),
-                            },
-                      );
-                      setPowertrain(
-                        active
-                          ? null
-                          : (powertrainFromFuel(c.fuel_type) ?? modelPowertrain(c.make, c.model)),
-                      );
-                    }}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium ${active ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
-                  >
-                    <Car className="mr-1.5 inline-block size-4 align-[-0.2em]" aria-hidden />
-                    {c.nickname || `${c.make} ${c.model}`}
+                  <button key={c.id} type="button" onClick={() => pickGarageCar(c)} className={ROW}>
+                    <Tile className="bg-blue-500">
+                      <Car className="size-[18px]" />
+                    </Tile>
+                    <span className="min-w-0 flex-1 truncate text-[17px]">
+                      {c.nickname || `${c.make} ${c.model}`}
+                    </span>
+                    {active && <Check className="size-5 text-primary" aria-label="Selected" />}
                   </button>
                 );
               })}
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <MakeSelect
-                value={pickMake}
-                onChange={(v) => {
-                  setPickMake(v);
-                  setPickModel("");
-                  setCar(v ? { make: v, model: "" } : null);
-                  setPowertrain(null);
+              <button
+                type="button"
+                onClick={() => {
+                  setOtherCar((v) => !v);
+                  if (!otherCar) {
+                    setCar(pickMake ? { make: pickMake, model: pickModel } : null);
+                    setPowertrain(
+                      pickMake && pickModel ? modelPowertrain(pickMake, pickModel) : null,
+                    );
+                  }
                 }}
-              />
-              {pickMake ? (
-                <ModelSelect
-                  make={pickMake}
-                  value={pickModel}
-                  onChange={(v) => {
-                    setPickModel(v);
-                    setCar({ make: pickMake, model: v });
-                    setPowertrain(modelPowertrain(pickMake, v));
-                  }}
-                />
-              ) : (
-                <div />
+                className={ROW}
+              >
+                <Tile className="bg-neutral-400 dark:bg-neutral-600">
+                  <Search className="size-[18px]" />
+                </Tile>
+                <span className="flex-1 text-[17px]">
+                  {myCars.length ? "Another car" : "Choose a car (optional)"}
+                </span>
+                {otherCar && car?.make ? (
+                  <Check className="size-5 text-primary" aria-label="Selected" />
+                ) : (
+                  <ChevronDown
+                    className={`size-5 text-muted-foreground transition-transform ${otherCar ? "rotate-180" : ""}`}
+                  />
+                )}
+              </button>
+              {otherCar && (
+                <div className="grid grid-cols-2 gap-2 px-4 py-3">
+                  <MakeSelect
+                    value={pickMake}
+                    onChange={(v) => {
+                      setPickMake(v);
+                      setPickModel("");
+                      setCar(v ? { make: v, model: "" } : null);
+                      setPowertrain(null);
+                    }}
+                  />
+                  {pickMake ? (
+                    <ModelSelect
+                      make={pickMake}
+                      value={pickModel}
+                      onChange={(v) => {
+                        setPickModel(v);
+                        setCar({ make: pickMake, model: v });
+                        setPowertrain(modelPowertrain(pickMake, v));
+                      }}
+                    />
+                  ) : (
+                    <div />
+                  )}
+                </div>
               )}
-            </div>
-            <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              What powers it?
-            </p>
-            <div className="flex flex-wrap gap-2">
+            </Group>
+
+            <SectionLabel>What powers it?</SectionLabel>
+            <div
+              role="radiogroup"
+              aria-label="What powers it?"
+              className="grid grid-cols-4 gap-0.5 rounded-xl bg-neutral-200/80 p-0.5 dark:bg-muted"
+            >
               {(Object.keys(POWERTRAIN_LABEL) as Powertrain[]).map((p) => (
                 <button
                   key={p}
                   type="button"
-                  aria-pressed={powertrain === p}
+                  role="radio"
+                  aria-checked={powertrain === p}
                   onClick={() => setPowertrain(powertrain === p ? null : p)}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-medium ${powertrain === p ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background"}`}
+                  className={`flex min-h-9 items-center justify-center gap-1 rounded-[10px] text-[13px] font-semibold transition-colors ${
+                    powertrain === p
+                      ? "bg-white text-black shadow-sm dark:bg-neutral-600 dark:text-white"
+                      : "text-muted-foreground"
+                  }`}
                 >
-                  {p === "electric" && <Zap className="mr-1 inline-block size-3.5 align-[-0.15em]" aria-hidden />}
+                  {p === "electric" && <Zap className="size-3.5" aria-hidden />}
                   {POWERTRAIN_LABEL[p]}
                 </button>
               ))}
             </div>
-          </section>
+            <SectionNote>We skip questions that don't fit your car.</SectionNote>
 
-          <h2 className="mt-6 text-lg font-bold">What's happening?</h2>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {areasFor(powertrain).map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => {
-                  setArea(findArea(a.id, powertrain));
-                  setAnswers([]);
-                }}
-                className="flex flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3 text-left hover:bg-muted/50 active:scale-[0.98]"
-              >
-                <span className="flex size-10 items-center justify-center rounded-full bg-muted">
-                  <EmojiIcon emoji={a.emoji} className="size-5" />
+            <SectionLabel>What's happening?</SectionLabel>
+            <Group>
+              {areasFor(powertrain).map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    setArea(findArea(a.id, powertrain));
+                    setAnswers([]);
+                    clearResult();
+                    top();
+                  }}
+                  className={ROW}
+                >
+                  <Tile className={AREA_TILE[a.id] ?? "bg-blue-500"}>
+                    <EmojiIcon emoji={a.emoji} className="size-[18px]" />
+                  </Tile>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] leading-tight">{a.label}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">
+                      {a.blurb}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                </button>
+              ))}
+            </Group>
+
+            <SectionLabel>Other owners</SectionLabel>
+            <Group>
+              <Link to="/issues" className={ROW}>
+                <Tile className="bg-emerald-500">
+                  <CircleCheck className="size-[18px]" />
+                </Tile>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] leading-tight">Problems &amp; fixes</span>
+                  <span className="block truncate text-[13px] text-muted-foreground">
+                    What other owners had, and how they fixed it
+                  </span>
                 </span>
-                <span className="font-semibold leading-tight">{a.label}</span>
-                <span className="text-xs text-muted-foreground">{a.blurb}</span>
-              </button>
-            ))}
-          </div>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+              </Link>
+              <Link to="/ask" className={ROW}>
+                <Tile className="bg-blue-500">
+                  <MessageCircleQuestion className="size-[18px]" />
+                </Tile>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] leading-tight">Ask owners straight away</span>
+                  <span className="block truncate text-[13px] text-muted-foreground">
+                    Skip the questions and describe it yourself
+                  </span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+              </Link>
+            </Group>
+          </>
+        )}
 
-          <Link
-            to="/issues"
-            className="mt-6 flex items-center gap-3 rounded-2xl border border-border p-3 hover:bg-muted/50"
-          >
-            <Search className="size-5 text-muted-foreground" />
-            <span className="flex-1 text-sm">
-              <span className="block font-semibold">Browse problems &amp; fixes</span>
-              <span className="text-muted-foreground">
-                What other owners had, and how they fixed it
-              </span>
-            </span>
-          </Link>
-        </>
-      )}
-
-      {area && current && (
-        <section className="mt-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <EmojiIcon emoji={area.emoji} className="mr-1 inline-block size-3.5 align-[-0.15em]" />
-            {area.label} · Question {step} of {remaining.length}
-          </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${((step - 1) / remaining.length) * 100}%` }}
-            />
-          </div>
-          <h2 className="mt-4 text-xl font-bold">{current.text}</h2>
-          {current.help && <p className="mt-1 text-sm text-muted-foreground">{current.help}</p>}
-          <div className="mt-4 space-y-2">
-            {current.options.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => answer(current.id, o.id)}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left font-medium hover:bg-muted/50 active:scale-[0.99]"
-              >
-                {o.emoji && <EmojiIcon emoji={o.emoji} className="size-5 text-muted-foreground" />}
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {result && (
-        <section className="mt-5 space-y-4">
-          {(result.dangers.length > 0 || ai?.safety_warning) && (
-            <div className="flex gap-3 rounded-2xl bg-red-600 p-4 text-white">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-              <div className="text-sm">
-                <p className="font-bold">Don't drive it until it's checked</p>
-                {[
-                  ...new Set([
-                    ...result.dangers,
-                    ...(ai?.safety_warning ? [ai.safety_warning] : []),
-                  ]),
-                ].map((d) => (
-                  <p key={d} className="mt-0.5">
-                    {d}
-                  </p>
-                ))}
-              </div>
+        {/* ---------- One question at a time ---------- */}
+        {area && current && (
+          <section className="mt-3">
+            <div className="flex gap-1" aria-hidden>
+              {remaining.map((q, i) => (
+                <span
+                  key={q.id}
+                  className={`h-1 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-muted"}`}
+                />
+              ))}
             </div>
-          )}
-
-          {ai?.next_question ? (
-            <div className="rounded-2xl border border-violet-500/40 bg-violet-500/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                <Sparkles className="size-3.5" /> RevMate AI · question {followups.length + 1} of up
-                to {MAX_AI_ROUNDS}
-              </p>
-              <h2 className="mt-2 text-lg font-bold">{ai.next_question.text}</h2>
-              <div className="mt-3 space-y-2">
-                {ai.next_question.options.map((o) => (
+            <p className="mt-3 text-[13px] font-medium text-muted-foreground">
+              Question {step} of {remaining.length}
+            </p>
+            <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
+              {current.text}
+            </h2>
+            {current.help && (
+              <p className="mt-1.5 text-[15px] text-muted-foreground">{current.help}</p>
+            )}
+            <div className="mt-5">
+              <Group>
+                {current.options.map((o) => (
                   <button
-                    key={o}
+                    key={o.id}
                     type="button"
-                    disabled={asking}
-                    onClick={() =>
-                      void runAi([...followups, { question: ai.next_question!.text, answer: o }])
-                    }
-                    className="flex min-h-12 w-full items-center rounded-xl border border-border bg-card px-4 py-3 text-left font-medium hover:bg-muted/50 disabled:opacity-60"
+                    onClick={() => answer(current.id, o.id)}
+                    className={`${ROW} min-h-14`}
                   >
-                    {o}
+                    {o.emoji && (
+                      <EmojiIcon
+                        emoji={o.emoji}
+                        className="size-5 shrink-0 text-muted-foreground"
+                      />
+                    )}
+                    <span className="flex-1 text-[17px] leading-snug">{o.label}</span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
                   </button>
                 ))}
-              </div>
-              {asking && <p className="mt-2 text-sm text-muted-foreground">Thinking…</p>}
+              </Group>
             </div>
-          ) : (
-            <>
-              <div>
-                <h2 className="text-lg font-bold">
-                  {ai ? "RevMate AI thinks it's most likely…" : "Most likely causes"}
+            <AnswersSoFar area={area} answers={answers} onChange={changeAnswer} />
+          </section>
+        )}
+
+        {/* ---------- Result ---------- */}
+        {result && (
+          <section className="mt-3">
+            {dangers.length > 0 && (
+              <div className="mb-4 flex gap-3 rounded-2xl bg-red-600 p-4 text-white">
+                <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+                <div className="text-[15px]">
+                  <p className="font-bold">Don't drive it until it's checked</p>
+                  {dangers.map((d) => (
+                    <p key={d} className="mt-0.5">
+                      {d}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {ai?.next_question ? (
+              <>
+                <p className="flex items-center gap-1.5 text-[13px] font-medium text-violet-600 dark:text-violet-300">
+                  <Sparkles className="size-3.5" /> RevMate AI · question {followups.length + 1} of
+                  up to {MAX_AI_ROUNDS}
+                </p>
+                <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
+                  {ai.next_question.text}
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  {ai?.summary ||
-                    (carLabel
-                      ? `For your ${carLabel}, based on your answers.`
-                      : "Based on your answers.")}
+                <div className="mt-5">
+                  <Group>
+                    {ai.next_question.options.map((o) => (
+                      <button
+                        key={o}
+                        type="button"
+                        disabled={asking}
+                        onClick={() =>
+                          void runAi([
+                            ...followups,
+                            { question: ai.next_question!.text, answer: o },
+                          ])
+                        }
+                        className={`${ROW} min-h-14 disabled:opacity-60`}
+                      >
+                        <span className="flex-1 text-[17px] leading-snug">{o}</span>
+                        <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                      </button>
+                    ))}
+                  </Group>
+                </div>
+                {asking && <p className="mt-3 px-4 text-[15px] text-muted-foreground">Thinking…</p>}
+              </>
+            ) : causes.length > 0 ? (
+              <>
+                <TopCause
+                  cause={causes[0]!}
+                  ai={!!ai}
+                  summary={
+                    ai?.summary ||
+                    (carLabel ? `For your ${carLabel}, from your answers.` : "From your answers.")
+                  }
+                  unsure={unsure}
+                  car={car}
+                />
+                {causes.length > 1 && (
+                  <>
+                    <SectionLabel>Could also be</SectionLabel>
+                    <Group>
+                      {causes.slice(1).map((c, i) => (
+                        <OtherCause
+                          key={`${c.name}-${i}`}
+                          cause={c}
+                          open={openCause === i}
+                          onToggle={() => setOpenCause(openCause === i ? null : i)}
+                          car={car}
+                        />
+                      ))}
+                    </Group>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="rounded-2xl bg-card p-5">
+                <h2 className="text-[22px] font-bold leading-tight">Hard to tell from that</h2>
+                <p className="mt-1 text-[15px] text-muted-foreground">
+                  Owners who've had it are your best bet. Ask them below.
                 </p>
               </div>
-              {(ai ? ai.causes : result.causes).map((c, i) => (
-                <CauseCard key={`${c.name}-${i}`} cause={toCard(c)} rank={i} ai={!!ai} car={car} />
-              ))}
-              {ai && ai.causes.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  The AI couldn't pin it down. Ask the community below.
-                </p>
-              )}
-            </>
-          )}
+            )}
 
-          {!ai && aiEnabled && (
-            <div className="rounded-2xl border border-violet-500/40 bg-violet-500/5 p-4">
-              <p className="flex items-center gap-1.5 font-semibold">
-                <Sparkles className="size-4 text-violet-600" /> Narrow it down with RevMate AI
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Describe it in your own words (when it happens, sounds, smells, anything you've
-                tried) and the AI will ask a couple more questions.
-              </p>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder="e.g. Started after a cold night, only when the heater's on…"
-                className="mt-3 w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-sm"
-              />
-              <button
-                type="button"
-                disabled={asking}
-                onClick={() => void runAi([])}
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                <Sparkles className="size-4" />
-                {asking ? "Thinking…" : user ? "Ask RevMate AI" : "Log in to ask RevMate AI"}
-              </button>
-            </div>
-          )}
-
-          <div
-            className={`rounded-2xl border p-4 ${unsure ? "border-primary bg-primary/5" : "border-border"}`}
-          >
-            <p className="flex items-center gap-1.5 font-semibold">
-              <Users className="size-4" />
-              {unsure ? "Not sure? Ask owners who've had it" : "Ask other owners"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              We'll write the post for you from your answers. It goes in Problems &amp; fixes for{" "}
-              {issueSystemName(topSystem)?.toLowerCase() ?? "this"}
-              {carLabel ? ` on the ${carLabel}` : ""}, and you can mark it fixed later.
-            </p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() =>
-                  user ? setPostOpen(true) : openAuthModal("Create a free account to ask owners.")
-                }
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
-              >
-                <MessageCircleQuestion className="size-4" /> Ask the community
-              </button>
-              <Link
-                to="/businesses"
-                search={mechanicCategory ? { category: mechanicCategory } : {}}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-input px-4 text-sm font-semibold"
-              >
-                <Store className="size-4" /> Find a mechanic
-              </Link>
-            </div>
-          </div>
-
-          {car?.make && (commonIssues?.length ?? 0) > 0 && (
-            <div className="rounded-2xl border border-border p-4">
-              <p className="font-semibold">Common on the {carLabel}</p>
-              <ul className="mt-2 space-y-1.5 text-sm">
-                {commonIssues!.slice(0, 5).map((c) => (
-                  <li key={c.issue_system}>
-                    <Link
-                      to="/issues"
-                      search={{
-                        make: car.make,
-                        ...(car.model ? { model: car.model } : {}),
-                        system: c.issue_system,
-                      }}
-                      className="flex justify-between gap-2 hover:underline"
-                    >
-                      <span>{issueSystemName(c.issue_system) ?? c.issue_system}</span>
-                      <span className="text-muted-foreground">
-                        {c.reports} reported · {c.resolved} fixed
+            {!ai?.next_question && (
+              <>
+                <SectionLabel>Next steps</SectionLabel>
+                <Group>
+                  {asked ? (
+                    <div className={ROW}>
+                      <Tile className="bg-emerald-500">
+                        <Check className="size-[18px]" />
+                      </Tile>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] leading-tight">Question posted</span>
+                        <span className="block text-[13px] text-muted-foreground">
+                          You'll get a notification when owners reply. Mark it fixed once it's
+                          sorted.
+                        </span>
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+                    </div>
+                  ) : (
+                    <button type="button" onClick={askOwners} className={ROW}>
+                      <Tile className="bg-blue-500">
+                        <Users className="size-[18px]" />
+                      </Tile>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] font-semibold leading-tight text-primary">
+                          {unsure ? "Not sure? Ask owners" : "Ask owners who've had it"}
+                        </span>
+                        <span className="block text-[13px] text-muted-foreground">
+                          We write the question for you from your answers
+                        </span>
+                      </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                    </button>
+                  )}
 
-          <p className="text-xs text-muted-foreground">
-            This is a guide based on your answers, not a guarantee. Prices are rough UK garage
-            prices including labour. If anything affects brakes, steering or tyres, or you're not
-            sure it's safe, don't drive it — ask a mechanic or your breakdown cover.
-          </p>
+                  {!ai && aiEnabled && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          user
+                            ? setAiOpen((v) => !v)
+                            : openAuthModal("Create a free account to use AI diagnosis.")
+                        }
+                        className={ROW}
+                      >
+                        <Tile className="bg-violet-500">
+                          <Sparkles className="size-[18px]" />
+                        </Tile>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[17px] leading-tight">
+                            Narrow it down with AI
+                          </span>
+                          <span className="block text-[13px] text-muted-foreground">
+                            Describe it, then answer a couple more questions
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={`size-5 shrink-0 text-muted-foreground/60 transition-transform ${aiOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {aiOpen && (
+                        <div className="px-4 pb-4 pt-1">
+                          <textarea
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            maxLength={1000}
+                            rows={3}
+                            placeholder="When it happens, sounds, smells, anything you've tried…"
+                            className="w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[15px] shadow-none! outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={asking}
+                            onClick={() => void runAi([])}
+                            className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-[15px] font-semibold text-white disabled:opacity-60"
+                          >
+                            <Sparkles className="size-4" />
+                            {asking ? "Thinking…" : "Ask RevMate AI"}
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
 
-          <CreatePostModal
-            open={postOpen}
-            onOpenChange={setPostOpen}
-            title="Ask other owners"
-            initialBody={postBody}
-            helpPost
-            initialIssueSystem={topSystem}
-            initialCarTag={
-              car?.make
-                ? { make: car.make, model: car.model, engine: "", year: car.year ?? "" }
-                : undefined
-            }
-          />
-        </section>
-      )}
-    </main>
+                  <Link
+                    to="/businesses"
+                    search={mechanicCategory ? { category: mechanicCategory } : {}}
+                    className={ROW}
+                  >
+                    <Tile className="bg-orange-500">
+                      <Store className="size-[18px]" />
+                    </Tile>
+                    <span className="flex-1 text-[17px]">Find a mechanic</span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                  </Link>
+                  <Link
+                    to="/issues"
+                    search={{
+                      ...(topSystem !== "other" ? { system: topSystem } : {}),
+                      ...(car?.make ? { make: car.make } : {}),
+                      ...(car?.model ? { model: car.model } : {}),
+                    }}
+                    className={ROW}
+                  >
+                    <Tile className="bg-emerald-500">
+                      <CircleCheck className="size-[18px]" />
+                    </Tile>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[17px] leading-tight">How owners fixed it</span>
+                      <span className="block truncate text-[13px] text-muted-foreground">
+                        {systemName ? `${systemName} problems` : "Problems & fixes"}
+                        {carLabel ? ` on the ${carLabel}` : ""}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                  </Link>
+                </Group>
+
+                {car?.make && (commonIssues?.length ?? 0) > 0 && (
+                  <>
+                    <SectionLabel>Common on the {carLabel}</SectionLabel>
+                    <Group>
+                      {commonIssues!.slice(0, 5).map((c) => (
+                        <Link
+                          key={c.issue_system}
+                          to="/issues"
+                          search={{
+                            make: car.make,
+                            ...(car.model ? { model: car.model } : {}),
+                            system: c.issue_system,
+                          }}
+                          className={ROW}
+                        >
+                          <span className="flex-1 text-[17px]">
+                            {issueSystemName(c.issue_system) ?? c.issue_system}
+                          </span>
+                          <span className="text-[15px] text-muted-foreground">
+                            {c.reports} · {c.resolved} fixed
+                          </span>
+                          <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
+                        </Link>
+                      ))}
+                    </Group>
+                  </>
+                )}
+
+                <AnswersSoFar
+                  area={result.area}
+                  answers={answers}
+                  onChange={changeAnswer}
+                  title="Your answers"
+                />
+
+                <SectionNote>
+                  This is a guide from your answers, not a guarantee. Prices are rough UK garage
+                  prices including labour. If it affects brakes, steering or tyres, or you're not
+                  sure it's safe, don't drive it. Ask a mechanic or your breakdown cover.
+                </SectionNote>
+              </>
+            )}
+
+            <CreatePostModal
+              open={postOpen}
+              onOpenChange={setPostOpen}
+              title="Ask other owners"
+              initialBody={postBody}
+              helpPost
+              initialIssueSystem={topSystem}
+              initialCarTag={
+                car?.make
+                  ? { make: car.make, model: car.model, engine: "", year: car.year ?? "" }
+                  : undefined
+              }
+              onPosted={() => {
+                setAsked(true);
+                toast.success("Question posted. We'll let you know when owners reply.");
+              }}
+            />
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/** The answers given so far; tap one to go back and change it. */
+function AnswersSoFar({
+  area,
+  answers,
+  onChange,
+  title = "Your answers so far",
+}: {
+  area: Area;
+  answers: Answer[];
+  onChange: (index: number) => void;
+  title?: string;
+}) {
+  if (answers.length === 0) return null;
+  return (
+    <>
+      <SectionLabel>{title}</SectionLabel>
+      <Group>
+        {answers.map((a, i) => {
+          const q = area.questions.find((x) => x.id === a.questionId);
+          const o = q?.options.find((x) => x.id === a.optionId);
+          if (!q || !o) return null;
+          return (
+            <button key={a.questionId} type="button" onClick={() => onChange(i)} className={ROW}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-muted-foreground">{q.text}</span>
+                <span className="block text-[15px] leading-snug">{o.label}</span>
+              </span>
+              <span className="shrink-0 text-[15px] text-primary">Change</span>
+            </button>
+          );
+        })}
+      </Group>
+    </>
   );
 }
 
@@ -565,61 +877,146 @@ function toCard(c: AiCause | (CardCause & { prior?: number })): CardCause {
   return c;
 }
 
-function CauseCard({
+/** A small ring showing how likely a cause is. */
+function LikelihoodRing({ value }: { value: number }) {
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div className="relative size-16 shrink-0" aria-label={`${pct}% likely`}>
+      <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-muted" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`${(pct / 100) * c} ${c}`}
+          className="stroke-primary"
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[15px] font-bold tabular-nums">
+        {pct}%
+      </span>
+    </div>
+  );
+}
+
+function TopCause({
   cause,
-  rank,
   ai,
+  summary,
+  unsure,
   car,
 }: {
   cause: CardCause;
-  rank: number;
   ai: boolean;
+  summary: string;
+  unsure: boolean;
   car: CarChoice | null;
 }) {
-  const urgency = URGENCY_LABEL[cause.urgency];
   return (
-    <article
-      className={`rounded-2xl border bg-card p-4 ${rank === 0 ? "border-primary/50 shadow-sm" : "border-border"}`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-bold leading-snug">
-          {rank === 0 && <CheckCircle2 className="mr-1 inline size-4 align-[-2px] text-primary" />}
+    <article className="rounded-2xl bg-card p-5">
+      <p className="flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
+        {ai && <Sparkles className="size-3.5 text-violet-500" />}
+        {unsure ? "Best guess" : "Most likely"}
+      </p>
+      <div className="mt-1 flex items-start gap-4">
+        <h2 className="min-w-0 flex-1 text-[24px] font-bold leading-tight tracking-tight">
           {cause.name}
-        </h3>
-        <span className="shrink-0 text-sm font-bold tabular-nums">{cause.likelihood}%</span>
+        </h2>
+        <LikelihoodRing value={cause.likelihood} />
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${cause.likelihood}%` }} />
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className={`rounded-full px-2 py-0.5 font-semibold ${URGENCY_STYLE[cause.urgency]}`}>
-          {urgency.title}
+      <p className="mt-1 text-[13px] text-muted-foreground">{summary}</p>
+      <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+        <span
+          className={`rounded-full px-2.5 py-1 font-semibold ${URGENCY_PILL[cause.urgency]}`}
+          title={URGENCY_LABEL[cause.urgency].title}
+        >
+          {URGENCY_SHORT[cause.urgency]}
         </span>
-        <span className="rounded-full bg-muted px-2 py-0.5 font-medium">
+        <span className="rounded-full bg-muted px-2.5 py-1 font-medium">
           Typically {cause.cost}
         </span>
-        {ai && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 font-medium text-violet-700 dark:text-violet-300">
-            <Sparkles className="size-3" /> AI
-          </span>
-        )}
       </div>
-      <p className="mt-3 text-sm">{cause.explain}</p>
-      <p className="mt-2 rounded-xl bg-muted/60 p-3 text-sm">
-        <span className="font-semibold">Check yourself: </span>
-        {cause.check}
-      </p>
-      <Link
-        to="/issues"
-        search={{
-          system: cause.system,
-          ...(car?.make ? { make: car.make } : {}),
-          ...(car?.model ? { model: car.model } : {}),
-        }}
-        className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
-      >
-        See how owners fixed {issueSystemName(cause.system)?.toLowerCase() ?? "this"} problems →
-      </Link>
+      <p className="mt-4 text-[15px] leading-relaxed">{cause.explain}</p>
+      <div className="mt-3 rounded-xl bg-muted/70 p-3.5 text-[15px] leading-relaxed">
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Check it yourself
+        </p>
+        <p className="mt-0.5">{cause.check}</p>
+      </div>
+      <FixesLink cause={cause} car={car} />
     </article>
+  );
+}
+
+function OtherCause({
+  cause,
+  open,
+  onToggle,
+  car,
+}: {
+  cause: CardCause;
+  open: boolean;
+  onToggle: () => void;
+  car: CarChoice | null;
+}) {
+  return (
+    <div>
+      <button type="button" onClick={onToggle} aria-expanded={open} className={ROW}>
+        <span
+          className={`size-2.5 shrink-0 rounded-full ${URGENCY_DOT[cause.urgency]}`}
+          aria-label={URGENCY_SHORT[cause.urgency]}
+        />
+        <span className="min-w-0 flex-1 text-[17px] leading-snug">{cause.name}</span>
+        <span className="shrink-0 text-[15px] tabular-nums text-muted-foreground">
+          {cause.likelihood}%
+        </span>
+        <ChevronDown
+          className={`size-5 shrink-0 text-muted-foreground/60 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="px-4 pb-4">
+          <div className="flex flex-wrap gap-2 text-[13px]">
+            <span
+              className={`rounded-full px-2.5 py-1 font-semibold ${URGENCY_PILL[cause.urgency]}`}
+            >
+              {URGENCY_SHORT[cause.urgency]}
+            </span>
+            <span className="rounded-full bg-muted px-2.5 py-1 font-medium">
+              Typically {cause.cost}
+            </span>
+          </div>
+          <p className="mt-3 text-[15px] leading-relaxed">{cause.explain}</p>
+          <p className="mt-2 rounded-xl bg-muted/70 p-3 text-[15px] leading-relaxed">
+            <span className="font-semibold">Check it yourself: </span>
+            {cause.check}
+          </p>
+          <FixesLink cause={cause} car={car} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FixesLink({ cause, car }: { cause: CardCause; car: CarChoice | null }) {
+  const name = cause.system === "other" ? null : issueSystemName(cause.system);
+  return (
+    <Link
+      to="/issues"
+      search={{
+        ...(cause.system !== "other" ? { system: cause.system } : {}),
+        ...(car?.make ? { make: car.make } : {}),
+        ...(car?.model ? { model: car.model } : {}),
+      }}
+      className="mt-3 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-primary"
+    >
+      {name ? `How owners fixed ${name.toLowerCase()} problems` : "How owners fixed it"}
+      <ChevronRight className="size-4" />
+    </Link>
   );
 }

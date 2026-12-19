@@ -2119,18 +2119,21 @@ export function helpPostText(
   car: string | null,
   description: string,
 ): string {
+  // "Not sure" answers don't tell owners anything, so they're left out.
+  const facts = result.answeredText.filter((a) => a.answer !== NOT_SURE.label);
   const lines = [
-    `${result.area.emoji} ${result.area.label}${car ? ` on my ${car}` : ""}.`,
-    ...result.answeredText.map((a) => `• ${a.question} ${a.answer}`),
+    `${result.area.label}${car ? ` on my ${car}` : ""}. Has anyone had this?`,
+    "",
+    ...facts.map((a) => `• ${a.question} ${a.answer}`),
   ];
   if (description.trim()) lines.push("", description.trim());
   if (result.causes[0]) {
     lines.push(
       "",
-      `RevMate's diagnosis thinks it might be: ${result.causes
+      `RevMate thinks it could be ${result.causes
         .slice(0, 2)
         .map((c) => c.name.toLowerCase())
-        .join(" or ")}. Has anyone had this?`,
+        .join(" or ")}. How did you fix yours?`,
     );
   }
   return lines.join("\n");

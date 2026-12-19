@@ -499,7 +499,7 @@ export function PostComposer({
                 : "What are you working on? Use @ to mention and # to tag"
           }
           maxLength={10000}
-          rows={3}
+          rows={helpPost ? 6 : 3}
           className="relative block w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-sm shadow-none! outline-none"
         />
       </div>
@@ -701,7 +701,11 @@ export function PostComposer({
       )}
 
       <p className="text-xs text-muted-foreground">
-        Tap Post to choose where this appears — Discussion, Diagnostics, Showcase and more.
+        {helpPost && diagnosticsOn && initialIssueSystem
+          ? "This goes in Problems & fixes so owners who've had it can reply. A photo helps a lot. Edit anything you like."
+          : helpPost
+            ? "Tap Ask owners, then pick which part of the car it's about."
+            : "Tap Post to choose where this appears — Discussion, Diagnostics, Showcase and more."}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -799,7 +803,7 @@ export function PostComposer({
           disabled={saving || !body.trim() || !pollReady || (requiredCarIdentity && !postingAs)}
           className="ml-auto min-h-9 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 dark:shadow-[0_0_18px_-4px_rgba(255,255,255,0.25)]"
         >
-          {saving ? "Posting…" : "Post"}
+          {saving ? "Posting…" : helpPost ? "Ask owners" : "Post"}
         </button>
       </div>
 

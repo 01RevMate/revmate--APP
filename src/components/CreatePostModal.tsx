@@ -11,6 +11,7 @@ export function CreatePostModal({
   helpPost,
   initialIssueSystem,
   initialCarTag,
+  onPosted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -20,6 +21,8 @@ export function CreatePostModal({
   helpPost?: boolean;
   initialIssueSystem?: string | undefined;
   initialCarTag?: CarTag | undefined;
+  /** Called after it's posted (the sheet closes itself). */
+  onPosted?: () => void;
 }) {
   const queryClient = useQueryClient();
 
@@ -36,6 +39,7 @@ export function CreatePostModal({
           onPosted={() => {
             queryClient.invalidateQueries({ queryKey: ["feed"] });
             onOpenChange(false);
+            onPosted?.();
           }}
         />
       </DialogContent>
