@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Fix a problem is simpler: symptoms and next steps are big easy boxes, the most common warning lights show first with the rest under More lights, and your answers fold away into one row.",
       "Fix a problem's warning lights are now a tap-to-pick grid of 24 real dash symbols, including amber oil, brake pads, power steering, electric handbrake, traction control, EPC, gearbox, key, bulb and service. New questions check whether it's flashing or only on at start-up and which other lights came on with it, so the answer is closer to what a garage would tell you.",
       "Fix a problem shows real dashboard warning lights (engine, oil, battery, temperature, brake, ABS, airbag, tyre pressure and more) so it's easy to pick yours. Results can also suggest a local or UK-wide business that fixes that kind of fault, only when one genuinely fits.",
       "Fix a problem has a new iPhone-style look: pick your car and symptom from simple lists, one question at a time, tap any answer to change it, and a clear most-likely result with other possibilities underneath. Asking owners now writes a friendlier question for you and tells you when it's posted.",
