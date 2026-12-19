@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "New RevMate Team chat in Messages: get help, tips and news from the RevMate team, and reply any time. You can mute group messages from the chat's info button; messages written just to you always arrive.",
       "Home → Same Brand now shows cars for sale for every make in your garage (for example BMW and Volkswagen), not just one. Tap a brand chip to narrow it, or All my brands to go back. Picking which car you post as no longer changes what you're browsing.",
       "Each advert page now includes the car, price, mileage and description in the page itself, so Google and AI assistants like ChatGPT can read and recommend RevMate adverts.",
       "Buy & Sell and the swap feed now include the newest live adverts in the page itself, so Google and other search tools can find and list them.",
@@ -99,6 +100,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0097_content_stats.sql",
       "drizzle/migrations/0098_safe_new_user_usernames.sql",
       "drizzle/migrations/0099_same_brand_adverts.sql",
+      "drizzle/migrations/0100_team_inbox.sql",
     ],
   },
   {

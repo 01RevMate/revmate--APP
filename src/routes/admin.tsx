@@ -6,6 +6,7 @@ import {
   Car,
   FileWarning,
   Megaphone,
+  MessagesSquare,
   Newspaper,
   Store,
   BadgePercent,
@@ -56,6 +57,7 @@ import { AdminAds } from "@/components/AdminAds";
 import { AdminLaunch } from "@/components/AdminLaunch";
 import { AdminMoney } from "@/components/AdminMoney";
 import { AdminMarketing } from "@/components/AdminMarketing";
+import { AdminTeamInbox } from "@/components/AdminTeamInbox";
 import { AdminPromote } from "@/components/AdminPromote";
 import { AdminShopsAi } from "@/components/AdminShopsAi";
 import { AdminStore } from "@/components/AdminStore";
@@ -110,6 +112,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 const ADMIN_SECTIONS = [
+  "inbox",
   "launch",
   "money",
   "marketing",
@@ -488,6 +491,13 @@ function AdminPage() {
         ]
       : []),
     {
+      id: "inbox",
+      group: "Growth",
+      title: "Team inbox",
+      blurb: "Message members as RevMate Team",
+      icon: MessagesSquare,
+    },
+    {
       id: "promote",
       group: "Growth",
       title: "Promote",
@@ -582,6 +592,7 @@ function AdminPage() {
       {section === "launch" && launchOn && <AdminLaunch />}
       {section === "money" && moneyOn && <AdminMoney />}
       {section === "marketing" && moneyOn && <AdminMarketing />}
+      {section === "inbox" && <AdminTeamInbox />}
       {section === "promote" && <AdminPromote />}
       {section === "store" && moneyOn && <AdminStore />}
       {section === "shops" && moneyOn && <AdminShopsAi />}

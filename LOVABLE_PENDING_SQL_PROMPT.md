@@ -11,6 +11,16 @@ the optional phone notifications setup. Step 30 (business profiles) was applied
 exactly as committed on 20 October 2026; types regenerated and photo count confirmed as 0.
 
 
+
+---
+
+## Prompt T1 — RevMate Team inbox
+
+Free to run yourself: Lovable Cloud → Database → SQL editor, paste
+`sql-to-run/53_team_inbox.sql`, Run. Or ask Lovable:
+
+> Run the SQL in `sql-to-run/53_team_inbox.sql` exactly as written, then regenerate the Supabase types. Don't change any other code.
+
 ---
 
 ## Prompt S3 — Same Brand feed adverts (applied)

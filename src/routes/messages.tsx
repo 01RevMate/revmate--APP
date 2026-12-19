@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { BellOff, MessageCircle, Search } from "lucide-react";
+import { BadgeCheck, BellOff, MessageCircle, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
@@ -10,6 +10,8 @@ import { fetchConversations } from "@/lib/messages";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "@/components/Avatar";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
+import { TeamAvatar } from "@/components/TeamAvatar";
+import { fetchMyTeamMessages } from "@/lib/teamInbox";
 
 export const Route = createFileRoute("/messages")({
   head: () => ({
@@ -77,6 +79,13 @@ function MessagesPageContent() {
     };
   }, [queryClient, user]);
 
+  const { data: teamMessages } = useQuery({
+    queryKey: ["team-chat", user?.id],
+    enabled: !!user,
+    queryFn: fetchMyTeamMessages,
+    refetchInterval: 30_000,
+  });
+
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase().replace(/^@/, "");
   const shown = query
@@ -100,6 +109,8 @@ function MessagesPageContent() {
           />
         </label>
       )}
+
+      {user && teamMessages && !query && <TeamChatRow messages={teamMessages} />}
 
       {!loading && !user && (
         <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
@@ -141,7 +152,7 @@ function MessagesPageContent() {
         </ul>
       )}
 
-      {user && !isLoading && conversations?.length === 0 && (
+      {user && !isLoading && conversations?.length === 0 && !teamMessages?.length && (
         <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
           <span className="flex size-16 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
             <MessageCircle className="size-7 text-muted-foreground" />
@@ -226,5 +237,54 @@ function MessagesPageContent() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** RevMate Team, pinned at the top of Chats once the Team inbox is set up. */
+function TeamChatRow({
+  messages,
+}: {
+  messages: NonNullable<Awaited<ReturnType<typeof fetchMyTeamMessages>>>;
+}) {
+  const last = messages[messages.length - 1];
+  const unread = messages.filter((m) => m.from_team && !m.read_at).length;
+  return (
+    <Link
+      to="/messages/revmate-team"
+      className="-mx-2 mt-3 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-black/[0.04] active:bg-black/[0.06] dark:hover:bg-white/[0.05] dark:active:bg-white/[0.08]"
+    >
+      <TeamAvatar className="size-14" />
+      <div className="min-w-0 flex-1">
+        <p
+          className={`flex items-center gap-1 text-[16px] leading-tight ${unread ? "font-bold" : "font-medium"}`}
+        >
+          RevMate Team
+          <BadgeCheck className="size-4 shrink-0 text-[#0a84ff]" aria-label="Official" />
+        </p>
+        <p
+          className={`mt-1 flex min-w-0 items-center gap-1 text-[14px] leading-tight ${unread ? "font-semibold text-foreground" : "text-muted-foreground"}`}
+        >
+          <span className="truncate">
+            {last
+              ? `${last.from_team ? "" : "You: "}${last.body}`
+              : "Questions or ideas? Message us"}
+          </span>
+          {last && (
+            <>
+              <span aria-hidden className="shrink-0">
+                ·
+              </span>
+              <span className="shrink-0">{shortAgo(new Date(last.created_at))}</span>
+            </>
+          )}
+        </p>
+      </div>
+      {unread > 0 && (
+        <span
+          className="size-3 shrink-0 rounded-full bg-[#0a84ff] dark:shadow-[0_0_10px_rgba(10,132,255,0.7)]"
+          aria-label={`${unread} unread`}
+        />
+      )}
+    </Link>
   );
 }

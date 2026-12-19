@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchUnreadMessageCount } from "@/lib/messages";
+import { fetchMyTeamUnread } from "@/lib/teamInbox";
 
 export const unreadMessagesKey = (userId: string | undefined) => ["unread-messages", userId];
 
@@ -11,7 +12,14 @@ export function useUnreadMessages(): number {
   const { user } = useAuth();
   const { data } = useQuery({
     queryKey: unreadMessagesKey(user?.id),
-    queryFn: () => fetchUnreadMessageCount(user!.id),
+    // Member chats plus unread RevMate Team messages (0 until that SQL runs).
+    queryFn: async () => {
+      const [chats, team] = await Promise.all([
+        fetchUnreadMessageCount(user!.id),
+        fetchMyTeamUnread(),
+      ]);
+      return chats + team;
+    },
     enabled: !!user,
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
