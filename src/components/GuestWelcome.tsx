@@ -100,21 +100,19 @@ export function GuestWelcome() {
           >
             Join free <ArrowRight className="size-5" />
           </Link>
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              to="/login"
-              className="flex min-h-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
-            >
-              Log in
-            </Link>
-            <button
-              type="button"
-              onClick={lookAround}
-              className="flex min-h-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
-            >
-              Have a look
-            </button>
-          </div>
+          <Link
+            to="/login"
+            className="flex min-h-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
+          >
+            Log in
+          </Link>
+          <button
+            type="button"
+            onClick={lookAround}
+            className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 text-base font-semibold text-white backdrop-blur active:bg-white/15"
+          >
+            Continue as guest
+          </button>
         </div>
         <p className="relative mt-3 text-center text-xs text-white/60">
           Free, and joining takes under a minute.

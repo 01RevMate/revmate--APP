@@ -78,8 +78,18 @@ function InvitePage() {
           >
             Join free
           </Link>
-          <Link to="/" className="mt-4 text-sm font-medium text-muted-foreground underline">
-            Have a look first
+          <Link
+            to="/login"
+            className="mt-2 flex min-h-12 w-full items-center justify-center rounded-2xl border border-border bg-background text-base font-semibold"
+          >
+            Log in
+          </Link>
+          <Link
+            to="/"
+            search={{ view: "community" }}
+            className="mt-2 flex min-h-12 w-full items-center justify-center rounded-2xl border border-border bg-background text-base font-semibold"
+          >
+            Continue as guest
           </Link>
         </>
       )}

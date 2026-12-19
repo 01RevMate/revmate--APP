@@ -6,7 +6,7 @@ export const GUEST_WELCOME_SEEN_KEY = "revmate:guestWelcomeSeen";
 export const KNOWN_MEMBER_KEY = "revmate:knownMember";
 export const GUEST_BANNER_CLOSED_KEY = "revmate:guestBannerClosed";
 
-/** Home shows the welcome to visitors who haven't chosen "Have a look" yet. */
+/** Home shows the welcome to visitors who haven't chosen "Continue as guest" yet. */
 export function shouldShowGuestWelcome({
   signedIn,
   dismissed,
