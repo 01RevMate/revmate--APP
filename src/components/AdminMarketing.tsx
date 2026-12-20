@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { AdminEndReasons } from "@/components/AdminEndReasons";
+import { AdminSwapSuggestions } from "@/components/AdminSwapSuggestions";
 import { CAMPAIGNS } from "@/lib/campaigns";
 import { looseDb } from "@/lib/looseDb";
 import { saveSetting, useMoneySettings } from "@/lib/money";
@@ -139,6 +140,7 @@ export function AdminMarketing() {
       </div>
 
       <AdminEndReasons />
+      <AdminSwapSuggestions />
 
       <PixelSettings />
       <AndroidSettings />

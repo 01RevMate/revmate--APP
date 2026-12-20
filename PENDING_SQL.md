@@ -28,6 +28,25 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   Safe to re-run. Tested on an in-memory Postgres.
 - Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
 
+### 0b. Suggested Swaps (step 58)
+
+- File: `drizzle/migrations/0104_suggested_swaps.sql` (`sql-to-run/58_suggested_swaps.sql`).
+  Rollback: `drizzle/migrations/0104_suggested_swaps_down.sql` (adverts untouched).
+- Added: 2026-12-20.
+- Needed by: Suggested Swaps on an owner's own live swap advert (admins only
+  while `SUGGESTED_SWAPS_ENABLED` in `src/lib/features.ts` is false) and
+  Admin → Marketing → "Suggested swaps" counts. Before it runs the section
+  simply doesn't show.
+- Adds two private tables with no direct access: `listing_swap_prefs` (what
+  each owner confirmed they'd take, tied to their advert wording) and
+  `swap_suggestion_events` (daily totals only, no member ids). Functions:
+  `save_my_swap_prefs` / `get_my_swap_prefs` (owner only), `suggest_swaps`
+  (owner only, up to 3 two-way matches, public advert fields only),
+  `note_swap_suggestion` (adds one to a daily total) and
+  `admin_swap_suggestion_stats` (admins only). Nothing existing changes and
+  nothing is sent to anyone. Safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).

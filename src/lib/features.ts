@@ -71,3 +71,10 @@ export function useIssueSearchFeature(): boolean {
   });
   return data === true;
 }
+
+/**
+ * Suggested Swaps (0104). Off for members while it's tried out: until this
+ * is true only admins see it, and only on their own live swap adverts.
+ * Notifications for new matches are not built yet (no alerts are sent).
+ */
+export const SUGGESTED_SWAPS_ENABLED = false;

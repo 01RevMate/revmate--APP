@@ -28,6 +28,19 @@ public.admin_listing_end_reasons exists.
 
 ---
 
+## Prompt E2 — Suggested Swaps (step 58)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/58_suggested_swaps.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/58_suggested_swaps.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the function
+public.suggest_swaps exists.
+```
+
+---
+
 ## Prompt G1 — Google sign-up campaigns (applied)
 
 Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/56_google_signup_source.sql`. No further run is needed.
