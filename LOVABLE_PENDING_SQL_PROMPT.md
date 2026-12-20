@@ -41,13 +41,13 @@ public.suggest_swaps exists.
 
 ---
 
-## Prompt E3 — Admin People details (step 59)
+## Prompt E3 — Admin People details (step 59, applied)
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
-`sql-to-run/59_admin_people.sql`, press Run). Or ask Lovable:
+`sql-to-run/applied/59_admin_people.sql`, press Run). Or ask Lovable:
 
 ```
-Run sql-to-run/59_admin_people.sql on the connected database exactly as
+Run sql-to-run/applied/59_admin_people.sql on the connected database exactly as
 committed. Don't change any app code. Then confirm the function
 public.admin_people_overview exists.
 ```

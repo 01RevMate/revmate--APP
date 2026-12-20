@@ -11,19 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. Admin → People details (step 59)
-
-- File: `drizzle/migrations/0105_admin_people.sql` (`sql-to-run/59_admin_people.sql`).
-  Rollback: `drizzle/migrations/0105_admin_people_down.sql`.
-- Added: 2026-12-20.
-- Needed by: Admin → People showing where each member came from, last
-  sign-in, garage and advert counts and message activity. Before it runs the
-  page still lists everyone with their last active day and a note to run this.
-- Adds one read-only admin function, `admin_people_overview` (admins only).
-  Message activity is counts and the last sent time; message text is never
-  read. Nothing is stored or changed. Safe to re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
@@ -46,6 +33,20 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### K3. Admin → People details (step 59)
+
+- File: `drizzle/migrations/0105_admin_people.sql` (`sql-to-run/applied/59_admin_people.sql`).
+  Rollback: `drizzle/migrations/0105_admin_people_down.sql`.
+- Added: 2026-12-20. Applied: 2026-12-20 (run by hand in the SQL editor).
+- Needed by: Admin → People showing where each member came from, last
+  sign-in, garage and advert counts and message activity. Before it runs the
+  page still lists everyone with their last active day and a note to run this.
+- Adds one read-only admin function, `admin_people_overview` (admins only).
+  Message activity is counts and the last sent time; message text is never
+  read. Nothing is stored or changed. Safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 
 ### K2. Suggested Swaps (step 58)
 
