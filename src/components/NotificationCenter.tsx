@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sendDueRelistReminders } from "@/lib/endReasons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -210,9 +211,15 @@ function notificationDetails(notification: NotificationWithContext, actorLabel?:
     case "badge":
       return { Icon: Award, text: notification.message ?? "You earned a new badge" };
     case "charge_request":
-      return { Icon: Zap, text: `Lendawatt · ${actor} ${notification.message ?? "asked to use your charger"}` };
+      return {
+        Icon: Zap,
+        text: `Lendawatt · ${actor} ${notification.message ?? "asked to use your charger"}`,
+      };
     case "charge_update":
-      return { Icon: Zap, text: `Lendawatt · ${actor} ${notification.message ?? "replied to your charge request"}` };
+      return {
+        Icon: Zap,
+        text: `Lendawatt · ${actor} ${notification.message ?? "replied to your charge request"}`,
+      };
     default:
       return { Icon: Bell, text: "You have a new RevMate notification" };
   }
@@ -256,6 +263,8 @@ export function NotificationCenter() {
   useEffect(() => {
     if (!user) return;
     void supabase.rpc("send_my_car_reminders").then(() => undefined);
+    // "Taking a break" advert relist nudges (0103).
+    sendDueRelistReminders();
     void supabase.rpc("send_my_resolve_prompts").then(() => undefined);
     // Close any finished auctions (0068) and tell winners and sellers.
     settleDueAuctions();

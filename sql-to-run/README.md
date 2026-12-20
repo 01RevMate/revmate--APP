@@ -45,3 +45,4 @@ File 26 is a copy of `drizzle/migrations/0066_diagnosis_and_shops.sql` with a sh
 File 27 is a copy of `drizzle/migrations/0067_store.sql` with a short header added.
 File 28 is a copy of `drizzle/migrations/0068_auctions.sql` with a short header added.
 File 29 is a copy of `drizzle/migrations/0069_feed_and_badges.sql` with a short header added.
+File 57 is a copy of `drizzle/migrations/0103_advert_end_reasons.sql` with a short header added.

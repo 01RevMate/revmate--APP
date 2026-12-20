@@ -15,6 +15,19 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt E1 — Why adverts come down (step 57)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/57_advert_end_reasons.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/57_advert_end_reasons.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the function
+public.admin_listing_end_reasons exists.
+```
+
+---
+
 ## Prompt G1 — Google sign-up campaigns (applied)
 
 Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/56_google_signup_source.sql`. No further run is needed.

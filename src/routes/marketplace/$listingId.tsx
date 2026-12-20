@@ -19,7 +19,14 @@ import {
   ThumbsDown,
   Users,
 } from "lucide-react";
-import { endListing, fetchListingById, type ListingEndReason } from "@/lib/listings";
+import { endListing, fetchListingById } from "@/lib/listings";
+import {
+  END_NOTE_MAX,
+  endChoicesFor,
+  recordEndReason,
+  type EndChoice,
+  type EndReasonId,
+} from "@/lib/endReasons";
 import {
   changeListingPrice,
   fetchMarketListings,
@@ -144,7 +151,10 @@ function ListingDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [manageOpen, setManageOpen] = useState(false);
-  const [endingReason, setEndingReason] = useState<ListingEndReason | "swapped" | null>(null);
+  const [endingReason, setEndingReason] = useState<EndReasonId | null>(null);
+  // "Something else": a short note first, then end.
+  const [noteFor, setNoteFor] = useState<EndChoice | null>(null);
+  const [endNote, setEndNote] = useState("");
   usePaidReturn("Payment done — your advert is featured.", [["listing"], ["listings"]]);
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageBody, setMessageBody] = useState("");
@@ -378,11 +388,15 @@ function ListingDetailPage() {
     }
   }
 
-  async function handleEndListing(choice: ListingEndReason | "swapped") {
+  async function handleEndListing(choice: EndChoice) {
     if (!user || !listing || endingReason) return;
-    const swapped = choice === "swapped";
-    const reason: ListingEndReason = swapped ? "other" : choice;
-    setEndingReason(choice);
+    if (choice.note && noteFor?.id !== choice.id) {
+      setNoteFor(choice);
+      return;
+    }
+    const swapped = !!choice.swapped;
+    const reason = choice.status;
+    setEndingReason(choice.id);
     try {
       const warnings = await endListing({
         listingId: listing.id,
@@ -391,6 +405,8 @@ function ListingDetailPage() {
         reason,
         swapped,
       });
+      // Saved privately for admins; never stops the advert ending.
+      await recordEndReason(listing.id, choice.id, choice.note ? endNote : undefined);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["listings"] }),
         queryClient.invalidateQueries({ queryKey: ["listing", listing.id] }),
@@ -404,11 +420,15 @@ function ListingDetailPage() {
             ? "Marked as swapped. The car is now in Previously owned."
             : "Marked as swapped"
           : reason === "sold_revmate"
-          ? "Marked as sold through RevMate"
-          : reason === "sold_elsewhere"
-            ? "Marked as sold elsewhere"
-              : "Advert removed from sale",
+            ? "Marked as sold through RevMate"
+            : reason === "sold_elsewhere"
+              ? "Marked as sold elsewhere"
+              : choice.id === "break"
+                ? "Advert taken down. We'll remind you to relist in a week."
+                : "Advert removed from sale",
       );
+      setNoteFor(null);
+      setEndNote("");
       warnings.forEach((warning) => toast.warning(warning));
       setManageOpen(false);
       if (reason === "sold_revmate" && upgrade) setPickBuyerFor(listing.id);
@@ -448,15 +468,17 @@ function ListingDetailPage() {
               label
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
             />
-            {listing.type === "car" && !listing.open_to_swaps && !isAuction(listing) && <Link
-              to="/marketplace/$listingId/edit"
-              params={{ listingId: listing.id }}
-              search={{ swap: true }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
-            >
-              <ArrowLeftRight className="size-4" />
-              Make swap
-            </Link>}
+            {listing.type === "car" && !listing.open_to_swaps && !isAuction(listing) && (
+              <Link
+                to="/marketplace/$listingId/edit"
+                params={{ listingId: listing.id }}
+                search={{ swap: true }}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
+              >
+                <ArrowLeftRight className="size-4" />
+                Make swap
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setManageOpen(true)}
@@ -483,8 +505,15 @@ function ListingDetailPage() {
         headline={listing.headline}
         isOwner={isOwner}
         swapAction={
-          listing.type === "car" && listing.open_to_swaps && !isOwner && listing.status === "active" ? (
-            <ProposeSwapButton listingId={listing.id} userId={user?.id ?? null} onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")} />
+          listing.type === "car" &&
+          listing.open_to_swaps &&
+          !isOwner &&
+          listing.status === "active" ? (
+            <ProposeSwapButton
+              listingId={listing.id}
+              userId={user?.id ?? null}
+              onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")}
+            />
           ) : undefined
         }
         priceDropText={
@@ -601,7 +630,17 @@ function ListingDetailPage() {
       {listing.type === "car" && <CarDamageDisplay value={listing.damage_marks} />}
 
       {listing.open_to_swaps && listing.swap_wanted && (
-        <div className="mt-6"><SwapPanel offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`} wanted={listing.swap_wanted} />{user && listing.user_id === user.id && (<Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">See swap proposals</Link>)}</div>
+        <div className="mt-6">
+          <SwapPanel
+            offered={`${carName} ${listing.headline ?? ""} ${listing.description ?? ""}`}
+            wanted={listing.swap_wanted}
+          />
+          {user && listing.user_id === user.id && (
+            <Link to="/deals" className="mt-3 block text-center text-sm font-semibold text-primary">
+              See swap proposals
+            </Link>
+          )}
+        </div>
       )}
 
       {upgrade && listing.type === "part" && <PartDetailsCard listing={listing} />}
@@ -808,8 +847,15 @@ function ListingDetailPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={manageOpen} onOpenChange={(open) => !endingReason && setManageOpen(open)}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
+      <Dialog
+        open={manageOpen}
+        onOpenChange={(open) => {
+          if (endingReason) return;
+          setManageOpen(open);
+          if (!open) setNoteFor(null);
+        }}
+      >
+        <DialogContent className="max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] sm:max-w-md">
           <form onSubmit={handleChangePrice} className="space-y-2 border-b border-border pb-4">
             <p className="text-sm font-semibold">Change price</p>
             <div className="flex gap-2">
@@ -836,36 +882,69 @@ function ListingDetailPage() {
           <DialogHeader>
             <DialogTitle>End this advert</DialogTitle>
             <DialogDescription>
-              Choose what happened. The advert and its selling post will stop appearing publicly.
+              Why is it coming down? One tap. Only the RevMate team sees this.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            {(
-              [
-                ["sold_revmate", "Sold through RevMate", "The buyer found it here."],
-                ["sold_elsewhere", "Sold elsewhere", "It sold through another place."],
-                ...(listing.type === "car" && listing.open_to_swaps
-                  ? ([["swapped", "Swapped", "You swapped it for another car."]] as const)
-                  : []),
-                ["withdrawn", "No longer selling", "Keep the car and remove the advert."],
-                ["other", "Other reason", "Remove it from sale for another reason."],
-              ] as ReadonlyArray<readonly [ListingEndReason | "swapped", string, string]>
-            ).map(([reason, title, description]) => (
-              <button
-                key={reason}
-                type="button"
-                onClick={() => handleEndListing(reason)}
-                disabled={endingReason !== null}
-                className="flex min-h-14 items-center gap-3 rounded-lg border border-border px-4 py-3 text-left hover:bg-accent disabled:opacity-50"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{title}</span>
-                  <span className="block text-xs text-muted-foreground">{description}</span>
-                </span>
-                {endingReason === reason && <Loader2 className="size-4 shrink-0 animate-spin" />}
-              </button>
-            ))}
-          </div>
+          {noteFor ? (
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleEndListing(noteFor);
+              }}
+            >
+              <label className="text-sm font-semibold" htmlFor="end-note">
+                What happened? (optional)
+              </label>
+              <textarea
+                id="end-note"
+                value={endNote}
+                onChange={(e) => setEndNote(e.target.value)}
+                maxLength={END_NOTE_MAX}
+                rows={3}
+                placeholder="e.g. Moving abroad, car needs work first…"
+                className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNoteFor(null)}
+                  disabled={endingReason !== null}
+                  className="min-h-11 rounded-lg border border-border text-sm font-semibold disabled:opacity-50"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={endingReason !== null}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {endingReason && <Loader2 className="size-4 animate-spin" />}
+                  End advert
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {endChoicesFor(listing).map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() => void handleEndListing(choice)}
+                  disabled={endingReason !== null}
+                  className="flex min-h-[72px] flex-col items-start justify-center gap-0.5 rounded-xl border border-border px-3 py-2.5 text-left hover:bg-accent disabled:opacity-50"
+                >
+                  <span className="flex w-full items-center gap-1.5 text-sm font-semibold leading-tight">
+                    <span className="min-w-0 flex-1">{choice.title}</span>
+                    {endingReason === choice.id && (
+                      <Loader2 className="size-4 shrink-0 animate-spin" />
+                    )}
+                  </span>
+                  <span className="text-xs leading-snug text-muted-foreground">{choice.hint}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
@@ -892,9 +971,8 @@ function listingHead(listingId: string, listing: ListingSeo | null) {
     : `${listing.price != null ? `${formatPrice(listing.price)} · ` : ""}${listing.title} — RevMate`;
   const wants = isCarAdvert ? shareWants(shareable) : null;
   const description = [
-    [shareFacts(shareable), wants ? `Would swap for: ${wants}` : null]
-      .filter(Boolean)
-      .join(". ") || null,
+    [shareFacts(shareable), wants ? `Would swap for: ${wants}` : null].filter(Boolean).join(". ") ||
+      null,
     listing.headline || listing.description,
     `${listing.open_to_swaps ? "Open to car swaps" : "For sale"} on RevMate${listing.seller ? ` by ${displayUsername(listing.seller)}` : ""}. Message the owner free in the app.`,
   ]

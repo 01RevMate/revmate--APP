@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Taking an advert down now asks why in one tap (sold, swapped, keeping it, taking a break, not enough interest, time-wasters or something else). Only the RevMate team sees it, and Taking a break sends one reminder to relist a week later.",
       "Fix a problem is simpler: symptoms and next steps are big easy boxes, the most common warning lights show first with the rest under More lights, and your answers fold away into one row.",
       "Fix a problem's warning lights are now a tap-to-pick grid of 24 real dash symbols, including amber oil, brake pads, power steering, electric handbrake, traction control, EPC, gearbox, key, bulb and service. New questions check whether it's flashing or only on at start-up and which other lights came on with it, so the answer is closer to what a garage would tell you.",
       "Fix a problem shows real dashboard warning lights (engine, oil, battery, temperature, brake, ABS, airbag, tyre pressure and more) so it's easy to pick yours. Results can also suggest a local or UK-wide business that fixes that kind of fault, only when one genuinely fits.",
@@ -115,6 +116,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0100_team_inbox.sql",
       "drizzle/migrations/0101_invites.sql",
       "drizzle/migrations/0102_google_signup_source.sql",
+      "drizzle/migrations/0103_advert_end_reasons.sql",
       "drizzle/migrations/0096_security_hardening_step_53.sql",
     ],
   },

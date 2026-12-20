@@ -11,6 +11,23 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 0. Why adverts come down (step 57)
+
+- File: `drizzle/migrations/0103_advert_end_reasons.sql` (`sql-to-run/57_advert_end_reasons.sql`).
+  Rollback: `drizzle/migrations/0103_advert_end_reasons_down.sql` (adverts untouched).
+- Added: 2026-12-20.
+- Needed by: the one-tap "Why is it coming down?" reasons when ending an advert,
+  Admin → Marketing → "Why adverts ended", and the "Taking a break" relist
+  reminder. Before it runs, ending an advert works exactly as before; the
+  reason just isn't saved.
+- Adds one private table (`listing_end_reasons`, no direct access) and three
+  functions: `record_listing_end` (owner saves the reason for their own ended
+  advert), `send_my_relist_reminders` (one nudge 7 days after "Taking a break",
+  skipped if the car is back on sale or gone) and `admin_listing_end_reasons`
+  (admins only: counts and latest notes, never who). Nothing existing changes.
+  Safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
