@@ -190,5 +190,8 @@ export const PROMO_POSTS: PromoPost[] = [
 export function fillPost(post: PromoPost, channel: PromoChannel): string {
   const link =
     PROMO_LINKS.find((l) => l.id === post.linkId) ?? PROMO_LINKS[PROMO_LINKS.length - 1]!;
+  // Instagram never makes links in posts or comments tappable, so point people
+  // at the bio link instead of pasting a dead URL.
+  if (channel === "instagram") return post.text.replace("{link}", "link in my bio 👆");
   return post.text.replace("{link}", promoUrl(link.path, channel));
 }

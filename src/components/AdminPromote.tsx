@@ -80,6 +80,37 @@ export function AdminPromote() {
         </div>
       </div>
 
+      {channel === "instagram" && (
+        <div className="rounded-2xl bg-amber-500/10 p-3 text-sm">
+          <p className="font-semibold">Instagram links don't work in posts or comments</p>
+          <p className="mt-1 text-muted-foreground">
+            Instagram only lets people tap links in three places, so posts below say "link in my
+            bio" instead:
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>
+              <strong className="text-foreground">Your bio:</strong> Edit profile → Links → Add
+              external link, paste the link below.
+            </li>
+            <li>
+              <strong className="text-foreground">Stories:</strong> add a story, tap the sticker
+              icon, choose Link and paste it.
+            </li>
+            <li>
+              <strong className="text-foreground">DMs:</strong> links in messages are tappable.
+            </li>
+          </ol>
+          <button
+            type="button"
+            onClick={() => void copyAndMark("ig-bio", promoUrl("/", "instagram"), "Link")}
+            className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+          >
+            {copied === "ig-bio" ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied === "ig-bio" ? "Copied" : "Copy bio link"}
+          </button>
+        </div>
+      )}
+
       <AdminShareAdverts channel={channel} />
 
       <div>
