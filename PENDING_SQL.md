@@ -11,6 +11,16 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 61. Advert to offer counts (step 61, after step 60)
+
+- File: `drizzle/migrations/0107_advert_steps.sql` (`sql-to-run/61_advert_steps.sql`).
+  Rollback: `drizzle/migrations/0107_advert_steps_down.sql`.
+- Added: 2026-12-20
+- Needed by: the "Advert to offer" section and the "counts started on" date in
+  Admin → Analytics. Until it runs that section shows the offer totals only.
+- Daily anonymous counts of: opened an advert, tapped swap/offer/message,
+  asked to join, came back after joining, sent. No advert, person or text.
+
 ### 60. Admin → Analytics (step 60)
 
 - File: `drizzle/migrations/0106_admin_analytics.sql` (`sql-to-run/60_admin_analytics.sql`).

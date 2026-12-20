@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Loader2 } from "lucide-react";
@@ -35,13 +35,27 @@ export function ProposeSwapButton({
   userId,
   onNeedSignIn,
   fromSuggested = false,
+  autoOpen = false,
+  onTap,
+  onSent,
 }: {
   listingId: string;
   userId: string | null;
   onNeedSignIn: () => void;
   fromSuggested?: boolean;
+  /** Open straight away (back on the advert after joining to swap). */
+  autoOpen?: boolean;
+  onTap?: () => void;
+  onSent?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!autoOpen || !userId || autoOpened.current) return;
+    autoOpened.current = true;
+    setStep(0);
+    setOpen(true);
+  }, [autoOpen, userId]);
   const startCounted = useRef(false);
   const [pick, setPick] = useState<Pick | null>(null);
   const [make, setMake] = useState("");
@@ -124,6 +138,7 @@ export function ProposeSwapButton({
         offeredCar: pick?.kind === "garage" ? pick.id : null,
       });
       toast.success("Swap invitation sent");
+      onSent?.();
       if (fromSuggested) noteSuggestion("offer_sent");
       setOpen(false);
       navigate({ to: "/deals/$dealId", params: { dealId: id } });
@@ -155,6 +170,7 @@ export function ProposeSwapButton({
         variant="secondary"
         className="w-full gap-2"
         onClick={() => {
+          onTap?.();
           if (userId) {
             setStep(0);
             setOpen(true);

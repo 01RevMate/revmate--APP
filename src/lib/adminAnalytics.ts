@@ -213,11 +213,88 @@ export type Insight = { tone: "good" | "bad" | "tip"; text: string };
 
 const MIN = 10; // visitors before a source counts as a fair test
 
-export function insights(a: Analytics): Insight[] {
+/** First day of the period shown. */
+export function periodStart(a: Analytics): string {
+  return a.daily[0]?.day ?? a.today;
+}
+
+/**
+ * Visit counting (0106) only started recently: until it covers the whole
+ * period (and the one before, for comparisons), rates per source, best times
+ * and drop-off pages aren't fair to judge.
+ */
+export function visitsArePartial(a: Analytics, visitsSince: string | null | undefined): boolean {
+  if (!visitsSince) return true;
+  const before = new Date(`${periodStart(a)}T12:00:00Z`);
+  before.setUTCDate(before.getUTCDate() - a.days);
+  return visitsSince > before.toISOString().slice(0, 10);
+}
+
+export type StepTotals = {
+  view: number;
+  tap: number;
+  asked_to_join: number;
+  back_after_join: number;
+  sent: number;
+};
+
+export function insights(
+  a: Analytics,
+  opts: { visitsSince?: string | null; steps?: StepTotals | null } = {},
+): Insight[] {
   const out: Insight[] = [];
+  const partial = visitsArePartial(a, opts.visitsSince);
   const v = change(a.kpis.visitors);
   const s = change(a.kpis.signups);
-  if (v !== null && a.kpis.visitors[1] >= MIN && Math.abs(v) >= 10) {
+
+  // The goal: a useful offer, not just more listings.
+  const offers = a.kpis.swap_offers[0] + a.kpis.price_offers[0];
+  if (a.kpis.adverts[0] > 0 && offers === 0) {
+    out.push({
+      tone: "bad",
+      text: `No swap or price offers were sent in this period, although ${a.kpis.adverts[0]} new advert${a.kpis.adverts[0] === 1 ? "" : "s"} went up. One offer an owner would consider matters more than more listings.`,
+    });
+  } else if (offers > 0) {
+    out.push({
+      tone: "good",
+      text: `${offers} offer${offers === 1 ? "" : "s"} sent (${a.kpis.swap_offers[0]} swap, ${a.kpis.price_offers[0]} price).`,
+    });
+  }
+  const st = opts.steps;
+  if (st) {
+    const tapRate = pct(st.tap, st.view);
+    if (st.view >= 20 && tapRate !== null && tapRate < 5) {
+      out.push({
+        tone: "bad",
+        text: `People open adverts (${st.view}) but only ${tapRate}% tap to swap, offer or message. Look at the cars, prices and what the adverts ask for.`,
+      });
+    }
+    const backRate = pct(st.back_after_join, st.asked_to_join);
+    if (st.asked_to_join >= 5 && backRate !== null && backRate < 40) {
+      out.push({
+        tone: "bad",
+        text: `${st.asked_to_join} guests tapped to enquire and were asked to join, but only ${backRate}% came back to the advert. Check the sign-up step.`,
+      });
+    }
+    const sentRate = pct(st.sent, st.back_after_join);
+    if (st.back_after_join >= 3 && sentRate !== null && sentRate < 50) {
+      out.push({
+        tone: "bad",
+        text: `New members come back to the advert but only ${sentRate}% send their offer or message. The form may be asking too much.`,
+      });
+    }
+  }
+
+  if (partial) {
+    out.push({
+      tone: "tip",
+      text: opts.visitsSince
+        ? `Visit counts only started on ${opts.visitsSince}, so join rates, best times and drop-off pages need more days before they can be trusted.`
+        : "Visit counts haven't started yet, so join rates, best times and drop-off pages can't be worked out.",
+    });
+  }
+
+  if (!partial && v !== null && a.kpis.visitors[1] >= MIN && Math.abs(v) >= 10) {
     out.push({
       tone: v > 0 ? "good" : "bad",
       text: `Visitors are ${v > 0 ? "up" : "down"} ${Math.abs(v)}% on the ${a.days} days before.`,
@@ -230,7 +307,7 @@ export function insights(a: Analytics): Insight[] {
     });
   }
 
-  const fair = a.sources.filter((r) => r.visitors >= MIN && r.source !== "direct");
+  const fair = partial ? [] : a.sources.filter((r) => r.visitors >= MIN && r.source !== "direct");
   const ranked = fair
     .map((r) => ({ r, rate: (r.signups / Math.max(1, r.guests || r.visitors)) * 100 }))
     .sort((x, y) => y.rate - x.rate);
@@ -257,7 +334,7 @@ export function insights(a: Analytics): Insight[] {
       });
     }
   }
-  const badLanding = a.landings
+  const badLanding = (partial ? [] : a.landings)
     .filter((l) => l.visitors >= MIN)
     .map((l) => ({ l, left: pct(l.one_page, l.visitors) ?? 0 }))
     .sort((x, y) => y.left - x.left)[0];
@@ -303,14 +380,14 @@ export function insights(a: Analytics): Insight[] {
   }
 
   const peak = [...a.hours].sort((x, y) => y.views - x.views)[0];
-  if (peak && peak.views >= 20) {
+  if (!partial && peak && peak.views >= 20) {
     out.push({
       tone: "tip",
       text: `Busiest time is ${hourName(peak.hour)}–${hourName((peak.hour + 1) % 24)}. Post on TikTok and Facebook just before then.`,
     });
   }
   const day = [...a.weekdays].sort((x, y) => y.visitors - x.visitors)[0];
-  if (day && day.visitors >= 20) {
+  if (!partial && day && day.visitors >= 20) {
     out.push({ tone: "tip", text: `Busiest day is ${WEEKDAYS[day.dow - 1]}.` });
   }
   const topType = [...a.post_types]
@@ -334,15 +411,42 @@ export function insights(a: Analytics): Insight[] {
 // ---- For pasting into an AI ----
 
 /** A plain-text summary of the numbers (no names), to paste into any AI. */
-export function aiSummary(a: Analytics): string {
+export function aiSummary(
+  a: Analytics,
+  extra: {
+    steps?: {
+      steps_since: string | null;
+      rows: { step: string; source: string; action: string; n: number }[];
+    } | null;
+    partial?: boolean;
+    visitsSince?: string | null;
+  } = {},
+): string {
   const k = a.kpis;
   const line = (label: string, p: Pair) => {
     const c = change(p);
     return `- ${label}: ${p[0]} (before: ${p[1]}${c === null ? "" : `, ${c >= 0 ? "+" : ""}${c}%`})`;
   };
+  const stepLines: string[] = [];
+  if (extra.steps) {
+    const by = new Map<string, number>();
+    for (const r of extra.steps.rows) {
+      const k = `${sourceName(r.source)}|${r.step}|${r.action}`;
+      by.set(k, (by.get(k) ?? 0) + r.n);
+    }
+    stepLines.push(
+      "",
+      `Advert to offer steps since ${extra.steps.steps_since ?? "(not started)"} (source, step, action, count). Steps: view = opened an advert, tap = tapped swap/offer/message, asked_to_join = guest asked to sign up, back_after_join = came back to the advert after joining, sent = sent it:`,
+      ...[...by.entries()].map(([k, n]) => `- ${k.replaceAll("|", ", ")}, ${n}`),
+    );
+  }
   const lines = [
     `RevMate (UK car community app with buy, sell and swap) — analytics for the last ${a.days} days, up to ${a.today}.`,
     "All figures are counts. Please tell me what's working, what isn't, and the 5 most useful things to change, especially for TikTok vs Facebook vs Instagram.",
+    extra.partial
+      ? `IMPORTANT: page visit counting only started on ${extra.visitsSince ?? "(not yet)"}, but sign-ups, posts and messages cover the whole period. Don't divide sign-ups by visitors or judge best times or drop-off pages from this yet.`
+      : "Visit counts cover the whole period.",
+    "Campaign rows are counted separately and can overlap; don't add them together.",
     "",
     "Overview:",
     `- Members: ${a.totals.members}; active today ${a.totals.active_today}, last 7 days ${a.totals.active_7d}, last 30 days ${a.totals.active_30d}; never came back after day one: ${a.totals.never_back}`,
@@ -388,6 +492,8 @@ export function aiSummary(a: Analytics): string {
     "",
     `Page views by UK hour: ${a.hours.map((h) => `${hourName(h.hour)} ${h.views}`).join(", ")}`,
     `Visitors by weekday: ${a.weekdays.map((w) => `${WEEKDAYS[w.dow - 1]} ${w.visitors}`).join(", ")}`,
+    "",
+    ...stepLines,
     "",
     "Daily (date: visitors, sign-ups, active members, posts, messages, adverts):",
     ...a.daily.map(

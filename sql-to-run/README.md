@@ -49,3 +49,4 @@ File 57 is a copy of `drizzle/migrations/0103_advert_end_reasons.sql` with a sho
 File 58 is a copy of `drizzle/migrations/0104_suggested_swaps.sql` with a short header added.
 File 59 is a copy of `drizzle/migrations/0105_admin_people.sql` with a short header added.
 File 60 is a copy of `drizzle/migrations/0106_admin_analytics.sql` with a short header added.
+File 61 is a copy of `drizzle/migrations/0107_advert_steps.sql` with a short header added.

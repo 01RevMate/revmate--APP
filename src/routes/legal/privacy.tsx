@@ -139,7 +139,8 @@ function PrivacyPage() {
           <li>
             <strong>Visit counts:</strong> we count which parts of RevMate are used, where visits
             came from (for example TikTok or Facebook), how many pages were opened and for how long,
-            and whether the visitor was signed in. Each open tab gets a random number that is never
+            whether the visitor was signed in, and how many people take each step on an advert (such
+            as tapping Make an offer), without recording which advert or who. Each open tab gets a random number that is never
             stored on your device and isn't linked to your account, name or IP address, and these
             counts are deleted after 90 days. This is in our legitimate interest in improving
             RevMate, and no outside analytics company is involved.

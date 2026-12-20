@@ -82,6 +82,8 @@ import { fetchListingSeo, type ListingSeo } from "@/lib/seoData";
 import { CrawlableListing } from "@/components/CrawlableListings";
 import { shareFacts, shareName, sharePriceLine, shareWants } from "@/lib/listingShare";
 import { useAuthModal } from "@/hooks/useAuthModal";
+import { advertResumePath, readThen, recordAdvertStep, type AdvertAction } from "@/lib/advertSteps";
+import { TERMS_VERSION, useAccountConsents } from "@/lib/legal";
 import { useProfile } from "@/hooks/useProfile";
 import {
   Dialog,
@@ -98,6 +100,15 @@ import { isAuction } from "@/lib/auctions";
 import { usePaidReturn } from "@/hooks/usePaidReturn";
 import { ListingDetailSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
+
+/** "2019 BMW 320i" from the garage car when there is one, else the advert title. */
+function advertCarName(listing: {
+  title: string;
+  garage_cars?: { year: number | null; make: string; model: string } | null;
+}): string {
+  const g = listing.garage_cars;
+  return g ? `${g.year ? `${g.year} ` : ""}${g.make} ${g.model}` : listing.title;
+}
 
 export const Route = createFileRoute("/marketplace/$listingId")({
   // Loaded on the server so shared links show the photo, price and car.
@@ -148,7 +159,7 @@ function PriceTiles({ price }: { price: number | string | null | undefined }) {
 function ListingDetailPage() {
   const { listingId } = Route.useParams();
   const seoListing = Route.useLoaderData();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const oldEnoughToBuy = useOldEnough(AGE_LIMITS.selling);
   const { open: openAuthModal } = useAuthModal();
   const navigate = useNavigate();
@@ -176,6 +187,15 @@ function ListingDetailPage() {
   const fromSuggested = useRouterState({
     select: (s) => new URLSearchParams(s.location.searchStr).get("from") === FROM_SUGGESTED,
   });
+  // ?then=swap|offer|message: back here after joining, so reopen that form.
+  const thenAction = useRouterState({ select: (s) => readThen(s.location.searchStr) });
+  const [resume, setResume] = useState<AdvertAction | null>(null);
+  const consentsState = useAccountConsents();
+  const consentDone =
+    !consentsState.isLoading &&
+    (!consentsState.available ||
+      (!!consentsState.consents?.birth_date &&
+        consentsState.consents.terms_version === TERMS_VERSION));
   const watchKey = ["watchlist-ids", user?.id];
   const { data: watchIds } = useQuery({
     queryKey: watchKey,
@@ -214,6 +234,54 @@ function ListingDetailPage() {
     rememberViewedListing(loadedId);
     if (market && user) void recordListingView(loadedId);
   }, [loadedId, market, user]);
+
+  // Advert to offer counts (anonymous): someone else's advert was opened.
+  const ownerId = listing?.user_id;
+  const userId = user?.id;
+  useEffect(() => {
+    if (!loadedId || !ownerId || authLoading || userId === ownerId) return;
+    recordAdvertStep(loadedId, "view");
+  }, [loadedId, ownerId, authLoading, userId]);
+
+  // Back after joining: once they're signed in and past the age/terms check,
+  // reopen what they tapped, then tidy ?then= out of the address.
+  useEffect(() => {
+    if (!thenAction || !loadedId || !ownerId || authLoading || !userId || !consentDone) return;
+    if (userId !== ownerId) {
+      recordAdvertStep(loadedId, "back_after_join", thenAction);
+      setResume(thenAction);
+    }
+    void navigate({
+      to: "/marketplace/$listingId",
+      params: { listingId: loadedId },
+      replace: true,
+    });
+  }, [thenAction, loadedId, ownerId, authLoading, userId, consentDone, navigate]);
+
+  // Reopening a message: the same first question as tapping Message.
+  const resumeTitle = listing ? advertCarName(listing) : "";
+  useEffect(() => {
+    if (resume === "message" && oldEnoughToBuy) {
+      setMessageBody(`Hi! Is the ${resumeTitle} still available?`);
+      setMessageOpen(true);
+    }
+    if (resume === "offer") {
+      window.setTimeout(
+        () =>
+          document
+            .getElementById("make-offer")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        300,
+      );
+    }
+  }, [resume, oldEnoughToBuy, resumeTitle]);
+
+  /** Guests are asked to join first, then brought back to this advert with the form open. */
+  function askToJoin(action: AdvertAction, reason: string) {
+    if (!listing) return;
+    recordAdvertStep(listing.id, "asked_to_join", action);
+    openAuthModal(reason, advertResumePath(listing.id, action));
+  }
 
   const showSkeleton = useMinSkeleton(isLoading);
   if (showSkeleton) {
@@ -318,9 +386,7 @@ function ListingDetailPage() {
     }
   }
 
-  const carName = listing.garage_cars
-    ? `${listing.garage_cars.year ? `${listing.garage_cars.year} ` : ""}${listing.garage_cars.make} ${listing.garage_cars.model}`
-    : listing.title;
+  const carName = advertCarName(listing);
 
   const QUICK_QUESTIONS = [
     `Hi! Is the ${carName} still available?`,
@@ -330,8 +396,9 @@ function ListingDetailPage() {
   ];
 
   function openMessageDialog() {
+    recordAdvertStep(listing!.id, "tap", "message");
     if (!user) {
-      openAuthModal("Create a free account to message the seller.");
+      askToJoin("message", "Create a free account to message the seller.");
       return;
     }
     if (!oldEnoughToBuy) {
@@ -352,6 +419,7 @@ function ListingDetailPage() {
       await sendMessage(conversationId, user.id, messageBody.trim());
       await queryClient.invalidateQueries({ queryKey: ["conversations", user.id] });
       toast.success("Message sent to the seller");
+      recordAdvertStep(listing.id, "sent", "message");
       setMessageOpen(false);
       navigate({
         to: "/messages/$username",
@@ -519,7 +587,10 @@ function ListingDetailPage() {
               fromSuggested={fromSuggested}
               listingId={listing.id}
               userId={user?.id ?? null}
-              onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")}
+              autoOpen={resume === "swap"}
+              onTap={() => recordAdvertStep(listing.id, "tap", "swap")}
+              onSent={() => recordAdvertStep(listing.id, "sent", "swap")}
+              onNeedSignIn={() => askToJoin("swap", "Create a free account to propose a swap.")}
             />
           ) : undefined
         }
@@ -546,7 +617,8 @@ function ListingDetailPage() {
         onOffer={
           upgrade
             ? () => {
-                if (!user) return openAuthModal("Create a free account to make an offer.");
+                recordAdvertStep(listing.id, "tap", "offer");
+                if (!user) return askToJoin("offer", "Create a free account to make an offer.");
                 const panel = document.getElementById("make-offer");
                 panel?.scrollIntoView({ behavior: "smooth", block: "center" });
                 panel?.querySelector("button")?.click();
@@ -728,7 +800,10 @@ function ListingDetailPage() {
                 listing={listing}
                 userId={user?.id ?? null}
                 isOwner={false}
-                onNeedAccount={() => openAuthModal("Create a free account to make an offer.")}
+                autoOpen={resume === "offer"}
+                onTap={() => recordAdvertStep(listing.id, "tap", "offer")}
+                onSent={() => recordAdvertStep(listing.id, "sent", "offer")}
+                onNeedAccount={() => askToJoin("offer", "Create a free account to make an offer.")}
                 onMessage={(text) => {
                   setMessageBody(text);
                   setMessageOpen(true);

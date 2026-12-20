@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -200,12 +200,19 @@ export function OfferPanel({
   userId,
   isOwner,
   onNeedAccount,
+  autoOpen = false,
+  onTap,
+  onSent,
   onMessage,
 }: {
   listing: ListingRow;
   userId: string | null;
   isOwner: boolean;
   onNeedAccount: () => void;
+  /** Open the offer form straight away (back on the advert after joining). */
+  autoOpen?: boolean;
+  onTap?: () => void;
+  onSent?: () => void;
   onMessage: (text: string) => void;
 }) {
   const queryClient = useQueryClient();
@@ -223,6 +230,9 @@ export function OfferPanel({
   const [counterFor, setCounterFor] = useState<Offer | null>(null);
   const [counter, setCounter] = useState("");
   const refresh = () => void queryClient.invalidateQueries({ queryKey: key });
+  useEffect(() => {
+    if (autoOpen && userId) setOpen(true);
+  }, [autoOpen, userId]);
 
   if (!listing.open_to_offers && !isOwner) return null;
   const asking = listing.price != null ? Number(listing.price) : null;
@@ -267,6 +277,7 @@ export function OfferPanel({
     try {
       await makeOffer(listing.id, value, note);
       toast.success("Offer sent — we'll let you know when the seller replies");
+      onSent?.();
       setOpen(false);
       setAmount("");
       setNote("");
@@ -435,7 +446,11 @@ export function OfferPanel({
       ) : (
         <button
           type="button"
-          onClick={() => (userId ? setOpen(true) : onNeedAccount())}
+          onClick={() => {
+            onTap?.();
+            if (userId) setOpen(true);
+            else onNeedAccount();
+          }}
           className="mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-input px-4 py-2.5 text-sm font-semibold hover:bg-accent"
         >
           <BadgePoundSterling className="size-4" /> Make an offer

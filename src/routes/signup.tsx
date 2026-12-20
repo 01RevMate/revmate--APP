@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PendingAdvertPreview } from "@/components/PendingAdvertPreview";
+import { readThen } from "@/lib/advertSteps";
 import { isAdvertSignup } from "@/lib/pendingAdvert";
 import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
 import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
@@ -24,6 +25,12 @@ import { seo } from "@/lib/seo";
 import { FoundingSpotsNote } from "@/components/FoundingMember";
 import { getAttribution } from "@/lib/attribution";
 import { trackAdEvent } from "@/lib/tiktokPixel";
+
+const RESUME_TITLES = {
+  swap: "Join free to send your swap",
+  offer: "Join free to make your offer",
+  message: "Join free to message the seller",
+} as const;
 
 export const Route = createFileRoute("/signup")({
   // ?redirect=/battles sends people back to what they were trying to open.
@@ -210,13 +217,19 @@ function SignupPage() {
         ? () => setStep("start")
         : null;
   const advertSignup = isAdvertSignup(redirect);
-  const startTitle = redirect?.startsWith("/businesses")
-    ? "Add your business free"
-    : advertSignup
-      ? /swap=true/.test(redirect ?? "")
-        ? "Post your swap free"
-        : "Post your car free"
-      : "Join RevMate";
+  // Joining to act on someone's advert: say so, and that they'll come back to it.
+  const resumeAction = redirect?.startsWith("/marketplace/")
+    ? readThen(redirect.slice(redirect.indexOf("?") + 1 || redirect.length))
+    : null;
+  const startTitle = resumeAction
+    ? RESUME_TITLES[resumeAction]
+    : redirect?.startsWith("/businesses")
+      ? "Add your business free"
+      : advertSignup
+        ? /swap=true/.test(redirect ?? "")
+          ? "Post your swap free"
+          : "Post your car free"
+        : "Join RevMate";
   const input = "w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm";
 
   return (
@@ -263,7 +276,9 @@ function SignupPage() {
         <div className="mt-6 text-center">
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{startTitle}</h1>
           <p className="mt-1.5 text-[15px] text-muted-foreground">
-            Free, and takes about a minute.
+            {resumeAction
+              ? "Free, and takes about a minute. We'll bring you straight back to the advert."
+              : "Free, and takes about a minute."}
           </p>
         </div>
       )}

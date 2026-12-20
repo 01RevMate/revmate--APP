@@ -15,6 +15,19 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt E5 — Advert to offer counts (step 61, after E4)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/61_advert_steps.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/61_advert_steps.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the functions
+public.record_advert_step and public.admin_advert_steps exist.
+```
+
+---
+
 ## Prompt E4 — Admin Analytics (step 60)
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste

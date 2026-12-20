@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Tapping Swap with my car, Make an offer or Message on an advert before you've joined now brings you straight back to that advert after signing up, with the form already open (the welcome waits until you move on).",
       "Buy & Sell has a For sale filter for cars (For sale and Sale or swap, not swap-only), and links like revmate.co.uk/marketplace?type=car&sale=true open with it already on. Visitors from a shared link can browse and open adverts without an account, and signing up from an advert brings them straight back to it.",
       "Taking an advert down now asks why in one tap (sold, swapped, keeping it, taking a break, not enough interest, time-wasters or something else). Only the RevMate team sees it, and Taking a break sends one reminder to relist a week later.",
       "Fix a problem is simpler: symptoms and next steps are big easy boxes, the most common warning lights show first with the rest under More lights, and your answers fold away into one row.",
@@ -121,6 +122,7 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0104_suggested_swaps.sql",
       "drizzle/migrations/0105_admin_people.sql",
       "drizzle/migrations/0106_admin_analytics.sql",
+      "drizzle/migrations/0107_advert_steps.sql",
       "drizzle/migrations/0096_security_hardening_step_53.sql",
     ],
   },

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { pageArea } from "@/lib/siteAnalytics";
+import { advertResumePath, readThen, stepTotals, actionTotals } from "@/lib/advertSteps";
 import { aiSummary, change, duration, insights, sourceStats, type Analytics } from "@/lib/adminAnalytics";
 
 const zero: [number, number] = [0, 0];
@@ -49,7 +50,7 @@ describe("analytics reading", () => {
   });
 
   test("names the best and worst source and high bounce", () => {
-    const out = insights(sample({ sources: [src("tiktok", 50, 10), src("facebook", 40, 1, 30)] }));
+    const out = insights(sample({ sources: [src("tiktok", 50, 10), src("facebook", 40, 1, 30)] }), { visitsSince: "2026-01-01" });
     const text = out.map((i) => i.text).join("\n");
     expect(text).toContain("TikTok turns the most visitors into members (20%");
     expect(text).toContain("Facebook sends 40 visitors but only 3% join");
@@ -57,7 +58,7 @@ describe("analytics reading", () => {
   });
 
   test("ignores tiny samples and says so when there's nothing", () => {
-    const out = insights(sample({ sources: [src("tiktok", 3, 1)] }));
+    const out = insights(sample({ sources: [src("tiktok", 3, 1)] }), { visitsSince: "2026-01-01" });
     expect(out).toHaveLength(1);
     expect(out[0]!.text).toContain("Not enough visits");
   });
@@ -66,5 +67,53 @@ describe("analytics reading", () => {
     const text = aiSummary(sample({ sources: [src("tiktok", 50, 10)] }));
     expect(text).toContain("TikTok: 50");
     expect(text).toContain("last 7 days");
+  });
+});
+
+describe("tracking honesty and advert to offer", () => {
+  const withDaily = (over: Partial<Analytics> = {}) =>
+    sample({ daily: [{ day: "2026-12-14", visitors: 0, views: 0, signups: 0, active: 0, posts: 0, messages: 0, adverts: 0 }], ...over });
+
+  test("no rates or best times while visit counts are newer than the period", () => {
+    const a = withDaily({
+      sources: [src("tiktok", 50, 10), src("facebook", 40, 1, 30)],
+      hours: [{ hour: 20, views: 500 }],
+    });
+    const text = insights(a, { visitsSince: "2026-12-19" }).map((i) => i.text).join("\n");
+    expect(text).toContain("Visit counts only started on 2026-12-19");
+    expect(text).not.toContain("turns the most visitors");
+    expect(text).not.toContain("Busiest time");
+    const full = insights(a, { visitsSince: "2026-01-01" }).map((i) => i.text).join("\n");
+    expect(full).toContain("turns the most visitors");
+  });
+
+  test("calls out adverts with no offers", () => {
+    const kpis = { ...sample().kpis, adverts: [8, 2] as [number, number] };
+    const text = insights(withDaily({ kpis }), { visitsSince: "2026-01-01" }).map((i) => i.text).join("\n");
+    expect(text).toContain("No swap or price offers were sent");
+  });
+
+  test("tells looking-but-not-tapping apart from losing people at sign-up", () => {
+    const quiet = insights(withDaily(), { visitsSince: "2026-01-01", steps: { view: 100, tap: 2, asked_to_join: 0, back_after_join: 0, sent: 0 } });
+    expect(quiet.map((i) => i.text).join()).toContain("only 2% tap");
+    const lost = insights(withDaily(), { visitsSince: "2026-01-01", steps: { view: 100, tap: 30, asked_to_join: 20, back_after_join: 3, sent: 2 } });
+    expect(lost.map((i) => i.text).join()).toContain("only 15% came back to the advert");
+  });
+
+  test("resume links and step totals", () => {
+    expect(advertResumePath("abc-1", "swap")).toBe("/marketplace/abc-1?then=swap");
+    expect(readThen("then=offer&from=suggested")).toBe("offer");
+    expect(readThen("then=steal")).toBeNull();
+    const rows = [
+      { source: "tiktok", member: false, step: "view" as const, action: "none" as const, n: 5 },
+      { source: "facebook", member: true, step: "sent" as const, action: "swap" as const, n: 2 },
+    ];
+    expect(stepTotals(rows)).toMatchObject({ view: 5, sent: 2 });
+    expect(stepTotals(rows, "tiktok").sent).toBe(0);
+    expect(actionTotals(rows, "sent")).toEqual({ swap: 2, offer: 0, message: 0 });
+  });
+
+  test("AI summary warns when visits are partial", () => {
+    expect(aiSummary(withDaily(), { partial: true, visitsSince: "2026-12-19" })).toContain("Don't divide sign-ups by visitors");
   });
 });

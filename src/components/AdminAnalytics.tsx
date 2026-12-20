@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import {
   aiSummary,
   areaName,
+  visitsArePartial,
   change,
   duration,
   fetchAnalytics,
@@ -39,6 +40,7 @@ import {
   type Insight,
   type Pair,
 } from "@/lib/adminAnalytics";
+import { actionTotals, fetchAdvertSteps, stepTotals, type AdvertSteps } from "@/lib/advertSteps";
 
 // Admin → Analytics: everything in one place. Visits, where people come from,
 // what they do, and what's working, from RevMate's own database (no outside
@@ -72,6 +74,13 @@ export function AdminAnalytics() {
     queryKey: ["admin", "analytics", days],
     queryFn: () => fetchAnalytics(days),
     refetchInterval: 30_000,
+    retry: false,
+  });
+  // Advert to offer steps (0107). Optional: the page works without it.
+  const steps = useQuery({
+    queryKey: ["admin", "advert-steps", days],
+    queryFn: () => fetchAdvertSteps(days),
+    refetchInterval: 60_000,
     retry: false,
   });
   const a = q.data;
@@ -128,18 +137,37 @@ export function AdminAnalytics() {
           ))}
         </div>
       )}
-      {a && <Dashboard a={a} />}
+      {a && <Dashboard a={a} steps={steps.isError ? null : (steps.data ?? null)} />}
     </section>
   );
 }
 
-function Dashboard({ a }: { a: Analytics }) {
-  const tips = useMemo(() => insights(a), [a]);
+function Dashboard({ a, steps }: { a: Analytics; steps: AdvertSteps | null }) {
+  const totals = useMemo(() => (steps ? stepTotals(steps.rows) : null), [steps]);
+  // Before 0107 runs, fall back to the first day with any visits counted.
+  const visitsSince = steps
+    ? steps.visits_since
+    : (a.daily.find((d) => d.visitors > 0 || d.views > 0)?.day ?? null);
+  const partial = visitsArePartial(a, visitsSince);
+  const tips = useMemo(() => insights(a, { visitsSince, steps: totals }), [a, visitsSince, totals]);
   const k = a.kpis;
   const vsLabel = a.days === 1 ? "vs yesterday" : `vs ${a.days} days before`;
 
   return (
     <>
+      {partial && (
+        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <p className="font-semibold">Visit counts are still new</p>
+          <p className="mt-0.5 text-muted-foreground">
+            {visitsSince
+              ? `Page visits have only been counted since ${shortDay(visitsSince)}.`
+              : "Page visits haven't been counted yet."}{" "}
+            Sign-ups, adverts and messages go further back, so don't compare them with visits or
+            pick a best time until a full period has passed.
+          </p>
+        </div>
+      )}
+
       <LiveNow a={a} />
 
       <Section title="What's working" hint="Fixes first, read from the numbers below.">
@@ -170,9 +198,11 @@ function Dashboard({ a }: { a: Analytics }) {
 
       <Trend a={a} />
 
-      <Sources a={a} />
+      <AdvertToOffer a={a} steps={steps} />
 
-      <Funnel a={a} />
+      <Sources a={a} partial={partial} />
+
+      <Funnel a={a} partial={partial} />
 
       <WhenTheyVisit a={a} />
 
@@ -181,7 +211,10 @@ function Dashboard({ a }: { a: Analytics }) {
       <Engagement a={a} vsLabel={vsLabel} />
 
       {a.campaigns.length > 0 && (
-        <Section title="Campaign links" hint="Visits from your /go and ad links.">
+        <Section
+          title="Campaign links"
+          hint="Visits from your /go and ad links. Each row is counted on its own; one person can be in more than one, so don't add them up."
+        >
           <ul className="divide-y divide-border">
             {a.campaigns.map((c) => (
               <li
@@ -199,7 +232,7 @@ function Dashboard({ a }: { a: Analytics }) {
         </Section>
       )}
 
-      <CopyForAi a={a} />
+      <CopyForAi a={a} steps={steps} partial={partial} visitsSince={visitsSince} />
     </>
   );
 }
@@ -499,9 +532,113 @@ function Trend({ a }: { a: Analytics }) {
   );
 }
 
+// ---- Advert to offer ----
+
+const STEP_LABELS = [
+  { key: "view", label: "Opened an advert" },
+  { key: "tap", label: "Tapped swap, offer or message" },
+  { key: "asked_to_join", label: "Guests asked to join first" },
+  { key: "back_after_join", label: "Joined and came back to the advert" },
+  { key: "sent", label: "Sent a swap, offer or message" },
+] as const;
+
+function AdvertToOffer({ a, steps }: { a: Analytics; steps: AdvertSteps | null }) {
+  const [source, setSource] = useState<string>("all");
+  if (!steps) {
+    return (
+      <Section
+        title="Advert to offer"
+        hint="Where people drop off between seeing a car and making an offer."
+      >
+        <p className="text-sm text-muted-foreground">
+          Starts counting once SQL step 61 has run. Until then: {a.kpis.swap_offers[0]} swap offers
+          and {a.kpis.price_offers[0]} price offers were sent in this period.
+        </p>
+      </Section>
+    );
+  }
+  const sources = [...new Set(steps.rows.map((r) => r.source))].sort();
+  const t = stepTotals(steps.rows, source === "all" ? undefined : source);
+  const sent = actionTotals(
+    source === "all" ? steps.rows : steps.rows.filter((r) => r.source === source),
+    "sent",
+  );
+  const top = Math.max(1, t.view);
+  return (
+    <Section
+      title="Advert to offer"
+      hint={
+        steps.steps_since
+          ? `Where people drop off between seeing a car and making an offer. Counted since ${shortDay(steps.steps_since)}.`
+          : "Where people drop off between seeing a car and making an offer. Nothing counted yet."
+      }
+    >
+      {sources.length > 1 && (
+        <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+          {["all", ...sources].map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSource(s)}
+              className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${
+                source === s ? "bg-foreground text-background" : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {s !== "all" && <Dot colour={sourceColour(s)} />}
+              {s === "all" ? "Everyone" : sourceName(s)}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="space-y-2">
+        {STEP_LABELS.map((st, i) => {
+          const n = t[st.key];
+          const prevKey =
+            i === 0
+              ? null
+              : st.key === "back_after_join"
+                ? "asked_to_join"
+                : st.key === "asked_to_join"
+                  ? "tap"
+                  : st.key === "sent"
+                    ? "tap"
+                    : "view";
+          const rate = prevKey ? pct(n, t[prevKey]) : null;
+          return (
+            <li key={st.key}>
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span>{st.label}</span>
+                <span className="tabular-nums">
+                  <b>{n}</b>
+                  {rate !== null && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">{rate}%</span>
+                  )}
+                </span>
+              </div>
+              <div className="mt-1 h-3 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.max(n ? 2 : 0, (n / top) * 100)}%`,
+                    background: "var(--viz-1)",
+                  }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">
+        Sent: {sent.swap} swap, {sent.offer} price offer, {sent.message} first message. Few taps →
+        look at the cars and what they ask for. Taps but few back after joining → fix sign-up.
+      </p>
+    </Section>
+  );
+}
+
 // ---- Sources: TikTok vs Facebook vs … ----
 
-function Sources({ a }: { a: Analytics }) {
+function Sources({ a, partial }: { a: Analytics; partial: boolean }) {
   const rows = a.sources.filter((r) => r.visitors > 0 || r.signups > 0);
   const maxVisitors = Math.max(1, ...rows.map((r) => r.visitors));
   return (
@@ -509,6 +646,12 @@ function Sources({ a }: { a: Analytics }) {
       title="Where people come from"
       hint="TikTok vs Facebook vs everything else. Join % is guests who signed up."
     >
+      {partial && (
+        <p className="mb-3 rounded-lg bg-amber-500/10 p-2 text-xs">
+          Visits are only counted from recently, but sign-ups cover the whole period, so join % is
+          too high for now. Compare sign-ups and cars added instead.
+        </p>
+      )}
       {rows.length === 0 && (
         <p className="text-sm text-muted-foreground">No visits counted yet in this period.</p>
       )}
@@ -580,7 +723,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 
 // ---- New member journey ----
 
-function Funnel({ a }: { a: Analytics }) {
+function Funnel({ a, partial }: { a: Analytics; partial: boolean }) {
   const f = a.funnel;
   const steps = [
     { label: "Guest visitors", n: f.visitors },
@@ -597,12 +740,19 @@ function Funnel({ a }: { a: Analytics }) {
       title="New member journey"
       hint="What people who joined in this period went on to do. Find where most drop off."
     >
-      <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted/50 p-3">
-        <p className="text-3xl font-bold tabular-nums">{pct(f.signups, f.visitors) ?? 0}%</p>
-        <p className="text-sm text-muted-foreground">
-          of {f.visitors.toLocaleString("en-GB")} guest visitors signed up ({f.signups})
+      {partial ? (
+        <p className="mb-3 rounded-xl bg-muted/50 p-3 text-sm">
+          <b>{f.signups}</b> signed up in this period. (A sign-up rate needs a full period of visit
+          counts first.)
         </p>
-      </div>
+      ) : (
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+          <p className="text-3xl font-bold tabular-nums">{pct(f.signups, f.visitors) ?? 0}%</p>
+          <p className="text-sm text-muted-foreground">
+            of {f.visitors.toLocaleString("en-GB")} guest visitors signed up ({f.signups})
+          </p>
+        </div>
+      )}
       <ul className="space-y-2">
         {steps.slice(1).map((s) => {
           const rate = pct(s.n, f.signups);
@@ -873,7 +1023,17 @@ function Engagement({ a, vsLabel }: { a: Analytics; vsLabel: string }) {
 
 // ---- Copy for AI ----
 
-function CopyForAi({ a }: { a: Analytics }) {
+function CopyForAi({
+  a,
+  steps,
+  partial,
+  visitsSince,
+}: {
+  a: Analytics;
+  steps: AdvertSteps | null;
+  partial: boolean;
+  visitsSince: string | null;
+}) {
   return (
     <div className="rounded-2xl border border-dashed border-border p-4">
       <p className="font-semibold">Ask any AI what to improve</p>
@@ -885,7 +1045,7 @@ function CopyForAi({ a }: { a: Analytics }) {
         type="button"
         onClick={() =>
           void navigator.clipboard
-            .writeText(aiSummary(a))
+            .writeText(aiSummary(a, { steps, partial, visitsSince }))
             .then(() => toast.success("Copied. Paste it into your AI chat."))
             .catch(() => toast.error("Couldn't copy on this phone"))
         }
