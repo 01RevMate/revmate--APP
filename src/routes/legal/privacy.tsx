@@ -137,6 +137,14 @@ function PrivacyPage() {
             in our legitimate interest in knowing which adverts work.
           </li>
           <li>
+            <strong>Visit counts:</strong> we count which parts of RevMate are used, where visits
+            came from (for example TikTok or Facebook), how many pages were opened and for how long,
+            and whether the visitor was signed in. Each open tab gets a random number that is never
+            stored on your device and isn't linked to your account, name or IP address, and these
+            counts are deleted after 90 days. This is in our legitimate interest in improving
+            RevMate, and no outside analytics company is involved.
+          </li>
+          <li>
             <strong>TikTok Pixel:</strong> only if you allow ad cookies, TikTok receives information
             about your visit (such as pages viewed and that you signed up) to measure our ads. You
             can withdraw this at any time in Settings → Privacy or the Cookie policy.

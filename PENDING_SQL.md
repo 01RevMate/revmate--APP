@@ -11,6 +11,18 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 60. Admin → Analytics (step 60)
+
+- File: `drizzle/migrations/0106_admin_analytics.sql` (`sql-to-run/60_admin_analytics.sql`).
+  Rollback: `drizzle/migrations/0106_admin_analytics_down.sql`.
+- Added: 2026-12-20
+- Needed by: Admin → Analytics (live visitors, where people come from,
+  trends, new member journey, engagement). Until it runs the page says it
+  isn't set up yet and nothing else changes; page counting quietly does nothing.
+- Adds anonymous visit counts only (a random per-tab id held in memory, page
+  area, source, signed in or not). No user ids, IPs or device data; old rows
+  are deleted after 90 days.
+
 ### 1. Phone push notifications (optional, needs a few setup steps)
 
 - File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).

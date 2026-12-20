@@ -15,6 +15,19 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
+## Prompt E4 — Admin Analytics (step 60)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/60_admin_analytics.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/60_admin_analytics.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the functions
+public.record_page_view and public.admin_analytics exist.
+```
+
+---
+
 ## Prompt E1 — Why adverts come down (step 57, applied)
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste

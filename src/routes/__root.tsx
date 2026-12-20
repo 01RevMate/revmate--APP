@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -15,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT, ThemeWatcher } from "@/lib/theme";
 import { captureAttribution, markStaffDevice } from "@/lib/attribution";
+import { trackPage } from "@/lib/siteAnalytics";
 import { useProfile } from "@/hooks/useProfile";
 import { AdsConsent } from "@/components/AdsConsent";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -220,6 +222,9 @@ function RootComponent() {
 
   // Which TikTok post or ad (if any) brought this visitor here.
   useEffect(() => captureAttribution(), []);
+  // Anonymous page counts for Admin → Analytics (after the source is known).
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => trackPage(pathname), [pathname]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

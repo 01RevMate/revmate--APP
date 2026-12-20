@@ -1068,3 +1068,32 @@ body {
 html[data-rm-known] [data-guest-welcome] {
   visibility: hidden;
 }
+
+/* Admin → Analytics charts: one blue for single-series charts, fixed
+ * categorical slots for sources, each stepped for light and dark. */
+.viz-root {
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-4: #f2a600;
+  --viz-5: #ee7fac;
+  --viz-6: #008a17;
+  --viz-7: #6a4ce2;
+  --viz-8: #ec4647;
+  --viz-grid: oklch(0.9 0.005 265);
+  --viz-good: #0a8a2a;
+  --viz-bad: #d03b3b;
+}
+.dark .viz-root {
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-5: #e24d8b;
+  --viz-6: #0aac23;
+  --viz-7: #9887ef;
+  --viz-8: #eb6263;
+  --viz-grid: oklch(0.3 0.01 265);
+  --viz-good: #3cc95f;
+  --viz-bad: #f07272;
+}

@@ -19,6 +19,7 @@ import {
   Rocket,
   PoundSterling,
   TrendingUp,
+  BarChart3,
   Share2,
   ShoppingCart as ShoppingCartIcon,
   ArrowLeft,
@@ -57,6 +58,7 @@ import { AdminAds } from "@/components/AdminAds";
 import { AdminLaunch } from "@/components/AdminLaunch";
 import { AdminMoney } from "@/components/AdminMoney";
 import { AdminMarketing } from "@/components/AdminMarketing";
+import { AdminAnalytics } from "@/components/AdminAnalytics";
 import { AdminTeamInbox } from "@/components/AdminTeamInbox";
 import { AdminPromote } from "@/components/AdminPromote";
 import { AdminShopsAi } from "@/components/AdminShopsAi";
@@ -113,6 +115,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 const ADMIN_SECTIONS = [
+  "analytics",
   "inbox",
   "launch",
   "money",
@@ -488,6 +491,13 @@ function AdminPage() {
         ]
       : []),
     {
+      id: "analytics",
+      group: "Growth",
+      title: "Analytics",
+      blurb: "Live visitors, sources, trends and what's working",
+      icon: BarChart3,
+    },
+    {
       id: "inbox",
       group: "Growth",
       title: "Team inbox",
@@ -589,6 +599,7 @@ function AdminPage() {
       {section === "launch" && launchOn && <AdminLaunch />}
       {section === "money" && moneyOn && <AdminMoney />}
       {section === "marketing" && moneyOn && <AdminMarketing />}
+      {section === "analytics" && <AdminAnalytics />}
       {section === "inbox" && <AdminTeamInbox />}
       {section === "promote" && <AdminPromote />}
       {section === "store" && moneyOn && <AdminStore />}

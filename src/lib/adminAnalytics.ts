@@ -1,0 +1,401 @@
+import { looseDb } from "@/lib/looseDb";
+
+// Admin → Analytics data (admin_analytics in 0106_admin_analytics.sql) and
+// the plain-English reading of it. Counts only: no names or message text.
+
+export type Pair = [number, number]; // [this period, the period before]
+
+export type SourceRow = {
+  source: string;
+  visitors: number;
+  guests: number;
+  pages: number;
+  one_page: number;
+  secs: number;
+  signups: number;
+  cars: number;
+  adverts: number;
+  posts: number;
+  messagers: number;
+  active_7d: number;
+};
+
+export type Analytics = {
+  days: number;
+  today: string;
+  live: {
+    total: number;
+    members: number;
+    areas: { area: string; n: number }[];
+    sources: { source: string; n: number }[];
+  };
+  totals: {
+    members: number;
+    active_today: number;
+    active_7d: number;
+    active_30d: number;
+    never_back: number;
+  };
+  kpis: Record<
+    | "visitors"
+    | "guest_visitors"
+    | "page_views"
+    | "signups"
+    | "active_members"
+    | "posts"
+    | "comments"
+    | "likes"
+    | "messages"
+    | "adverts"
+    | "garage_cars"
+    | "swap_offers"
+    | "price_offers"
+    | "advert_views"
+    | "shares",
+    Pair
+  >;
+  daily: {
+    day: string;
+    visitors: number;
+    views: number;
+    signups: number;
+    active: number;
+    posts: number;
+    messages: number;
+    adverts: number;
+  }[];
+  hours: { hour: number; views: number }[];
+  weekdays: { dow: number; visitors: number }[];
+  areas: { area: string; views: number; guest_views: number | null }[];
+  landings: { landing: string; visitors: number; one_page: number }[];
+  sources: SourceRow[];
+  funnel: {
+    visitors: number;
+    signups: number;
+    cars: number;
+    adverts: number;
+    posts: number;
+    messagers: number;
+    came_back: number;
+  };
+  campaigns: { campaign: string; source: string; visits: number }[];
+  top_adverts: { id: string; title: string; status: string; views: number }[];
+  top_posts: {
+    id: string;
+    body: string;
+    category: string | null;
+    likes: number;
+    comments: number;
+  }[];
+  post_types: { category: string; posts: number; avg_engagement: number }[];
+  feedback: number;
+};
+
+const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
+
+/** Postgres bigints can arrive as strings; make every count a number. */
+function numbers<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(numbers) as T;
+  if (v && typeof v === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      out[k] =
+        typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x) && !/day|today|id|title|body/.test(k)
+          ? Number(x)
+          : numbers(x);
+    }
+    return out as T;
+  }
+  return v;
+}
+
+export async function fetchAnalytics(days: number): Promise<Analytics> {
+  const { data, error } = await looseDb.rpc("admin_analytics", { p_days: days });
+  if (error) throw new Error(error.message);
+  return numbers(data as Analytics);
+}
+
+// ---- Labels ----
+
+const SOURCE_NAMES: Record<string, string> = {
+  tiktok: "TikTok",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  whatsapp: "WhatsApp",
+  google: "Google",
+  bing: "Bing",
+  snapchat: "Snapchat",
+  x: "X",
+  other: "Other links",
+  direct: "Direct / unknown",
+  invite: "Invited by a friend",
+  inperson: "QR code / in person",
+  "member-share": "Shared by a member",
+};
+
+export function sourceName(source: string): string {
+  return SOURCE_NAMES[source] ?? source.charAt(0).toUpperCase() + source.slice(1);
+}
+
+const AREA_NAMES: Record<string, string> = {
+  home: "Home feed",
+  marketplace: "Buy & Sell",
+  listing: "An advert",
+  swaps: "Car swaps",
+  sell: "Sell / swap form",
+  garage: "Garage",
+  messages: "Messages",
+  profile: "Profiles",
+  post: "A post",
+  groups: "Groups",
+  "fix-a-problem": "Fix a problem",
+  ev: "EV & charging",
+  landing: "Campaign page",
+  invite: "Invite link",
+  "sign-in": "Sign up / log in",
+  shops: "Shops & businesses",
+  meets: "Meets",
+  games: "Battles & games",
+  fuel: "Fuel prices",
+  search: "Search",
+  settings: "Settings",
+  legal: "Legal pages",
+  other: "Other pages",
+};
+
+export function areaName(area: string): string {
+  return AREA_NAMES[area] ?? area;
+}
+
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+export function hourName(h: number): string {
+  const ampm = h < 12 ? "am" : "pm";
+  const n = h % 12 === 0 ? 12 : h % 12;
+  return `${n}${ampm}`;
+}
+
+// ---- Maths ----
+
+/** Percent of a in b, rounded; null when b is 0. */
+export function pct(a: number, b: number): number | null {
+  return b > 0 ? Math.round((a / b) * 100) : null;
+}
+
+/** Change from the previous period, e.g. +25 or -10 (null when there was none). */
+export function change([now, before]: Pair): number | null {
+  if (before === 0) return now === 0 ? 0 : null;
+  return Math.round(((now - before) / before) * 100);
+}
+
+export function duration(secs: number): string {
+  if (secs < 60) return `${Math.round(secs)}s`;
+  const m = Math.floor(secs / 60);
+  const s = Math.round(secs % 60);
+  return m < 60 ? `${m}m ${s}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+/** Per-source numbers people can compare directly. */
+export function sourceStats(r: SourceRow) {
+  return {
+    pagesPerVisit: r.visitors ? Math.round((r.pages / r.visitors) * 10) / 10 : 0,
+    leftAtOnce: pct(r.one_page, r.visitors),
+    avgTime: r.visitors ? r.secs / r.visitors : 0,
+    joinRate: pct(r.signups, r.guests || r.visitors),
+    carRate: pct(r.cars, r.signups),
+    backRate: pct(r.active_7d, r.signups),
+  };
+}
+
+// ---- What's working ----
+
+export type Insight = { tone: "good" | "bad" | "tip"; text: string };
+
+const MIN = 10; // visitors before a source counts as a fair test
+
+export function insights(a: Analytics): Insight[] {
+  const out: Insight[] = [];
+  const v = change(a.kpis.visitors);
+  const s = change(a.kpis.signups);
+  if (v !== null && a.kpis.visitors[1] >= MIN && Math.abs(v) >= 10) {
+    out.push({
+      tone: v > 0 ? "good" : "bad",
+      text: `Visitors are ${v > 0 ? "up" : "down"} ${Math.abs(v)}% on the ${a.days} days before.`,
+    });
+  }
+  if (s !== null && a.kpis.signups[1] >= 3 && Math.abs(s) >= 10) {
+    out.push({
+      tone: s > 0 ? "good" : "bad",
+      text: `Sign-ups are ${s > 0 ? "up" : "down"} ${Math.abs(s)}% on the ${a.days} days before.`,
+    });
+  }
+
+  const fair = a.sources.filter((r) => r.visitors >= MIN && r.source !== "direct");
+  const ranked = fair
+    .map((r) => ({ r, rate: (r.signups / Math.max(1, r.guests || r.visitors)) * 100 }))
+    .sort((x, y) => y.rate - x.rate);
+  const best = ranked[0];
+  const worst = ranked.length > 1 ? ranked[ranked.length - 1] : undefined;
+  if (best && best.r.signups > 0) {
+    out.push({
+      tone: "good",
+      text: `${sourceName(best.r.source)} turns the most visitors into members (${Math.round(best.rate)}%, ${best.r.signups} joined). Do more of what you post there.`,
+    });
+  }
+  if (worst && best && worst.r.source !== best.r.source && worst.rate < best.rate / 2) {
+    out.push({
+      tone: "bad",
+      text: `${sourceName(worst.r.source)} sends ${worst.r.visitors} visitors but only ${Math.round(worst.rate)}% join. Try a clearer link or post there.`,
+    });
+  }
+  for (const r of fair) {
+    const left = pct(r.one_page, r.visitors) ?? 0;
+    if (left >= 65) {
+      out.push({
+        tone: "bad",
+        text: `${left}% of ${sourceName(r.source)} visitors leave after one page. Check the page that link opens on.`,
+      });
+    }
+  }
+  const badLanding = a.landings
+    .filter((l) => l.visitors >= MIN)
+    .map((l) => ({ l, left: pct(l.one_page, l.visitors) ?? 0 }))
+    .sort((x, y) => y.left - x.left)[0];
+  if (badLanding && badLanding.left >= 60) {
+    out.push({
+      tone: "tip",
+      text: `Visitors whose first page is "${areaName(badLanding.l.landing)}" leave straight away most often (${badLanding.left}%). Make that page's next step more obvious.`,
+    });
+  }
+
+  const f = a.funnel;
+  if (f.signups >= 5) {
+    const car = pct(f.cars, f.signups) ?? 0;
+    const msg = pct(f.messagers, f.signups) ?? 0;
+    const back = pct(f.came_back, f.signups) ?? 0;
+    if (car < 50) {
+      out.push({
+        tone: "bad",
+        text: `Only ${car}% of new members added a car to their garage. Ask for it straight after sign-up.`,
+      });
+    } else {
+      out.push({ tone: "good", text: `${car}% of new members added a car. Good.` });
+    }
+    if (msg < 20) {
+      out.push({
+        tone: "tip",
+        text: `Only ${msg}% of new members have sent a message. Nudges to ask a seller or reply to a post could help.`,
+      });
+    }
+    out.push({
+      tone: back >= 40 ? "good" : "bad",
+      text: `${back}% of new members came back in the last 7 days.`,
+    });
+  }
+  if (a.totals.members >= 20) {
+    const quiet = pct(a.totals.never_back, a.totals.members) ?? 0;
+    if (quiet >= 40) {
+      out.push({
+        tone: "bad",
+        text: `${quiet}% of members never came back after their first day. A welcome message from RevMate Team could help.`,
+      });
+    }
+  }
+
+  const peak = [...a.hours].sort((x, y) => y.views - x.views)[0];
+  if (peak && peak.views >= 20) {
+    out.push({
+      tone: "tip",
+      text: `Busiest time is ${hourName(peak.hour)}–${hourName((peak.hour + 1) % 24)}. Post on TikTok and Facebook just before then.`,
+    });
+  }
+  const day = [...a.weekdays].sort((x, y) => y.visitors - x.visitors)[0];
+  if (day && day.visitors >= 20) {
+    out.push({ tone: "tip", text: `Busiest day is ${WEEKDAYS[day.dow - 1]}.` });
+  }
+  const topType = [...a.post_types]
+    .filter((t) => t.posts >= 3)
+    .sort((x, y) => y.avg_engagement - x.avg_engagement)[0];
+  if (topType) {
+    out.push({
+      tone: "tip",
+      text: `"${topType.category}" posts get the most likes and comments (${topType.avg_engagement} each on average).`,
+    });
+  }
+  if (!out.length) {
+    out.push({
+      tone: "tip",
+      text: "Not enough visits yet to say what's working. Check back after a few days of posts.",
+    });
+  }
+  return out;
+}
+
+// ---- For pasting into an AI ----
+
+/** A plain-text summary of the numbers (no names), to paste into any AI. */
+export function aiSummary(a: Analytics): string {
+  const k = a.kpis;
+  const line = (label: string, p: Pair) => {
+    const c = change(p);
+    return `- ${label}: ${p[0]} (before: ${p[1]}${c === null ? "" : `, ${c >= 0 ? "+" : ""}${c}%`})`;
+  };
+  const lines = [
+    `RevMate (UK car community app with buy, sell and swap) — analytics for the last ${a.days} days, up to ${a.today}.`,
+    "All figures are counts. Please tell me what's working, what isn't, and the 5 most useful things to change, especially for TikTok vs Facebook vs Instagram.",
+    "",
+    "Overview:",
+    `- Members: ${a.totals.members}; active today ${a.totals.active_today}, last 7 days ${a.totals.active_7d}, last 30 days ${a.totals.active_30d}; never came back after day one: ${a.totals.never_back}`,
+    line("Visitors (browser tabs)", k.visitors),
+    line("Visitors not signed in", k.guest_visitors),
+    line("Page views", k.page_views),
+    line("Sign-ups", k.signups),
+    line("Member app opens (daily active, summed)", k.active_members),
+    line("Posts", k.posts),
+    line("Comments", k.comments),
+    line("Likes", k.likes),
+    line("Messages", k.messages),
+    line("New adverts", k.adverts),
+    line("Cars added to garages", k.garage_cars),
+    line("Swap offers", k.swap_offers),
+    line("Price offers", k.price_offers),
+    line("Advert views", k.advert_views),
+    line("Shares", k.shares),
+    "",
+    "Where visitors came from (visitors, pages per visit, % left after one page, avg time, joined, join %, added car, came back in 7 days):",
+    ...a.sources.map((r) => {
+      const st = sourceStats(r);
+      return `- ${sourceName(r.source)}: ${r.visitors}, ${st.pagesPerVisit}, ${st.leftAtOnce ?? "-"}%, ${duration(st.avgTime)}, ${r.signups}, ${st.joinRate ?? "-"}%, ${r.cars}, ${r.active_7d}`;
+    }),
+    "",
+    `New member journey: ${a.funnel.visitors} guest visitors → ${a.funnel.signups} signed up → ${a.funnel.cars} added a car → ${a.funnel.adverts} posted an advert → ${a.funnel.posts} posted → ${a.funnel.messagers} sent a message → ${a.funnel.came_back} came back this week`,
+    "",
+    "First page people landed on (visitors, % left after one page):",
+    ...a.landings
+      .slice(0, 10)
+      .map(
+        (l) => `- ${areaName(l.landing)}: ${l.visitors}, ${pct(l.one_page, l.visitors) ?? "-"}%`,
+      ),
+    "",
+    "Most viewed parts of the app (page views):",
+    ...a.areas.slice(0, 12).map((r) => `- ${areaName(r.area)}: ${r.views}`),
+    "",
+    "Campaign links (campaign, source, visits):",
+    ...a.campaigns.map((c) => `- ${c.campaign}, ${sourceName(c.source)}, ${c.visits}`),
+    "",
+    "Post types (posts, average likes + comments):",
+    ...a.post_types.map((t) => `- ${t.category}: ${t.posts}, ${t.avg_engagement}`),
+    "",
+    `Page views by UK hour: ${a.hours.map((h) => `${hourName(h.hour)} ${h.views}`).join(", ")}`,
+    `Visitors by weekday: ${a.weekdays.map((w) => `${WEEKDAYS[w.dow - 1]} ${w.visitors}`).join(", ")}`,
+    "",
+    "Daily (date: visitors, sign-ups, active members, posts, messages, adverts):",
+    ...a.daily.map(
+      (d) =>
+        `- ${d.day}: ${d.visitors}, ${d.signups}, ${d.active}, ${d.posts}, ${d.messages}, ${d.adverts}`,
+    ),
+  ];
+  return lines.join("\n");
+}
+
+export { num };
