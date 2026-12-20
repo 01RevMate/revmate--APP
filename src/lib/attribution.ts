@@ -2,6 +2,7 @@ import { looseDb } from "@/lib/looseDb";
 import { detectInAppBrowser } from "@/lib/inAppBrowser";
 import { recordLinkVisit, sharedLinkTarget } from "@/lib/contentStats";
 import { isAppInstalled } from "@/lib/pwaInstall";
+import { linkCampaign } from "@/lib/campaignLabel";
 
 // Where a visitor came from (a TikTok post, an ad…), so we can see which
 // campaigns work. Kept in memory and sent with the sign-up form if they join.
@@ -55,11 +56,7 @@ export const VIA_SOURCES: Record<string, string> = {
   sh: "member-share",
 };
 
-/** "/sell-free" → "sell-free", "/" → "home", "/ev-chargers/community" → "ev-chargers". */
-export function pathCampaign(pathname: string): string {
-  const first = pathname.split("/").filter(Boolean)[0] ?? "home";
-  return clean(first) ?? "home";
-}
+export { pathCampaign } from "@/lib/campaignLabel";
 
 // ---- Home Screen app opening on a campaign page ----
 // iPhone sometimes reopens the Home Screen app on the last page, or the icon
@@ -90,7 +87,8 @@ export function captureAttribution() {
   const goCampaign = /^\/go\/([a-z0-9_-]{1,40})\/?$/.exec(url.pathname)?.[1] ?? null;
   // Short share links from Admin → Promote: /sell-free?via=fb
   const via = VIA_SOURCES[p.get("via") ?? ""] ?? null;
-  const pageCampaign = via ? pathCampaign(url.pathname) : null;
+  // Browse links and single adverts get their own names (src/lib/campaignLabel.ts).
+  const pageCampaign = via ? linkCampaign(url.pathname, p) : null;
   const fromUrl: Attribution = {
     campaign: clean(p.get("utm_campaign")) ?? goCampaign ?? pageCampaign,
     source: clean(p.get("utm_source")) ?? via ?? (p.has("ttclid") ? "tiktok" : referrerSource()),
@@ -101,10 +99,13 @@ export function captureAttribution() {
   const handoff = takeHandoff();
   const remembered = fromUrl.campaign ? null : (handoff ?? readRemembered());
   current = remembered ?? fromUrl;
-  if (fromUrl.campaign) countVisit(fromUrl.campaign, fromUrl.source);
+  // ?cont=1: the same visitor carrying on in another browser (copied from the
+  // TikTok/Instagram browser into Safari). Keep the campaign, don't count again.
+  const carriedOn = p.get("cont") === "1";
+  if (fromUrl.campaign && !carriedOn) countVisit(fromUrl.campaign, fromUrl.source);
   if (current.campaign || current.source) rememberIfAllowed(current);
   // A shared post or advert link: count it for that member's own stats.
-  const shared = via ? sharedLinkTarget(url.pathname) : null;
+  const shared = via && !carriedOn ? sharedLinkTarget(url.pathname) : null;
   if (shared && !isStaffDevice()) recordLinkVisit(shared.kind, shared.id);
 }
 
@@ -200,6 +201,9 @@ export function withAttribution(href: string): string {
     url.searchParams.set("utm_campaign", current.campaign);
     if (current.source) url.searchParams.set("utm_source", current.source);
     if (current.medium) url.searchParams.set("utm_medium", current.medium);
+    // Already counted in the first browser: the next one only keeps the campaign.
+    url.searchParams.set("cont", "1");
+    url.searchParams.delete("via");
     return url.toString();
   } catch {
     return href;
@@ -243,12 +247,29 @@ export function isStaffDevice(): boolean {
   }
 }
 
-/** Counts a campaign visit (once per page load per campaign). */
+// Refreshing the page (or coming back to it in the same tab) is the same
+// visit, so each campaign is counted once per tab. Only "campaign:source"
+// names are kept, for this tab only, and they go when the tab closes.
+const TAB_COUNTED_KEY = "revmate:counted";
+
+function countedInThisTab(key: string): boolean {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(TAB_COUNTED_KEY) ?? "[]") as unknown;
+    const keys = Array.isArray(list) ? list.filter((k): k is string => typeof k === "string") : [];
+    if (keys.includes(key)) return true;
+    sessionStorage.setItem(TAB_COUNTED_KEY, JSON.stringify([...keys, key].slice(-20)));
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** Counts a campaign visit (once per tab per campaign and source). */
 export function countVisit(campaign: string, source: string | null) {
   if (typeof window !== "undefined" && isStaffDevice()) return;
   // Same key whether the source is missing or "direct", so one visit counts once.
   const key = `${campaign}:${source ?? "direct"}`;
-  if (counted.has(key)) return;
+  if (counted.has(key) || countedInThisTab(key)) return;
   counted.add(key);
   // Supabase only sends the request once something waits on it.
   void looseDb

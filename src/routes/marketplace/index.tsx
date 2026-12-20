@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { isSaleCapable } from "@/lib/dealIntent";
+import { parseMarketSearch, type MarketUrlSearch } from "@/lib/marketSearch";
 import { ListYourCarCTA } from "@/components/ListYourCarCTA";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +19,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Tag,
   X,
 } from "lucide-react";
 import { CarFiltersSheet } from "@/components/CarFiltersSheet";
@@ -82,7 +85,6 @@ import { SkeletonImage } from "@/components/SkeletonImage";
 import { ListingCardSkeleton } from "@/components/PageSkeletons";
 import { useMinSkeleton } from "@/hooks/useMinSkeleton";
 
-type ListingFilter = "car" | "part";
 type Sort =
   | "best"
   | "newest"
@@ -106,12 +108,8 @@ const PARTNER_EVERY = 8;
 
 export const Route = createFileRoute("/marketplace/")({
   // ?type=part lets other pages (like Essentials) link straight to parts.
-  validateSearch: (search: Record<string, unknown>): { type?: ListingFilter; swaps?: true } =>
-    search["swaps"] === true || search["swaps"] === "true"
-      ? { type: "car", swaps: true }
-      : search["type"] === "car" || search["type"] === "part"
-        ? { type: search["type"] }
-        : {},
+  // ?type=car&swaps=true and ?type=car&sale=true are shareable too (src/lib/marketSearch.ts).
+  validateSearch: (search: Record<string, unknown>): MarketUrlSearch => parseMarketSearch(search),
   // Server only: the newest live adverts go into the HTML for Google.
   loader: () => fetchListingLinksSeo(),
   head: ({ loaderData }) =>
@@ -130,7 +128,7 @@ function MarketplacePage() {
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
   const queryClient = useQueryClient();
-  const { type, swaps } = Route.useSearch();
+  const { type, swaps, sale } = Route.useSearch();
   const market = useMarketplaceFeatures();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("best");
@@ -214,6 +212,7 @@ function MarketplacePage() {
       const gaps: string[] = [];
       if (type && listing.type !== type) return false;
       if (swaps && !listing.open_to_swaps) return false;
+      if (sale && !isSaleCapable(listing)) return false;
       if (watchlistOnly && !watchIds?.has(listing.id)) return false;
       if (carFiltersOn) {
         const carGaps = carFilterGaps(listing, carFilters);
@@ -283,6 +282,7 @@ function MarketplacePage() {
     listings,
     type,
     swaps,
+    sale,
     carFiltersOn,
     partFiltersOn,
     watchlistOnly,
@@ -465,6 +465,18 @@ function MarketplacePage() {
           })}
         </div>
         <div className="filter-scroll -mx-3 -mt-3 mb-1 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
+          {type === "car" && !swaps && (
+            // Cars you can buy: For sale, or Sale or swap (not swap-only).
+            <Link
+              to="/marketplace"
+              search={sale ? { type: "car" } : { type: "car", sale: true }}
+              aria-pressed={!!sale}
+              className={chip(!!sale)}
+            >
+              <Tag className="size-3.5" /> For sale
+              {sale && <X className="size-3.5" aria-label="Clear" />}
+            </Link>
+          )}
           {swaps && (
             <Link to="/swaps" className={chip(false)}>
               <ArrowLeftRight className="size-3.5" /> Full swap feed
@@ -707,39 +719,40 @@ function MarketplacePage() {
           {maybe.length > 0
             ? "Nothing matches every detail yet. The adverts below might, they're just missing something you filtered by."
             : watchlistOnly
-            ? "Nothing on your watchlist yet — tap the heart on a listing to watch it and get price-drop alerts."
-            : query || band !== "any" || filterCount > 0
-              ? "Nothing matches that yet. Try a wider search — new listings land every day."
-              : type === "part"
-                ? "No parts listed yet — got something in the shed? List it."
-                : "No listings yet — be the first to list a car or part."}
+              ? "Nothing on your watchlist yet — tap the heart on a listing to watch it and get price-drop alerts."
+              : query || band !== "any" || filterCount > 0
+                ? "Nothing matches that yet. Try a wider search — new listings land every day."
+                : type === "part"
+                  ? "No parts listed yet — got something in the shed? List it."
+                  : "No listings yet — be the first to list a car or part."}
         </div>
       )}
 
       <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-        {!isLoading && visible.map((listing, index) => (
-          <GridItems
-            key={listing.id}
-            index={index}
-            partner={
-              gridPartners.length
-                ? gridPartners[Math.floor(index / PARTNER_EVERY) % gridPartners.length]
-                : undefined
-            }
-          >
-            <MarketListingCard
-              listing={listing}
-              isNewSinceVisit={!!lastVisit && new Date(listing.created_at).getTime() > lastVisit}
-              watched={watchIds?.has(listing.id) ?? false}
-              canWatch={market}
-              onToggleWatch={() => void toggleWatch(listing)}
-              isMine={user?.id === listing.user_id}
-              miles={listingMiles(listing, place)}
-              fits={fitsMyCar(listing, myCars)}
-              guide={priceGuide(listing, listings ?? [])}
-            />
-          </GridItems>
-        ))}
+        {!isLoading &&
+          visible.map((listing, index) => (
+            <GridItems
+              key={listing.id}
+              index={index}
+              partner={
+                gridPartners.length
+                  ? gridPartners[Math.floor(index / PARTNER_EVERY) % gridPartners.length]
+                  : undefined
+              }
+            >
+              <MarketListingCard
+                listing={listing}
+                isNewSinceVisit={!!lastVisit && new Date(listing.created_at).getTime() > lastVisit}
+                watched={watchIds?.has(listing.id) ?? false}
+                canWatch={market}
+                onToggleWatch={() => void toggleWatch(listing)}
+                isMine={user?.id === listing.user_id}
+                miles={listingMiles(listing, place)}
+                fits={fitsMyCar(listing, myCars)}
+                guide={priceGuide(listing, listings ?? [])}
+              />
+            </GridItems>
+          ))}
         {!isLoading && visible.length > 0 && (
           <li>
             <Link
@@ -755,8 +768,14 @@ function MarketplacePage() {
               className="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center hover:bg-primary/10"
             >
               <Sparkles className="size-6 text-primary" />
-              <p className="text-sm font-bold">{swaps ? "Got a car to swap?" : "Got something to sell?"}</p>
-              <p className="text-xs text-muted-foreground">{swaps ? "Post it free in a couple of minutes" : "List it free in a couple of minutes"}</p>
+              <p className="text-sm font-bold">
+                {swaps ? "Got a car to swap?" : "Got something to sell?"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {swaps
+                  ? "Post it free in a couple of minutes"
+                  : "List it free in a couple of minutes"}
+              </p>
               <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary">
                 Start listing <ArrowRight className="size-3.5" />
               </span>

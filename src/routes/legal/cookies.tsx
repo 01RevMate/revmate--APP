@@ -32,6 +32,11 @@ const STORAGE: { name: string; purpose: string }[] = [
       'Only if you allow ad cookies: the name of the RevMate link or advert you arrived from (for example "sell" and "facebook"), for 7 days, so we know which adverts work.',
   },
   {
+    name: "Link visit counted",
+    purpose:
+      'For this tab only, until you close it: notes that a RevMate link visit has been counted (for example "browse-swaps" and "tiktok"), so refreshing doesn\'t count it twice. Nothing about you.',
+  },
+  {
     name: "Offline app files",
     purpose: "Lets the app open quickly and receive notifications if you turn them on.",
   },
@@ -41,7 +46,7 @@ function CookiesPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      updated="19 December 2026"
+      updated="20 December 2026"
       intro={
         <p>
           <strong>

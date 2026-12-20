@@ -122,3 +122,10 @@ export function intentHeadline(
       };
   }
 }
+
+/** "For sale" browsing: cars you can buy for cash (For sale, or Sale or swap). */
+export function isSaleCapable(listing: IntentSource): boolean {
+  if (listing.type !== "car") return false;
+  const intent = dealIntent(listing);
+  return intent === "sale" || intent === "sale_or_swap";
+}

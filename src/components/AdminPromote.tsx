@@ -3,6 +3,7 @@ import { AdminTopInviters } from "@/components/AdminTopInviters";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShareAdverts } from "@/components/AdminShareAdverts";
+import { AdminAdLinks } from "@/components/AdminAdLinks";
 import {
   cleanUrl,
   fillPost,
@@ -62,6 +63,8 @@ export function AdminPromote() {
           up in Marketing.
         </p>
       </div>
+
+      <AdminAdLinks />
 
       <div>
         <p className="text-sm font-semibold">Where are you posting?</p>

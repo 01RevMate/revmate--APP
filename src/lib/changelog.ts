@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Buy & Sell has a For sale filter for cars (For sale and Sale or swap, not swap-only), and links like revmate.co.uk/marketplace?type=car&sale=true open with it already on. Visitors from a shared link can browse and open adverts without an account, and signing up from an advert brings them straight back to it.",
       "Taking an advert down now asks why in one tap (sold, swapped, keeping it, taking a break, not enough interest, time-wasters or something else). Only the RevMate team sees it, and Taking a break sends one reminder to relist a week later.",
       "Fix a problem is simpler: symptoms and next steps are big easy boxes, the most common warning lights show first with the rest under More lights, and your answers fold away into one row.",
       "Fix a problem's warning lights are now a tap-to-pick grid of 24 real dash symbols, including amber oil, brake pads, power steering, electric handbrake, traction control, EPC, gearbox, key, bulb and service. New questions check whether it's flashing or only on at start-up and which other lights came on with it, so the answer is closer to what a garage would tell you.",

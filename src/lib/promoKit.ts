@@ -62,7 +62,10 @@ const VIA_CODES: Record<PromoChannel, string> = {
 
 /** A short link tagged with where it's being shared: revmate.co.uk/sell-free?via=fb */
 export function promoUrl(path: string, channel: PromoChannel): string {
-  return `${cleanUrl(path)}?via=${VIA_CODES[channel]}`;
+  // Keeps any filters already in the path: /marketplace?type=car&swaps=true&via=tt
+  const url = new URL(path, PRIMARY_ORIGIN);
+  url.searchParams.set("via", VIA_CODES[channel]);
+  return url.toString().replace(/\/\?/, "?");
 }
 
 /** A tidy link for posts people read (no tracking bits). */
@@ -194,4 +197,71 @@ export function fillPost(post: PromoPost, channel: PromoChannel): string {
   // at the bio link instead of pasting a dead URL.
   if (channel === "instagram") return post.text.replace("{link}", "link in my bio 👆");
   return post.text.replace("{link}", promoUrl(link.path, channel));
+}
+
+// ---- Ad links: what the ad is about × where it's posted ----
+
+export type AdPlatform = "tiktok" | "instagram";
+export type AdDestinationId =
+  "browse-swaps" | "browse-sale" | "one-car" | "sell-free" | "swap-free" | "bio";
+
+export type AdDestination = {
+  id: AdDestinationId;
+  label: string;
+  hint: string;
+  group: "Browse" | "Create a listing" | "General";
+  /** Where it opens (one-car picks a live advert instead). */
+  path: string | null;
+};
+
+export const AD_DESTINATIONS: AdDestination[] = [
+  {
+    id: "browse-swaps",
+    label: "Browse swaps",
+    hint: "Marketplace with Swaps already selected",
+    group: "Browse",
+    path: "/marketplace?type=car&swaps=true",
+  },
+  {
+    id: "browse-sale",
+    label: "Browse cars for sale",
+    hint: "For sale and Sale or swap cars (no swap-only, no parts)",
+    group: "Browse",
+    path: "/marketplace?type=car&sale=true",
+  },
+  {
+    id: "one-car",
+    label: "One specific car",
+    hint: "Straight to that advert",
+    group: "Browse",
+    path: null,
+  },
+  {
+    id: "sell-free",
+    label: "List a car for sale",
+    hint: "The /sell-free page",
+    group: "Create a listing",
+    path: "/sell-free",
+  },
+  {
+    id: "swap-free",
+    label: "List a car for swaps",
+    hint: "The /swap-free page",
+    group: "Create a listing",
+    path: "/swap-free",
+  },
+  {
+    id: "bio",
+    label: "General bio link",
+    hint: "Everything (TikTok: /go/tiktok)",
+    group: "General",
+    path: "/",
+  },
+];
+
+/** The link to put in the ad. TikTok's bio keeps its own /go/tiktok page. */
+export function adLink(destination: AdDestination, platform: AdPlatform): string | null {
+  if (!destination.path) return null;
+  if (destination.id === "bio" && platform === "tiktok") return `${PRIMARY_ORIGIN}/go/tiktok`;
+  return promoUrl(destination.path, platform);
 }
