@@ -68,6 +68,7 @@ import { useNewsFeature } from "@/lib/news";
 import { useMarketplaceFeatures } from "@/lib/marketplace";
 import { setVerifiedType, type VerifiedType } from "@/lib/social";
 import { useVerifiedProfiles } from "@/components/VerifiedBadge";
+import { AdminPeople } from "@/components/AdminPeople";
 
 export const Route = createFileRoute("/admin")({
   // The server can't see the login (it's stored on the device), so this only
@@ -172,7 +173,6 @@ function AdminPage() {
   const launchOn = useLaunchKitFeature();
   const moneyOn = useMoneyFeature();
   const [reportFilter, setReportFilter] = useState<"open" | "all">("open");
-  const [peopleSearch, setPeopleSearch] = useState("");
   const [newTerm, setNewTerm] = useState("");
   const [newTermType, setNewTermType] = useState<"word" | "phrase">("phrase");
   const [updateMessage, setUpdateMessage] = useState("");
@@ -230,9 +230,6 @@ function AdminPage() {
 
   const visibleReports = (reportsQuery.data ?? []).filter(
     (report) => reportFilter === "all" || report.status === "open",
-  );
-  const visibleProfiles = (profilesQuery.data ?? []).filter((profile) =>
-    profile.username.toLowerCase().includes(peopleSearch.trim().toLowerCase()),
   );
 
   function refreshSafety() {
@@ -724,133 +721,17 @@ function AdminPage() {
       )}
 
       {section === "people" && (
-        <section className="mt-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">People & access</h2>
-              <p className="text-sm text-muted-foreground">
-                Ban, restore, remove, or grant admin access. Removed or banned accounts can then be
-                deleted for good.
-              </p>
-            </div>
-            <input
-              value={peopleSearch}
-              onChange={(e) => setPeopleSearch(e.target.value)}
-              placeholder="Search username"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="mt-5 divide-y divide-border rounded-xl border border-border">
-            {visibleProfiles.map((profile) => {
-              const count = reportCountByAccount.get(profile.user_id)?.total ?? 0;
-              return (
-                <div key={profile.user_id} className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-48 flex-1">
-                    <Link
-                      to="/u/$username"
-                      params={{ username: profile.username }}
-                      className="font-semibold hover:underline"
-                    >
-                      {displayUsernameWithoutAt(profile.username)}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {profile.role} · {profile.account_status} · {count} reports ·{" "}
-                      {garageOwnersQuery.data?.has(profile.user_id)
-                        ? "owns a car"
-                        : "no garage car"}
-                    </p>
-                    {pushQuery.data !== undefined && (
-                      <p className="mt-1 text-xs">
-                        {pushQuery.data === null ? (
-                          <span className="text-muted-foreground">Notifications: needs SQL step 48</span>
-                        ) : pushQuery.data.has(profile.user_id) ? (
-                          <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                            Phone notifications on
-                            {pushQuery.data.get(profile.user_id)!.devices > 1
-                              ? ` (${pushQuery.data.get(profile.user_id)!.devices} devices)`
-                              : ""}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">Phone notifications off</span>
-                        )}
-                      </p>
-                    )}
-                    {profile.moderation_note && (
-                      <p className="mt-1 text-xs text-destructive">
-                        Admin note: {profile.moderation_note}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    onClick={() =>
-                      changeRole(
-                        profile.user_id,
-                        profile.username,
-                        profile.role === "admin" ? "user" : "admin",
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-2 text-xs font-medium hover:bg-accent"
-                  >
-                    <ShieldCheck className="size-3.5" />{" "}
-                    {profile.role === "admin" ? "Remove admin" : "Make admin"}
-                  </button>
-                  {social && (
-                    <select
-                      value={verifiedProfiles?.get(profile.user_id) ?? ""}
-                      onChange={(e) =>
-                        void changeVerified(
-                          profile.user_id,
-                          profile.username,
-                          (e.target.value || null) as VerifiedType | null,
-                        )
-                      }
-                      aria-label={`Verified badge for ${displayUsernameWithoutAt(profile.username)}`}
-                      className="rounded-md border border-input bg-background px-2 py-2 text-xs"
-                    >
-                      <option value="">No badge</option>
-                      <option value="club">Verified club</option>
-                      <option value="trader">Verified trader</option>
-                      <option value="creator">Verified creator</option>
-                    </select>
-                  )}
-                  {profile.account_status === "active" ? (
-                    <>
-                      <button
-                        onClick={() => changeAccess(profile.user_id, profile.username, "banned")}
-                        className="rounded-md border border-destructive/40 px-3 py-2 text-xs text-destructive"
-                      >
-                        Ban
-                      </button>
-                      <button
-                        onClick={() => changeAccess(profile.user_id, profile.username, "removed")}
-                        className="rounded-md bg-destructive px-3 py-2 text-xs font-semibold text-white"
-                      >
-                        Remove
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => changeAccess(profile.user_id, profile.username, "active")}
-                        className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
-                      >
-                        Restore
-                      </button>
-                      {profile.role !== "admin" && (
-                        <button
-                          onClick={() => void deleteForGood(profile.user_id, profile.username)}
-                          className="rounded-md bg-destructive px-3 py-2 text-xs font-semibold text-white"
-                        >
-                          Delete for good
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <AdminPeople
+          profiles={profilesQuery.data ?? []}
+          reportCount={(id) => reportCountByAccount.get(id)?.total ?? 0}
+          push={pushQuery.data}
+          verified={verifiedProfiles}
+          showBadges={social}
+          onRole={(id, name, role) => void changeRole(id, name, role)}
+          onAccess={(id, name, status) => void changeAccess(id, name, status)}
+          onDelete={(id, name) => void deleteForGood(id, name)}
+          onVerified={(id, name, value) => void changeVerified(id, name, value)}
+        />
       )}
 
       {section === "challenges" && engagement && user && <AdminChallenges userId={user.id} />}

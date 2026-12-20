@@ -41,6 +41,19 @@ public.suggest_swaps exists.
 
 ---
 
+## Prompt E3 — Admin People details (step 59)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/59_admin_people.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/59_admin_people.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the function
+public.admin_people_overview exists.
+```
+
+---
+
 ## Prompt G1 — Google sign-up campaigns (applied)
 
 Applied by the owner in the SQL editor on 19 December 2026. The SQL is at `sql-to-run/applied/56_google_signup_source.sql`. No further run is needed.
