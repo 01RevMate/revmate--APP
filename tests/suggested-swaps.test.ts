@@ -327,7 +327,7 @@ beforeAll(async () => {
     CREATE TABLE public.listings (
       id uuid PRIMARY KEY, user_id uuid, type text, status text, open_to_swaps boolean, swap_wanted text,
       title text, headline text, make text, model text, fuel_type text, transmission text,
-      mileage integer, year integer, price integer, photos text[] DEFAULT '{}',
+      mileage integer, year integer, price numeric, photos text[] DEFAULT '{}',
       location_lat double precision, location_lng double precision, created_at timestamptz DEFAULT now());
     CREATE TABLE public.swap_deals (id serial, listing_id uuid, proposer_id uuid, status text);
   `);

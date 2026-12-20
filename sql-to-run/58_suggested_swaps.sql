@@ -273,7 +273,7 @@ BEGIN
     ORDER BY (f.c).user_id, f.total DESC, f.miles ASC NULLS LAST, (f.c).mileage ASC NULLS LAST,
              (f.c).year DESC NULLS LAST, (f.c).created_at DESC, (f.c).id
   )
-  SELECT (r.c).id, (r.c).title, (r.c).photos[1], (r.c).year, (r.c).mileage, (r.c).price,
+  SELECT (r.c).id, (r.c).title, (r.c).photos[1], (r.c).year, (r.c).mileage, round((r.c).price)::int,
     private.swap_label(r.ab->'want'),
     private.swap_label(r.ba->'want'),
     CASE WHEN (r.c).price IS NOT NULL AND mine.price IS NOT NULL
