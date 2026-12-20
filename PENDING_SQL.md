@@ -11,43 +11,7 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 0. Why adverts come down (step 57)
-
-- File: `drizzle/migrations/0103_advert_end_reasons.sql` (`sql-to-run/57_advert_end_reasons.sql`).
-  Rollback: `drizzle/migrations/0103_advert_end_reasons_down.sql` (adverts untouched).
-- Added: 2026-12-20.
-- Needed by: the one-tap "Why is it coming down?" reasons when ending an advert,
-  Admin → Marketing → "Why adverts ended", and the "Taking a break" relist
-  reminder. Before it runs, ending an advert works exactly as before; the
-  reason just isn't saved.
-- Adds one private table (`listing_end_reasons`, no direct access) and three
-  functions: `record_listing_end` (owner saves the reason for their own ended
-  advert), `send_my_relist_reminders` (one nudge 7 days after "Taking a break",
-  skipped if the car is back on sale or gone) and `admin_listing_end_reasons`
-  (admins only: counts and latest notes, never who). Nothing existing changes.
-  Safe to re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
-### 0b. Suggested Swaps (step 58)
-
-- File: `drizzle/migrations/0104_suggested_swaps.sql` (`sql-to-run/58_suggested_swaps.sql`).
-  Rollback: `drizzle/migrations/0104_suggested_swaps_down.sql` (adverts untouched).
-- Added: 2026-12-20.
-- Needed by: Suggested Swaps on an owner's own live swap advert (admins only
-  while `SUGGESTED_SWAPS_ENABLED` in `src/lib/features.ts` is false) and
-  Admin → Marketing → "Suggested swaps" counts. Before it runs the section
-  simply doesn't show.
-- Adds two private tables with no direct access: `listing_swap_prefs` (what
-  each owner confirmed they'd take, tied to their advert wording) and
-  `swap_suggestion_events` (daily totals only, no member ids). Functions:
-  `save_my_swap_prefs` / `get_my_swap_prefs` (owner only), `suggest_swaps`
-  (owner only, up to 3 two-way matches, public advert fields only),
-  `note_swap_suggestion` (adds one to a daily total) and
-  `admin_swap_suggestion_stats` (admins only). Nothing existing changes and
-  nothing is sent to anyone. Safe to re-run. Tested on an in-memory Postgres.
-- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
-
-### 0c. Admin → People details (step 59)
+### 0. Admin → People details (step 59)
 
 - File: `drizzle/migrations/0105_admin_people.sql` (`sql-to-run/59_admin_people.sql`).
   Rollback: `drizzle/migrations/0105_admin_people_down.sql`.
@@ -82,6 +46,44 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
   (Share → Add to Home Screen) and opened from there.
 
 ## Applied
+
+### K2. Suggested Swaps (step 58)
+
+- File: `drizzle/migrations/0104_suggested_swaps.sql` (`sql-to-run/applied/58_suggested_swaps.sql`).
+  Rollback: `drizzle/migrations/0104_suggested_swaps_down.sql` (adverts untouched).
+- Added: 2026-12-20. Applied: 2026-12-20 (run by hand in the SQL editor).
+- Needed by: Suggested Swaps on an owner's own live swap advert (admins only
+  while `SUGGESTED_SWAPS_ENABLED` in `src/lib/features.ts` is false) and
+  Admin → Marketing → "Suggested swaps" counts. Before it runs the section
+  simply doesn't show.
+- Adds two private tables with no direct access: `listing_swap_prefs` (what
+  each owner confirmed they'd take, tied to their advert wording) and
+  `swap_suggestion_events` (daily totals only, no member ids). Functions:
+  `save_my_swap_prefs` / `get_my_swap_prefs` (owner only), `suggest_swaps`
+  (owner only, up to 3 two-way matches, public advert fields only),
+  `note_swap_suggestion` (adds one to a daily total) and
+  `admin_swap_suggestion_stats` (admins only). Nothing existing changes and
+  nothing is sent to anyone. Safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
+
+### K1. Why adverts come down (step 57)
+
+- File: `drizzle/migrations/0103_advert_end_reasons.sql` (`sql-to-run/applied/57_advert_end_reasons.sql`).
+  Rollback: `drizzle/migrations/0103_advert_end_reasons_down.sql` (adverts untouched).
+- Added: 2026-12-20. Applied: 2026-12-20 (run by hand in the SQL editor).
+- Needed by: the one-tap "Why is it coming down?" reasons when ending an advert,
+  Admin → Marketing → "Why adverts ended", and the "Taking a break" relist
+  reminder. Before it runs, ending an advert works exactly as before; the
+  reason just isn't saved.
+- Adds one private table (`listing_end_reasons`, no direct access) and three
+  functions: `record_listing_end` (owner saves the reason for their own ended
+  advert), `send_my_relist_reminders` (one nudge 7 days after "Taking a break",
+  skipped if the car is back on sale or gone) and `admin_listing_end_reasons`
+  (admins only: counts and latest notes, never who). Nothing existing changes.
+  Safe to re-run. Tested on an in-memory Postgres.
+- Free to run yourself: Lovable Cloud → Database → SQL editor, paste the file, Run.
+
 
 ### J1. Google sign-ups show their campaign (step 56)
 

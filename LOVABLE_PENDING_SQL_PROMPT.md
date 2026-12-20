@@ -15,26 +15,26 @@ exactly as committed on 20 October 2026; types regenerated and photo count confi
 
 ---
 
-## Prompt E1 — Why adverts come down (step 57)
+## Prompt E1 — Why adverts come down (step 57, applied)
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
-`sql-to-run/57_advert_end_reasons.sql`, press Run). Or ask Lovable:
+`sql-to-run/applied/57_advert_end_reasons.sql`, press Run). Or ask Lovable:
 
 ```
-Run sql-to-run/57_advert_end_reasons.sql on the connected database exactly as
+Run sql-to-run/applied/57_advert_end_reasons.sql on the connected database exactly as
 committed. Don't change any app code. Then confirm the function
 public.admin_listing_end_reasons exists.
 ```
 
 ---
 
-## Prompt E2 — Suggested Swaps (step 58)
+## Prompt E2 — Suggested Swaps (step 58, applied)
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
-`sql-to-run/58_suggested_swaps.sql`, press Run). Or ask Lovable:
+`sql-to-run/applied/58_suggested_swaps.sql`, press Run). Or ask Lovable:
 
 ```
-Run sql-to-run/58_suggested_swaps.sql on the connected database exactly as
+Run sql-to-run/applied/58_suggested_swaps.sql on the connected database exactly as
 committed. Don't change any app code. Then confirm the function
 public.suggest_swaps exists.
 ```
