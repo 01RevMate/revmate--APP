@@ -10,6 +10,7 @@ import {
   CircleCheck,
   Eye,
   Loader2,
+  Plus,
   Warehouse,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -80,6 +81,9 @@ export function SwapAdvertWizard({
   const qc = useQueryClient();
   const [step, setStep] = useState(0);
   const [garageId, setGarageId] = useState("");
+  // With garage cars, the boxes only show once a car is picked or they tap
+  // "My car isn't here", so nothing looks filled in before they've chosen.
+  const [manual, setManual] = useState(false);
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
@@ -161,6 +165,7 @@ export function SwapAdvertWizard({
 
   async function choose(id: string) {
     const current = ++selection.current;
+    if (id) setManual(false);
     const picked = cars?.find((item) => item.id === id);
     setGarageId(id);
     setMake(picked?.make ?? "");
@@ -207,7 +212,9 @@ export function SwapAdvertWizard({
   function next() {
     const error =
       step === 0
-        ? swapCarError(make, model, year, mileage)
+        ? cars?.length && !typeIn && !manual && !garageId
+          ? "Tap your car, or My car isn't here."
+          : swapCarError(make, model, year, mileage)
         : step === 1 && photos.length === 0
           ? "Add at least one photo."
           : step === 2
@@ -367,6 +374,7 @@ export function SwapAdvertWizard({
                 </Button>
               ) : cars && cars.length > 0 && !typeIn ? (
                 <>
+                  <p className="text-sm text-muted-foreground">Tap the car you're swapping.</p>
                   <div className="grid grid-cols-2 gap-3">
                     {cars.map((item) => (
                       <button
@@ -397,11 +405,15 @@ export function SwapAdvertWizard({
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => void choose("")}
+                    variant={manual ? "secondary" : "outline"}
+                    className="w-full gap-2"
+                    aria-pressed={manual}
+                    onClick={() => {
+                      setManual(true);
+                      void choose("");
+                    }}
                   >
-                    Enter another car
+                    <Plus className="size-4" aria-hidden /> My car isn't here
                   </Button>
                 </>
               ) : (
@@ -421,76 +433,85 @@ export function SwapAdvertWizard({
                     Use the car you selected
                   </Button>
                 )}
-              <div className="grid grid-cols-2 gap-3">
-                <datalist id="revmate-makes">
-                  {APPROVED_VEHICLE_MAKES.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-                <Field label="Make">
-                  <Input
-                    aria-label="Make"
-                    value={make}
-                    onChange={(e) => {
-                      setMake(e.target.value);
-                      setGarageId("");
-                    }}
-                    maxLength={50}
-                    placeholder="Ford"
-                    autoComplete="off"
-                    list="revmate-makes"
-                  />
-                </Field>
-                <Field label="Model">
-                  <Input
-                    aria-label="Model"
-                    value={model}
-                    onChange={(e) => {
-                      setModel(e.target.value);
-                      setGarageId("");
-                    }}
-                    maxLength={60}
-                    placeholder="Fiesta"
-                    autoComplete="off"
-                  />
-                </Field>
-                <Field label="Year">
-                  <Input
-                    aria-label="Year"
-                    inputMode="numeric"
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    maxLength={4}
-                    placeholder="2015"
-                  />
-                </Field>
-                <Field label="Mileage">
-                  <Input
-                    aria-label="Mileage"
-                    inputMode="numeric"
-                    value={mileage}
-                    onChange={(e) => setMileage(e.target.value)}
-                    maxLength={7}
-                    placeholder="98000"
-                  />
-                </Field>
-                <Field label="Fuel (optional)">
-                  <NativeSelect
-                    label="Fuel"
-                    value={fuel}
-                    onChange={setFuel}
-                    options={FUEL_LABELS}
-                  />
-                </Field>
-                <Field label="Gearbox (optional)">
-                  <NativeSelect
-                    label="Gearbox"
-                    value={gearbox}
-                    onChange={setGearbox}
-                    options={TRANSMISSION_LABELS}
-                  />
-                </Field>
-              </div>
+              {(isLoading || isError || !cars?.length || typeIn || manual || !!garageId) && (
+                <>
+                  {cars && cars.length > 0 && !typeIn && (
+                    <p className="border-t border-border pt-4 text-sm font-medium">
+                      {garageId ? "Check the details" : "Type in your car"}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-2 gap-3">
+                    <datalist id="revmate-makes">
+                      {APPROVED_VEHICLE_MAKES.map((name) => (
+                        <option key={name} value={name} />
+                      ))}
+                    </datalist>
+                    <Field label="Make">
+                      <Input
+                        aria-label="Make"
+                        value={make}
+                        onChange={(e) => {
+                          setMake(e.target.value);
+                          setGarageId("");
+                        }}
+                        maxLength={50}
+                        placeholder="e.g. Ford"
+                        autoComplete="off"
+                        list="revmate-makes"
+                      />
+                    </Field>
+                    <Field label="Model">
+                      <Input
+                        aria-label="Model"
+                        value={model}
+                        onChange={(e) => {
+                          setModel(e.target.value);
+                          setGarageId("");
+                        }}
+                        maxLength={60}
+                        placeholder="e.g. Fiesta"
+                        autoComplete="off"
+                      />
+                    </Field>
+                    <Field label="Year">
+                      <Input
+                        aria-label="Year"
+                        inputMode="numeric"
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                        maxLength={4}
+                        placeholder="e.g. 2015"
+                      />
+                    </Field>
+                    <Field label="Mileage">
+                      <Input
+                        aria-label="Mileage"
+                        inputMode="numeric"
+                        value={mileage}
+                        onChange={(e) => setMileage(e.target.value)}
+                        maxLength={7}
+                        placeholder="e.g. 98000"
+                      />
+                    </Field>
+                    <Field label="Fuel (optional)">
+                      <NativeSelect
+                        label="Fuel"
+                        value={fuel}
+                        onChange={setFuel}
+                        options={FUEL_LABELS}
+                      />
+                    </Field>
+                    <Field label="Gearbox (optional)">
+                      <NativeSelect
+                        label="Gearbox"
+                        value={gearbox}
+                        onChange={setGearbox}
+                        options={TRANSMISSION_LABELS}
+                      />
+                    </Field>
+                  </div>
+                </>
+              )}
             </>
           )}
           {step === 1 && (

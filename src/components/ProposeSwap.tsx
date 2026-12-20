@@ -232,73 +232,85 @@ export function ProposeSwapButton({
                     </Button>
                   ))}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="space-y-1 text-sm">
-                    Make
-                    <Input
-                      aria-label="Your car make"
-                      value={make}
-                      onChange={(e) => setMake(e.target.value)}
-                      maxLength={50}
-                    />
-                  </label>
-                  <label className="space-y-1 text-sm">
-                    Model
-                    <Input
-                      aria-label="Your car model"
-                      value={model}
-                      onChange={(e) => setModel(e.target.value)}
-                      maxLength={60}
-                    />
-                  </label>
-                  <label className="space-y-1 text-sm">
-                    Year
-                    <Input
-                      aria-label="Your car year"
-                      inputMode="numeric"
-                      value={year}
-                      onChange={(e) => setYear(e.target.value)}
-                      maxLength={4}
-                    />
-                  </label>
-                  <label className="space-y-1 text-sm">
-                    Mileage
-                    <Input
-                      aria-label="Your car mileage"
-                      inputMode="numeric"
-                      value={mileage}
-                      onChange={(e) => setMileage(e.target.value)}
-                      maxLength={7}
-                    />
-                  </label>
-                </div>
-                <label className="block space-y-1.5">
-                  <span className="text-sm font-medium">Mods, condition and history</span>
-                  <Textarea
-                    aria-label="Your car condition"
-                    value={details}
-                    onChange={(e) => setDetails(e.target.value)}
-                    maxLength={850}
-                    rows={3}
-                    placeholder="Coilovers, BBS wheels, full MOT, any faults…"
-                  />
-                </label>
-                {pick?.photo && photos.length === 0 && (
-                  <img
-                    src={pick.photo}
-                    alt="Selected car"
-                    className="aspect-[4/3] w-full rounded-md object-cover"
-                  />
+                {!pick && (
+                  <p className="text-sm text-muted-foreground">
+                    Tap the car you'd swap. Not listed? Tap Another car.
+                  </p>
                 )}
-                {userId && (
-                  <ListingPhotosEditor
-                    userId={userId}
-                    photos={photos}
-                    onChange={setPhotos}
-                    max={1}
-                    guided
-                    onUploadingChange={setUploading}
-                  />
+                {pick && (
+                  <>
+                    <p className="border-t border-border pt-4 text-sm font-medium">
+                      {pick.kind === "other" ? "Tell them about your car" : "Check the details"}
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="space-y-1 text-sm">
+                        Make
+                        <Input
+                          aria-label="Your car make"
+                          value={make}
+                          onChange={(e) => setMake(e.target.value)}
+                          maxLength={50}
+                        />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        Model
+                        <Input
+                          aria-label="Your car model"
+                          value={model}
+                          onChange={(e) => setModel(e.target.value)}
+                          maxLength={60}
+                        />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        Year
+                        <Input
+                          aria-label="Your car year"
+                          inputMode="numeric"
+                          value={year}
+                          onChange={(e) => setYear(e.target.value)}
+                          maxLength={4}
+                        />
+                      </label>
+                      <label className="space-y-1 text-sm">
+                        Mileage
+                        <Input
+                          aria-label="Your car mileage"
+                          inputMode="numeric"
+                          value={mileage}
+                          onChange={(e) => setMileage(e.target.value)}
+                          maxLength={7}
+                        />
+                      </label>
+                    </div>
+                    <label className="block space-y-1.5">
+                      <span className="text-sm font-medium">Mods, condition and history</span>
+                      <Textarea
+                        aria-label="Your car condition"
+                        value={details}
+                        onChange={(e) => setDetails(e.target.value)}
+                        maxLength={850}
+                        rows={3}
+                        placeholder="Coilovers, BBS wheels, full MOT, any faults…"
+                      />
+                    </label>
+                    {pick?.photo && photos.length === 0 && (
+                      <img
+                        src={pick.photo}
+                        alt="Selected car"
+                        className="aspect-[4/3] w-full rounded-md object-cover"
+                      />
+                    )}
+                    {userId && (
+                      <ListingPhotosEditor
+                        userId={userId}
+                        photos={photos}
+                        onChange={setPhotos}
+                        max={1}
+                        guided
+                        onUploadingChange={setUploading}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             )}
