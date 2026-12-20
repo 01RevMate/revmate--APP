@@ -1,7 +1,10 @@
 import { ContentStatsButton } from "@/components/ContentStatsButton";
 import { SwapPanel } from "@/components/SwapBits";
 import { ProposeSwapButton } from "@/components/ProposeSwap";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SuggestedSwaps } from "@/components/SuggestedSwaps";
+import { SUGGESTED_SWAPS_ENABLED } from "@/lib/features";
+import { FROM_SUGGESTED } from "@/lib/suggestedSwaps";
+import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -170,6 +173,9 @@ function ListingDetailPage() {
 
   const market = useMarketplaceFeatures();
   const { isAdmin } = useProfile();
+  const fromSuggested = useRouterState({
+    select: (s) => new URLSearchParams(s.location.searchStr).get("from") === FROM_SUGGESTED,
+  });
   const watchKey = ["watchlist-ids", user?.id];
   const { data: watchIds } = useQuery({
     queryKey: watchKey,
@@ -510,6 +516,7 @@ function ListingDetailPage() {
           !isOwner &&
           listing.status === "active" ? (
             <ProposeSwapButton
+              fromSuggested={fromSuggested}
               listingId={listing.id}
               userId={user?.id ?? null}
               onNeedSignIn={() => openAuthModal("Create a free account to propose a swap.")}
@@ -642,6 +649,14 @@ function ListingDetailPage() {
           )}
         </div>
       )}
+
+      {isOwner &&
+        (SUGGESTED_SWAPS_ENABLED || isAdmin) &&
+        listing.type === "car" &&
+        listing.open_to_swaps &&
+        listing.status === "active" && (
+          <SuggestedSwaps listingId={listing.id} swapWanted={listing.swap_wanted} />
+        )}
 
       {upgrade && listing.type === "part" && <PartDetailsCard listing={listing} />}
 

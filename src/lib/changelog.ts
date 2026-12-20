@@ -118,6 +118,8 @@ export const RELEASES: Release[] = [
       "drizzle/migrations/0101_invites.sql",
       "drizzle/migrations/0102_google_signup_source.sql",
       "drizzle/migrations/0103_advert_end_reasons.sql",
+      "drizzle/migrations/0104_suggested_swaps.sql",
+      "drizzle/migrations/0105_admin_people.sql",
       "drizzle/migrations/0096_security_hardening_step_53.sql",
     ],
   },

@@ -25,6 +25,7 @@ export type ModeratedProfile = Pick<
   | "moderation_note"
   | "moderated_at"
   | "created_at"
+  | "last_active_on"
 >;
 
 export type BlockedProfile = {
@@ -106,7 +107,7 @@ export async function fetchAdminProfiles(): Promise<ModeratedProfile[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "user_id, username, avatar_url, role, account_status, moderation_note, moderated_at, created_at",
+      "user_id, username, avatar_url, role, account_status, moderation_note, moderated_at, created_at, last_active_on",
     )
     .order("created_at", { ascending: false });
   if (error) throw error;
