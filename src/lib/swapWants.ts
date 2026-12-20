@@ -621,3 +621,126 @@ export function checkAiCars(
   }
   return { wants: wants.slice(0, MAX_WANTS), avoid: avoid.slice(0, MAX_WANTS) };
 }
+
+export type PrefChip = {
+  key: string;
+  label: string;
+  kind: "want" | "avoid" | "extra";
+  source: string;
+};
+
+const GEARBOX_WORD: Record<Gearbox, string> = { manual: "Manual", automatic: "Automatic" };
+
+/** Everything we read, as short chips the owner can tap away. */
+export function prefChips(p: SwapPrefs): PrefChip[] {
+  const chips: PrefChip[] = [];
+  p.wants.forEach((w, i) =>
+    chips.push({ key: `w${i}`, label: carLabel(w), kind: "want", source: w.source }),
+  );
+  p.avoid.forEach((a, i) =>
+    chips.push({ key: `a${i}`, label: `No ${carLabel(a)}`, kind: "avoid", source: a.source }),
+  );
+  p.avoidFuels.forEach((f) =>
+    chips.push({
+      key: `af-${f.value}`,
+      label: `No ${FUEL_WORDS[f.value].toLowerCase()}`,
+      kind: "avoid",
+      source: f.source,
+    }),
+  );
+  p.needFuels.forEach((f) =>
+    chips.push({
+      key: `nf-${f.value}`,
+      label: `${FUEL_WORDS[f.value]} only`,
+      kind: "extra",
+      source: f.source,
+    }),
+  );
+  if (p.needGearbox)
+    chips.push({
+      key: "ng",
+      label: `${GEARBOX_WORD[p.needGearbox.value]} only`,
+      kind: "extra",
+      source: p.needGearbox.source,
+    });
+  if (p.preferGearbox)
+    chips.push({
+      key: "pg",
+      label: `${GEARBOX_WORD[p.preferGearbox.value]} preferred`,
+      kind: "extra",
+      source: p.preferGearbox.source,
+    });
+  if (p.maxMileage)
+    chips.push({
+      key: "mm",
+      label: `Under ${p.maxMileage.value.toLocaleString("en-GB")} miles`,
+      kind: "extra",
+      source: p.maxMileage.source,
+    });
+  if (p.minYear)
+    chips.push({
+      key: "my",
+      label: `${p.minYear.value} or newer`,
+      kind: "extra",
+      source: p.minYear.source,
+    });
+  if (p.cash)
+    chips.push({
+      key: "cash",
+      label: CASH_WORDS[p.cash.value],
+      kind: "extra",
+      source: p.cash.source,
+    });
+  return chips;
+}
+
+export function removeChip(p: SwapPrefs, key: string): SwapPrefs {
+  const next = { ...p };
+  if (key.startsWith("w")) next.wants = p.wants.filter((_, i) => `w${i}` !== key);
+  else if (key.startsWith("af-"))
+    next.avoidFuels = p.avoidFuels.filter((f) => `af-${f.value}` !== key);
+  else if (key.startsWith("a")) next.avoid = p.avoid.filter((_, i) => `a${i}` !== key);
+  else if (key.startsWith("nf-"))
+    next.needFuels = p.needFuels.filter((f) => `nf-${f.value}` !== key);
+  else if (key === "ng") next.needGearbox = null;
+  else if (key === "pg") next.preferGearbox = null;
+  else if (key === "mm") next.maxMileage = null;
+  else if (key === "my") next.minYear = null;
+  else if (key === "cash") next.cash = null;
+  return next;
+}
+
+/** Adds what the owner typed ("Golf R, no diesels") on top of what's there. */
+export function addTyped(p: SwapPrefs, typed: string): { prefs: SwapPrefs; added: number } {
+  const t = readSwapWants(typed);
+  const wants = [...p.wants];
+  for (const w of t.wants) if (!wants.some((x) => carLabel(x) === carLabel(w))) wants.push(w);
+  const avoid = [...p.avoid];
+  for (const a of t.avoid) if (!avoid.some((x) => carLabel(x) === carLabel(a))) avoid.push(a);
+  const avoidFuels = [
+    ...p.avoidFuels.filter((f) => !t.needFuels.some((n) => n.value === f.value)),
+    ...t.avoidFuels.filter((f) => !p.avoidFuels.some((x) => x.value === f.value)),
+  ];
+  const needFuels = [
+    ...p.needFuels.filter((f) => !t.avoidFuels.some((n) => n.value === f.value)),
+    ...t.needFuels.filter((f) => !p.needFuels.some((x) => x.value === f.value)),
+  ];
+  const prefs: SwapPrefs = {
+    ...p,
+    wants: wants
+      .filter(
+        (w) => !avoid.some((a) => a.make === w.make && (a.model === null || a.model === w.model)),
+      )
+      .slice(0, MAX_WANTS),
+    avoid: avoid.slice(0, MAX_WANTS),
+    avoidFuels,
+    needFuels,
+    needGearbox: t.needGearbox ?? (t.preferGearbox ? null : p.needGearbox),
+    preferGearbox: t.preferGearbox ?? (t.needGearbox ? null : p.preferGearbox),
+    maxMileage: t.maxMileage ?? p.maxMileage,
+    minYear: t.minYear ?? p.minYear,
+    cash: t.cash ?? p.cash,
+    vague: false,
+  };
+  return { prefs, added: prefChips(t).length };
+}

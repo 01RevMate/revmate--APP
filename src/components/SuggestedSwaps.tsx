@@ -1,22 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Check, Pencil, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { APPROVED_VEHICLE_MAKES } from "@/lib/approvedVehicleMakes";
-import { getModelsForMake } from "@/lib/vehicleModels";
 import {
-  CASH_WORDS,
-  FUEL_WORDS,
   MAX_WANTS,
+  addTyped,
   carLabel,
   fromConfirmed,
+  prefChips,
   readSwapWants,
+  removeChip,
   toConfirmed,
-  type CashTerms,
-  type Fuel,
-  type Gearbox,
   type SwapPrefs,
 } from "@/lib/swapWants";
 import {
@@ -68,13 +64,25 @@ export function SuggestedSwaps({ listingId, swapWanted }: Props) {
           onCancel={saved && !needsCheck ? () => setEditing(false) : undefined}
         />
       ) : (
-        <SuggestionList listingId={listingId} onEdit={() => setEditing(true)} />
+        <SuggestionList
+          listingId={listingId}
+          lookingFor={saved ? prefChips(fromConfirmed(saved)).map((c) => c.label) : []}
+          onEdit={() => setEditing(true)}
+        />
       )}
     </section>
   );
 }
 
-function SuggestionList({ listingId, onEdit }: { listingId: string; onEdit: () => void }) {
+function SuggestionList({
+  listingId,
+  lookingFor,
+  onEdit,
+}: {
+  listingId: string;
+  lookingFor: string[];
+  onEdit: () => void;
+}) {
   const list = useQuery({
     queryKey: ["swap-suggestions", listingId],
     queryFn: () => fetchSuggestions(listingId),
@@ -98,19 +106,27 @@ function SuggestionList({ listingId, onEdit }: { listingId: string; onEdit: () =
 
   return (
     <div className="mt-2 space-y-3">
+      <div className="flex items-start justify-between gap-2 text-sm">
+        <p className="min-w-0 text-muted-foreground">
+          Looking for: <span className="font-medium text-foreground">{lookingFor.join(" · ")}</span>
+        </p>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="flex shrink-0 items-center gap-1 font-semibold text-primary"
+        >
+          <Pencil className="size-3.5" /> Change
+        </button>
+      </div>
       {rows.length === 0 ? (
         <div className="rounded-xl bg-muted/60 p-3">
           <p className="font-semibold">No good matches yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            We only suggest a swap when each car is one the other owner said they'd take. New
-            adverts are checked each time you open this.
+            We'll show a swap here when another owner has what you want and would take your car.
           </p>
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            Possible swaps where each car fits what the other owner said they'd take.
-          </p>
           {rows.map((s) => {
             const [mine, theirs] = reasonLines(s);
             const miles = milesText(s.miles_band);
@@ -166,20 +182,12 @@ function SuggestionList({ listingId, onEdit }: { listingId: string; onEdit: () =
           })}
         </>
       )}
-      <Button variant="outline" size="sm" className="w-full gap-2" onClick={onEdit}>
-        <Pencil className="size-4" /> Edit what you'd take
-      </Button>
-      <p className="text-xs text-muted-foreground">
-        Nobody is told about this list. If you like one, open the advert and offer a swap as normal.
-      </p>
+      <p className="text-xs text-muted-foreground">Only you see this. Nobody is messaged.</p>
     </div>
   );
 }
 
-const FUELS: Fuel[] = ["petrol", "diesel", "hybrid", "electric"];
-const MAKES = [...APPROVED_VEHICLE_MAKES].sort((a, b) => a.localeCompare(b));
-const field = "w-full rounded-md border border-input bg-background px-2 py-2 text-sm";
-
+/** One line of chips read from the advert, a type-to-add box, and Find matches. */
 function PrefsEditor({
   listingId,
   swapWanted,
@@ -197,11 +205,9 @@ function PrefsEditor({
 }) {
   const qc = useQueryClient();
   const [p, setP] = useState<SwapPrefs>(start);
-  const [make, setMake] = useState("");
-  const [model, setModel] = useState("");
-  const [trim, setTrim] = useState("");
-  const [avoidMake, setAvoidMake] = useState("");
-  const models = useMemo(() => (make ? getModelsForMake(make) : []), [make]);
+  const [typed, setTyped] = useState("");
+  const chips = prefChips(p);
+  const skipped = [...p.passing, ...p.unread];
 
   const save = useMutation({
     mutationFn: () => saveMyPrefs(listingId, toConfirmed(p)),
@@ -217,379 +223,114 @@ function PrefsEditor({
     mutationFn: () => readSwapWordingWithAi({ data: { listingId } }),
     onSuccess: (res) => {
       if (res.error) return void toast.error(res.error);
-      const found = res.wants.filter((w) => !p.wants.some((x) => carLabel(x) === carLabel(w)));
+      const wants = res.wants.filter((w) => !p.wants.some((x) => carLabel(x) === carLabel(w)));
       const avoid = res.avoid.filter((a) => !p.avoid.some((x) => carLabel(x) === carLabel(a)));
-      if (!found.length && !avoid.length)
+      if (!wants.length && !avoid.length)
         return void toast("Nothing more to add from your wording.");
       setP({
         ...p,
-        wants: [...p.wants, ...found].slice(0, MAX_WANTS),
+        wants: [...p.wants, ...wants].slice(0, MAX_WANTS),
         avoid: [...p.avoid, ...avoid].slice(0, MAX_WANTS),
       });
-      toast("Added what AI picked up. Check it before you confirm.");
     },
-    onError: () => toast.error("Couldn't read it right now. You can add cars yourself."),
+    onError: () => toast.error("Couldn't read it right now. Type a car instead."),
   });
 
-  const addWant = () => {
-    if (!make || p.wants.length >= MAX_WANTS) return;
-    const item = {
-      make,
-      model: model.trim() || null,
-      trim: trim.trim() || null,
-      source: "Added by you",
-    };
-    if (!p.wants.some((w) => carLabel(w) === carLabel(item)))
-      setP({ ...p, wants: [...p.wants, item] });
-    setModel("");
-    setTrim("");
+  const add = () => {
+    if (!typed.trim()) return;
+    const { prefs, added } = addTyped(p, typed);
+    if (!added)
+      return void toast("Couldn't spot a car there. Try a make and model, e.g. Golf GTI.");
+    setP(prefs);
+    setTyped("");
   };
-  const toggleAvoidFuel = (fuel: Fuel) =>
-    setP({
-      ...p,
-      avoidFuels: p.avoidFuels.some((f) => f.value === fuel)
-        ? p.avoidFuels.filter((f) => f.value !== fuel)
-        : [...p.avoidFuels, { value: fuel, source: "Added by you" }],
-      needFuels: p.needFuels.filter((f) => f.value !== fuel),
-    });
-  const toggleNeedFuel = (fuel: Fuel) =>
-    setP({
-      ...p,
-      needFuels: p.needFuels.some((f) => f.value === fuel)
-        ? p.needFuels.filter((f) => f.value !== fuel)
-        : [...p.needFuels, { value: fuel, source: "Added by you" }],
-      avoidFuels: p.avoidFuels.filter((f) => f.value !== fuel),
-    });
-
-  const showAi = !p.wants.length && (p.unread.length > 0 || p.vague) && Boolean(swapWanted?.trim());
 
   return (
-    <div className="mt-2 space-y-4 text-sm">
+    <div className="mt-2 space-y-3 text-sm">
       <p className="text-muted-foreground">
         {changed
-          ? "Your swap wording changed. Check this again to keep getting suggestions."
-          : "Check what we picked up from your advert. Only what you confirm is used, and it isn't shown to anyone."}
+          ? "Your swap wording changed. Check this and we'll look again."
+          : chips.length
+            ? "From your advert, we'll look for:"
+            : "We couldn't spot a car in your swap wording. Type one below."}
       </p>
-      {swapWanted && (
-        <p className="rounded-lg bg-muted/60 p-2 text-xs">
-          <span className="font-semibold">You wrote:</span> “{swapWanted}”
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {chips.map((c) => (
+            <span
+              key={c.key}
+              className={`inline-flex max-w-full items-center gap-1 rounded-full py-1 pl-3 pr-1.5 font-medium ${c.kind === "want" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : c.kind === "avoid" ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" : "bg-muted"}`}
+            >
+              <span className="break-words">{c.label}</span>
+              <button
+                type="button"
+                onClick={() => setP(removeChip(p, c.key))}
+                aria-label={`Remove ${c.label}`}
+                className="rounded-full p-0.5 hover:bg-background/60"
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.slice(0, 120))}
+          placeholder="Add, e.g. Focus ST or no BMW"
+          aria-label="Add a car or a deal-breaker"
+          className="min-w-0 flex-1 rounded-full border border-input bg-background px-3 py-2"
+        />
+        <Button
+          type="submit"
+          variant="secondary"
+          size="icon"
+          className="shrink-0 rounded-full"
+          aria-label="Add"
+          disabled={!typed.trim()}
+        >
+          <Plus className="size-4" />
+        </Button>
+      </form>
+      {!p.wants.length && swapWanted?.trim() && (
+        <button
+          type="button"
+          className="flex items-center gap-1.5 text-xs font-semibold text-primary"
+          disabled={ai.isPending}
+          onClick={() => ai.mutate()}
+        >
+          <Sparkles className="size-3.5" />{" "}
+          {ai.isPending ? "Reading…" : "Ask AI to read my wording"}
+        </button>
+      )}
+      {skipped.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Skipped: {skipped.map((t) => `“${t}”`).join(", ")}
         </p>
       )}
-
-      <Group title="Cars you'd take">
-        {p.wants.length === 0 && (
-          <p className="text-muted-foreground">None yet. Add at least one to get suggestions.</p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {p.wants.map((w, i) => (
-            <Chip
-              key={`${carLabel(w)}-${i}`}
-              label={carLabel(w)}
-              source={w.source}
-              onRemove={() => setP({ ...p, wants: p.wants.filter((_, j) => j !== i) })}
-            />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            aria-label="Make"
-            value={make}
-            onChange={(e) => {
-              setMake(e.target.value);
-              setModel("");
-            }}
-            className={field}
-          >
-            <option value="">Make…</option>
-            {MAKES.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <input
-            aria-label="Model (optional)"
-            list="swap-models"
-            value={model}
-            onChange={(e) => setModel(e.target.value.slice(0, 60))}
-            placeholder="Any model"
-            className={field}
-            disabled={!make}
-          />
-          <datalist id="swap-models">
-            {models.map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
-          <input
-            aria-label="Trim (optional)"
-            value={trim}
-            onChange={(e) => setTrim(e.target.value.slice(0, 40))}
-            placeholder="Trim, e.g. GTI"
-            className={field}
-            disabled={!model.trim()}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={addWant}
-            disabled={!make || p.wants.length >= MAX_WANTS}
-            className="gap-1"
-          >
-            <Plus className="size-4" /> Add car
-          </Button>
-        </div>
-        {showAi && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-1.5"
-            disabled={ai.isPending}
-            onClick={() => ai.mutate()}
-          >
-            <Sparkles className="size-4" />{" "}
-            {ai.isPending ? "Reading…" : "Ask AI to read my wording"}
-          </Button>
-        )}
-      </Group>
-
-      <Group title="Deal-breakers">
-        <div className="flex flex-wrap gap-2">
-          {p.avoid.map((a, i) => (
-            <Chip
-              key={`${carLabel(a)}-${i}`}
-              label={`No ${carLabel(a)}`}
-              source={a.source}
-              onRemove={() => setP({ ...p, avoid: p.avoid.filter((_, j) => j !== i) })}
-            />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            aria-label="Make to rule out"
-            value={avoidMake}
-            onChange={(e) => setAvoidMake(e.target.value)}
-            className={field}
-          >
-            <option value="">Make…</option>
-            {MAKES.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!avoidMake}
-            onClick={() => {
-              if (!p.avoid.some((a) => a.make === avoidMake && !a.model))
-                setP({
-                  ...p,
-                  avoid: [...p.avoid, { make: avoidMake, model: null, source: "Added by you" }],
-                });
-              setAvoidMake("");
-            }}
-          >
-            Rule out
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">Fuel</p>
-        <div className="grid grid-cols-2 gap-2">
-          {FUELS.map((f) => {
-            const state = p.needFuels.some((x) => x.value === f)
-              ? "need"
-              : p.avoidFuels.some((x) => x.value === f)
-                ? "avoid"
-                : "any";
-            return (
-              <button
-                key={f}
-                type="button"
-                onClick={() =>
-                  state === "any"
-                    ? toggleAvoidFuel(f)
-                    : state === "avoid"
-                      ? toggleNeedFuel(f)
-                      : setP({ ...p, needFuels: p.needFuels.filter((x) => x.value !== f) })
-                }
-                className={`min-h-10 rounded-lg border px-2 py-1.5 text-left ${state === "avoid" ? "border-red-300 bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200" : state === "need" ? "border-primary bg-primary/10" : "border-border"}`}
-              >
-                <span className="font-medium">{FUEL_WORDS[f]}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {state === "avoid" ? "Not wanted" : state === "need" ? "Must be" : "Fine"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Group>
-
-      <Group title="Must have">
-        <div className="grid grid-cols-2 gap-2">
-          <label className="space-y-1">
-            <span className="text-xs text-muted-foreground">Gearbox must be</span>
-            <select
-              value={p.needGearbox?.value ?? ""}
-              onChange={(e) =>
-                setP({
-                  ...p,
-                  needGearbox: e.target.value
-                    ? { value: e.target.value as Gearbox, source: "Added by you" }
-                    : null,
-                  preferGearbox: e.target.value ? null : p.preferGearbox,
-                })
-              }
-              className={field}
-            >
-              <option value="">Any</option>
-              <option value="manual">Manual</option>
-              <option value="automatic">Automatic</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-muted-foreground">Gearbox preferred</span>
-            <select
-              value={p.preferGearbox?.value ?? ""}
-              disabled={Boolean(p.needGearbox)}
-              onChange={(e) =>
-                setP({
-                  ...p,
-                  preferGearbox: e.target.value
-                    ? { value: e.target.value as Gearbox, source: "Added by you" }
-                    : null,
-                })
-              }
-              className={field}
-            >
-              <option value="">Either</option>
-              <option value="manual">Manual</option>
-              <option value="automatic">Automatic</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-muted-foreground">Max miles</span>
-            <input
-              inputMode="numeric"
-              value={p.maxMileage?.value ?? ""}
-              placeholder="Any"
-              onChange={(e) => {
-                const n = Number(e.target.value.replace(/\D/g, "").slice(0, 6));
-                setP({ ...p, maxMileage: n ? { value: n, source: "Added by you" } : null });
-              }}
-              className={field}
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs text-muted-foreground">Year from</span>
-            <input
-              inputMode="numeric"
-              value={p.minYear?.value ?? ""}
-              placeholder="Any"
-              onChange={(e) => {
-                const n = Number(e.target.value.replace(/\D/g, "").slice(0, 4));
-                setP({ ...p, minYear: n ? { value: n, source: "Added by you" } : null });
-              }}
-              className={field}
-            />
-          </label>
-        </div>
-      </Group>
-
-      <Group title="Cash">
-        <select
-          aria-label="Cash"
-          value={p.cash?.value ?? ""}
-          onChange={(e) =>
-            setP({
-              ...p,
-              cash: e.target.value
-                ? { value: e.target.value as CashTerms, source: "Added by you" }
-                : null,
-            })
-          }
-          className={field}
-        >
-          <option value="">Not said</option>
-          {(Object.keys(CASH_WORDS) as CashTerms[]).map((c) => (
-            <option key={c} value={c}>
-              {CASH_WORDS[c]}
-            </option>
-          ))}
-        </select>
-        {p.cash && p.cash.source !== "Added by you" && p.cash.source !== "Saved" && (
-          <p className="text-xs text-muted-foreground">From “{p.cash.source}”</p>
-        )}
-      </Group>
-
-      {(p.passing.length > 0 || p.unread.length > 0) && (
-        <div className="rounded-lg bg-muted/60 p-2 text-xs text-muted-foreground">
-          {p.passing.map((t) => (
-            <p key={`p-${t}`}>Not used: “{t}” (sounds like a car you had, not one you want).</p>
-          ))}
-          {p.unread.map((t) => (
-            <p key={`u-${t}`}>Couldn't read: “{t}”. Add it above if it matters.</p>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-2">
-        {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
+      <div className="flex gap-2">
+        {onCancel && (
+          <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
             Cancel
           </Button>
-        ) : (
-          <span />
         )}
         <Button
           type="button"
-          className="gap-1.5"
+          className="flex-1 gap-1.5"
           disabled={!p.wants.length || save.isPending}
           onClick={() => save.mutate()}
         >
-          <Check className="size-4" /> {save.isPending ? "Saving…" : "Confirm"}
+          <Check className="size-4" /> {save.isPending ? "Saving…" : "Find matches"}
         </Button>
       </div>
+      <p className="text-xs text-muted-foreground">Only you see this. Nobody is messaged.</p>
     </div>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2 rounded-xl border border-border p-3">
-      <h3 className="font-semibold">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
-function Chip({
-  label,
-  source,
-  onRemove,
-}: {
-  label: string;
-  source: string;
-  onRemove: () => void;
-}) {
-  const from = source !== "Added by you" && source !== "Saved" ? `From “${source}”` : null;
-  return (
-    <span className="inline-flex max-w-full items-start gap-1 rounded-lg bg-muted px-2 py-1">
-      <span className="min-w-0">
-        <span className="block break-words font-medium">{label}</span>
-        {from && (
-          <span className="block break-words text-[11px] text-muted-foreground">{from}</span>
-        )}
-      </span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${label}`}
-        className="shrink-0 rounded p-0.5 hover:bg-background"
-      >
-        <X className="size-3.5" />
-      </button>
-    </span>
   );
 }

@@ -123,11 +123,43 @@ describe("AI reading is checked, never trusted", () => {
 describe("suggestion wording", () => {
   test("factual lines, no promises", () => {
     expect(reasonLines({ you_want: "Volkswagen Golf GTI", they_want: "Audi A5" })).toEqual([
-      "You said you'd take a Volkswagen Golf GTI. This is one.",
-      "This owner said they'd consider an Audi A5, and yours is one.",
+      "You want a Volkswagen Golf GTI: this is one.",
+      "They'd take an Audi A5: yours is one.",
     ]);
     expect(milesText(0)).toBe("Under 5 miles away");
     expect(milesText(25)).toBe("About 25 miles away");
     expect(milesText(null)).toBeNull();
+  });
+});
+
+import { addTyped, prefChips, removeChip } from "../src/lib/swapWants";
+
+describe("simple chips editor", () => {
+  test("wording becomes short chips", () => {
+    const p = readSwapWants("Golf GTI, no diesels, manual preferred, cash either way");
+    expect(prefChips(p).map((c) => c.label)).toEqual([
+      "Volkswagen Golf GTI",
+      "No diesel",
+      "Manual preferred",
+      "Cash either way",
+    ]);
+  });
+  test("typing adds, tapping a chip removes", () => {
+    const start = readSwapWants("Golf GTI");
+    const { prefs, added } = addTyped(start, "focus st, no BMW, manual only");
+    expect(added).toBeGreaterThan(0);
+    expect(prefChips(prefs).map((c) => c.label)).toEqual([
+      "Volkswagen Golf GTI",
+      "Ford Focus ST",
+      "No BMW",
+      "Manual only",
+    ]);
+    const removed = removeChip(prefs, "w0");
+    expect(prefChips(removed).map((c) => c.label)).toEqual([
+      "Ford Focus ST",
+      "No BMW",
+      "Manual only",
+    ]);
+    expect(addTyped(start, "blah blah").added).toBe(0);
   });
 });

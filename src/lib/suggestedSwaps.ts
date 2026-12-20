@@ -57,8 +57,8 @@ const article = (label: string) =>
 /** The two factual lines shown on a suggestion. */
 export function reasonLines(s: Pick<Suggestion, "you_want" | "they_want">): [string, string] {
   return [
-    `You said you'd take ${article(s.you_want)} ${s.you_want}. This is one.`,
-    `This owner said they'd consider ${article(s.they_want)} ${s.they_want}, and yours is one.`,
+    `You want ${article(s.you_want)} ${s.you_want}: this is one.`,
+    `They'd take ${article(s.they_want)} ${s.they_want}: yours is one.`,
   ];
 }
 
