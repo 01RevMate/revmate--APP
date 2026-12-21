@@ -74,6 +74,8 @@ export type Option = {
   skip?: string[];
   /** This answer alone means stop driving. */
   danger?: string;
+  /** On a narrowing question: other causes that can still explain this answer. */
+  also?: string[];
 };
 
 export type Question = {
@@ -81,6 +83,12 @@ export type Question = {
   fits?: Powertrain[];
   text: string;
   help?: string;
+  /**
+   * Picking an option here limits the results to the causes that option points
+   * to (plus its `also`), so a later answer such as "Flashing" can't bring in a
+   * misfire when the red brake light was picked.
+   */
+  narrows?: boolean;
   options: Option[];
 };
 
@@ -647,6 +655,7 @@ export const AREAS: Area[] = [
     questions: [
       {
         id: "which",
+        narrows: true,
         text: "Which light is on?",
         help: "Red means stop soon, amber means get it checked, green or blue is just information.",
         options: [
@@ -657,6 +666,7 @@ export const AREAS: Area[] = [
             label: "Engine",
             emoji: "🟧",
             weights: { engine_sensor: 4, misfire: 2, dpf: 1 },
+            also: ["glow_plug", "epc"],
           },
           {
             id: "oil",
@@ -665,6 +675,7 @@ export const AREAS: Area[] = [
             label: "Red oil can",
             emoji: "🛢️",
             weights: { oil_pressure: 8 },
+            also: ["oil_level"],
             danger: "The red oil light can mean the engine is about to be damaged.",
           },
           {
@@ -673,6 +684,7 @@ export const AREAS: Area[] = [
             dash: "oil_level",
             label: "Amber oil can",
             weights: { oil_level: 8 },
+            also: ["oil_pressure"],
           },
           {
             id: "battery",
@@ -681,6 +693,7 @@ export const AREAS: Area[] = [
             label: "Battery",
             emoji: "🔋",
             weights: { charging: 8 },
+            also: ["key_light"],
           },
           {
             id: "temp",
@@ -697,20 +710,35 @@ export const AREAS: Area[] = [
             label: "Red brake ( ! )",
             emoji: "🛑",
             weights: { brake_warning: 8 },
+            also: ["pads_worn", "abs", "epb"],
           },
-          { id: "pads", dash: "pads", label: "Brake pads", weights: { pads_worn: 8 } },
-          { id: "abs", dash: "abs", label: "ABS", weights: { abs: 8 } },
+          {
+            id: "pads",
+            dash: "pads",
+            label: "Brake pads",
+            weights: { pads_worn: 8 },
+            also: ["brake_warning"],
+          },
+          {
+            id: "abs",
+            dash: "abs",
+            label: "ABS",
+            weights: { abs: 8 },
+            also: ["traction", "brake_warning"],
+          },
           {
             id: "epb",
             dash: "epb",
             label: "Parking brake",
             weights: { epb: 8 },
+            also: ["brake_warning"],
           },
           {
             id: "steering",
             dash: "steering",
             label: "Steering wheel !",
             weights: { power_steering: 8 },
+            also: ["charging"],
           },
           {
             id: "airbag",
@@ -729,14 +757,23 @@ export const AREAS: Area[] = [
             dash: "traction",
             label: "Car skidding",
             weights: { traction: 8 },
+            also: ["abs"],
           },
-          { id: "epc", fits: ICE, dash: "epc", label: "EPC", weights: { epc: 8 } },
+          {
+            id: "epc",
+            fits: ICE,
+            dash: "epc",
+            label: "EPC",
+            weights: { epc: 8 },
+            also: ["engine_sensor", "misfire"],
+          },
           {
             id: "dpf",
             dash: "dpf",
             fits: DIESEL,
             label: "DPF (box with dots)",
             weights: { dpf: 8 },
+            also: ["engine_sensor", "glow_plug"],
           },
           {
             id: "coil",
@@ -744,6 +781,7 @@ export const AREAS: Area[] = [
             fits: DIESEL,
             label: "Coil (diesel)",
             weights: { glow_plug: 7 },
+            also: ["engine_sensor"],
           },
           {
             id: "gearbox",
@@ -759,6 +797,7 @@ export const AREAS: Area[] = [
             label: "Battery",
             emoji: "🔋",
             weights: { ev_12v: 8 },
+            also: ["ev_system"],
           },
           {
             id: "ev_check",
@@ -766,6 +805,7 @@ export const AREAS: Area[] = [
             dash: "ev_check",
             label: "Car ( ! ) / Check EV",
             weights: { ev_system: 8 },
+            also: ["ev_12v"],
             danger: "An EV system fault can stop the car. Get it checked before long journeys.",
           },
           {
@@ -775,6 +815,7 @@ export const AREAS: Area[] = [
             label: "Turtle",
             emoji: "🐢",
             weights: { ev_turtle: 8 },
+            also: ["ev_system", "ev_12v"],
           },
           { id: "key", dash: "key", label: "Key", weights: { key_light: 8 } },
           { id: "bulb", dash: "bulb", label: "Bulb ( ! )", weights: { bulb: 8 } },
@@ -2427,7 +2468,17 @@ export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
       if (scores.has(id)) scores.set(id, scores.get(id)! + w);
     }
   }
+  // A narrowing answer (e.g. which light) keeps only the causes it can mean.
+  const keeps: Set<string>[] = [];
+  for (const a of answers) {
+    const q = area.questions.find((x) => x.id === a.questionId);
+    const opt = q?.narrows ? q.options.find((o) => o.id === a.optionId) : undefined;
+    if (!opt?.weights || !Object.keys(opt.weights).length) continue;
+    keeps.push(new Set([...Object.keys(opt.weights), ...(opt.also ?? []), "info_light"]));
+  }
+  const allowed = (id: string) => keeps.every((k) => k.has(id));
   const ranked = area.causes
+    .filter((c) => allowed(c.id))
     .map((c) => ({ cause: c, score: Math.max(0, scores.get(c.id)!) }))
     .sort((x, y) => y.score - x.score);
   const total = ranked.reduce((sum, r) => sum + r.score, 0) || 1;

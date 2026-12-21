@@ -73,3 +73,39 @@ describe("warning lights", () => {
     expect(r.causes[0].id).toBe("ev_12v");
   });
 });
+
+describe("the light you pick limits the answers", () => {
+  const area = findArea("warning_light", "petrol")!;
+  const lights = area.questions.find((q) => q.id === "which")!.options.filter((o) => o.weights);
+
+  test("red brake + flashing never suggests a misfire or tyre sensor", () => {
+    const r = diagnose(area, [
+      { questionId: "which", optionId: "brake" },
+      { questionId: "flashing", optionId: "flashing" },
+      { questionId: "others", optionId: "just_one" },
+      { questionId: "driving", optionId: "normal" },
+    ]);
+    const ids = r.causes.map((c) => c.id);
+    expect(ids[0]).toBe("brake_warning");
+    expect(ids).not.toContain("misfire");
+    expect(ids).not.toContain("tpms_fault");
+    expect(ids.every((id) => ["brake_warning", "pads_worn", "abs", "epb", "info_light"].includes(id))).toBe(true);
+    expect(r.causes[0]!.likelihood).toBeGreaterThan(50);
+  });
+
+  test("every light only ever shows causes it can mean, whatever else is answered", () => {
+    const others = area.questions.filter((q) => q.id !== "which");
+    for (const light of lights) {
+      const ok = new Set([...Object.keys(light.weights!), ...(light.also ?? []), "info_light"]);
+      for (const q of others) {
+        for (const opt of q.options) {
+          const r = diagnose(area, [
+            { questionId: "which", optionId: light.id },
+            { questionId: q.id, optionId: opt.id },
+          ]);
+          for (const c of r.causes) expect([light.id, c.id, ok.has(c.id)]).toEqual([light.id, c.id, true]);
+        }
+      }
+    }
+  });
+});
