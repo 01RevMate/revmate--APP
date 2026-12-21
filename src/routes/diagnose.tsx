@@ -34,6 +34,7 @@ import {
   findArea,
   POWERTRAIN_LABEL,
   powertrainFromFuel,
+  powertrainFromText,
   type Powertrain,
   helpPostText,
   questionsFor,
@@ -287,7 +288,11 @@ function DiagnosePage() {
           },
     );
     setPowertrain(
-      active ? null : (powertrainFromFuel(c.fuel_type) ?? modelPowertrain(c.make, c.model)),
+      active
+        ? null
+        : (powertrainFromFuel(c.fuel_type) ??
+            powertrainFromText([c.engine, c.trim].filter(Boolean).join(" ")) ??
+            modelPowertrain(c.make, c.model)),
     );
     setEditPower(false);
   }
@@ -495,7 +500,14 @@ function DiagnosePage() {
                     </button>
                   ))}
                 </div>
-                <SectionNote>We skip questions that don't fit your car.</SectionNote>
+                {car?.make && !powertrain ? (
+                  <p className="mt-1.5 px-4 text-[13px] font-medium text-amber-700 dark:text-amber-400">
+                    Pick one so the answers fit your car. Diesels have no spark plugs, and EVs have
+                    no engine.
+                  </p>
+                ) : (
+                  <SectionNote>We skip questions that don't fit your car.</SectionNote>
+                )}
               </>
             )}
 

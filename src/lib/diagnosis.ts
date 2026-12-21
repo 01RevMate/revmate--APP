@@ -32,6 +32,10 @@ export type Cause = {
   check: string;
   /** Starting weight before any answers (how common it is). */
   prior?: number;
+  /** Wording for one kind of car, e.g. no spark plugs on a diesel. */
+  byPower?: Partial<
+    Record<Powertrain, Partial<Pick<Cause, "name" | "explain" | "check" | "cost">>>
+  >;
 };
 
 /** Dashboard warning-light pictures (see src/components/DashIcon.tsx). */
@@ -340,15 +344,37 @@ export const AREAS: Area[] = [
       {
         id: "misfire",
         fits: ICE,
-        name: "Engine misfire (coil pack or spark plug)",
+        name: "Engine misfire",
         system: "engine",
         urgency: "stop",
-        cost: "£80–£300",
+        cost: "£80–£600",
         explain:
-          "A flashing engine light usually means a misfire, which can damage the catalytic converter if you keep driving.",
+          "A flashing engine light usually means a misfire, which can damage the engine and exhaust if you keep driving.",
         check:
           "Does the engine shake at idle or feel down on power? Ease off and get it read with a code reader.",
         prior: 1,
+        byPower: {
+          petrol: {
+            name: "Engine misfire (coil pack or spark plug)",
+            cost: "£80–£300",
+            explain:
+              "A flashing engine light usually means a misfire, which can damage the catalytic converter if you keep driving.",
+          },
+          hybrid: {
+            name: "Engine misfire (coil pack or spark plug)",
+            cost: "£80–£300",
+            explain:
+              "A flashing engine light usually means a misfire, which can damage the catalytic converter if you keep driving.",
+          },
+          diesel: {
+            name: "Engine misfire (injector or fuelling)",
+            cost: "£150–£800",
+            explain:
+              "Diesels have no spark plugs. A diesel misfire is usually a faulty injector, a fuelling fault or, when cold, a glow plug.",
+            check:
+              "Does it run rough at idle, knock or smoke? Get the codes read; a garage can test the injectors.",
+          },
+        },
       },
       {
         id: "engine_sensor",
@@ -362,6 +388,13 @@ export const AREAS: Area[] = [
         check:
           "Get the fault code read; many garages and parts shops do it cheaply. A loose fuel cap can also trigger it.",
         prior: 2,
+        byPower: {
+          diesel: {
+            explain:
+              "A steady engine light on a diesel is often a sensor or emissions part (EGR, MAF, DPF pressure sensor, NOx sensor). Usually safe to drive gently to a garage, but it's an MOT fail while it's on.",
+            check: "Get the fault code read; many garages and parts shops do it cheaply.",
+          },
+        },
       },
       {
         id: "oil_pressure",
@@ -2403,7 +2436,9 @@ function applies(fits: Powertrain[] | undefined, powertrain: Powertrain | null):
 export function areaFor(area: Area, powertrain: Powertrain | null): Area {
   return {
     ...area,
-    causes: area.causes.filter((c) => applies(c.fits, powertrain)),
+    causes: area.causes
+      .filter((c) => applies(c.fits, powertrain))
+      .map((c) => (powertrain && c.byPower?.[powertrain] ? { ...c, ...c.byPower[powertrain] } : c)),
     questions: area.questions
       .filter((q) => applies(q.fits, powertrain))
       .map((q) => ({ ...q, options: q.options.filter((o) => applies(o.fits, powertrain)) }))
@@ -2438,6 +2473,20 @@ export function powertrainFromFuel(fuel: string | null | undefined): Powertrain 
   if (f.includes("hybrid")) return "hybrid";
   if (f.includes("diesel")) return "diesel";
   if (f.includes("petrol") || f === "lpg") return "petrol";
+  return null;
+}
+
+const DIESEL_WORDS =
+  /\b(diesel|\d{3}d|\d\.\dd|x?drive\d{2}d|[a-z]?\d{2,3}\s?d|s?d4|td[4-6]|tdv[68]|sdv[68]|tdi|tdci|cdi|crdi|cdti|dci|hdi|bluehdi|d-?4d|jtd|jtdm|multijet|ddis|i-?dtec|skyactiv-d|d[2-5])\b/i;
+const PETROL_WORDS =
+  /\b(petrol|\d{3}i|x?drive\d{2}i|tsi|tfsi|fsi|gti|ecoboost|vtec|i-?vtec|t-?gdi|gdi|puretech|tce|skyactiv-g|t[2-6])\b/i;
+
+/** Petrol or diesel from engine or trim wording like "420d", "2.0 TDI" or "1.0 EcoBoost". */
+export function powertrainFromText(text: string | null | undefined): Powertrain | null {
+  const t = (text ?? "").trim();
+  if (!t) return null;
+  if (DIESEL_WORDS.test(t)) return "diesel";
+  if (PETROL_WORDS.test(t)) return "petrol";
   return null;
 }
 

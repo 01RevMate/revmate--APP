@@ -106,6 +106,7 @@ export const RELEASES: Release[] = [
     ],
     fixes: [
       "Fix a problem: once you pick a warning light, the other suggestions only include faults that light can mean (the red brake light no longer suggests an engine misfire or tyre sensor).",
+      "Fix a problem fits the fuel: diesels no longer get spark plug or coil pack answers (a diesel misfire points to injectors), fuel is read from engine wording like 420d or 2.0 TDI, and it asks petrol or diesel when it can't tell.",
       "Security tightening behind the scenes: phone notifications can only be triggered by RevMate itself, seller complaints can only be upheld by admins, admins can't pick their own post as a challenge winner, and the charger map's lookup key is no longer visible in the browser.",
       "Businesses that only travel to customers are no longer shown an address box when they reopen their listing.",
     ],
