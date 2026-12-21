@@ -2331,13 +2331,13 @@ export const AREAS: Area[] = [
         options: [
           {
             id: "ac",
-            label: "Home or public AC charger (up to 22 kW)",
+            label: "Home or normal charger (AC)",
             weights: { onboard_charger: 4, charge_settings: 3, ev_charging: 2 },
             excludes: ["dc_side"],
           },
           {
             id: "dc",
-            label: "Rapid DC charger (50 kW and up)",
+            label: "Rapid charger (DC)",
             weights: { dc_side: 4, battery_temp: 3, ev_charging: 2 },
             excludes: ["onboard_charger", "charge_settings"],
           },

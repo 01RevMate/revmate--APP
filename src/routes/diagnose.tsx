@@ -19,6 +19,35 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import {
+  Ban,
+  BellRing,
+  CircleHelp,
+  CirclePause,
+  CircleX,
+  Clock,
+  Cog,
+  Droplet,
+  Fuel,
+  Gauge,
+  Layers,
+  Leaf,
+  Lock,
+  MessageSquareOff,
+  MessageSquareText,
+  Minus,
+  Plug,
+  Repeat,
+  Snail,
+  Snowflake,
+  Sun,
+  Thermometer,
+  TrendingUp,
+  TriangleAlert,
+  Wind,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
@@ -64,11 +93,113 @@ import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib
 import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
 
-const GEARBOX_LABEL: Record<Gearbox, string> = {
-  manual: "Manual",
-  auto: "Auto (not dual-clutch)",
-  dsg: "Dual-clutch (DSG)",
+const GEARBOX_CHOICES: Choice<Gearbox>[] = [
+  { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
+  { id: "auto", label: "Automatic", sub: "Not dual-clutch", icon: Gauge, tile: "bg-blue-500" },
+  { id: "dsg", label: "Dual-clutch", sub: "DSG, S tronic", icon: Layers, tile: "bg-violet-500" },
+];
+
+const FUEL_CHOICES: Choice<Powertrain>[] = [
+  { id: "petrol", label: "Petrol", icon: Fuel, tile: "bg-emerald-500" },
+  { id: "diesel", label: "Diesel", icon: Droplet, tile: "bg-neutral-700" },
+  { id: "hybrid", label: "Hybrid", icon: Leaf, tile: "bg-teal-500" },
+  { id: "electric", label: "Electric", icon: Zap, tile: "bg-sky-500" },
+];
+
+/**
+ * An icon and colour for answers that don't have a dashboard light or emoji,
+ * so every answer row looks the same. Keyed by "question.option", then option.
+ */
+const OPTION_ICON: Record<string, [LucideIcon, string]> = {
+  not_sure: [CircleHelp, "bg-neutral-400 dark:bg-neutral-600"],
+  "where_fails.ac": [Plug, "bg-emerald-500"],
+  "where_fails.dc": [Zap, "bg-sky-500"],
+  "where_fails.both": [Repeat, "bg-violet-500"],
+  "ac_settings.found": [Clock, "bg-amber-500"],
+  "ac_settings.none": [CircleCheck, "bg-emerald-500"],
+  "dc_conditions.cold_full": [Snowflake, "bg-sky-500"],
+  "dc_conditions.warm": [Sun, "bg-amber-500"],
+  "starts.never": [Ban, "bg-red-500"],
+  "starts.stops": [CirclePause, "bg-orange-500"],
+  "starts.slow": [Snail, "bg-amber-500"],
+  "other_chargers.works_elsewhere": [CircleCheck, "bg-emerald-500"],
+  "other_chargers.fails_everywhere": [CircleX, "bg-red-500"],
+  "other_chargers.only_one": [Plug, "bg-neutral-500"],
+  "message.flap": [Lock, "bg-slate-500"],
+  "message.temp_msg": [Thermometer, "bg-orange-500"],
+  "message.error_msg": [TriangleAlert, "bg-amber-500"],
+  "message.lots_msgs": [BellRing, "bg-red-500"],
+  "message.no_msg": [MessageSquareOff, "bg-neutral-500"],
+  "type.manual": [Cog, "bg-slate-500"],
+  "type.auto": [Gauge, "bg-blue-500"],
+  "type.dsg": [Layers, "bg-violet-500"],
+  "type.auto_unsure": [CircleHelp, "bg-blue-400"],
+  "when_jerky.hard_only": [Gauge, "bg-orange-500"],
+  "when_jerky.normal_too": [Car, "bg-blue-500"],
+  "flare.yes": [TrendingUp, "bg-red-500"],
+  "flare.no": [Minus, "bg-emerald-500"],
+  "context.warning": [TriangleAlert, "bg-amber-500"],
+  "context.recent_work": [Wrench, "bg-blue-500"],
+  "context.neither": [Minus, "bg-neutral-500"],
+  "sound.whistle": [Wind, "bg-sky-500"],
 };
+
+type Choice<T extends string> = {
+  id: T;
+  label: string;
+  sub?: string;
+  icon: LucideIcon;
+  tile: string;
+};
+
+/** Big tap-to-pick tiles with an icon; tap again to clear. */
+function ChoiceTiles<T extends string>({
+  label,
+  choices,
+  value,
+  onChange,
+  cols,
+}: {
+  label: string;
+  choices: Choice<T>[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+  cols: 3 | 4;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`grid gap-2 ${cols === 4 ? "grid-cols-4" : "grid-cols-3"}`}
+    >
+      {choices.map((c) => {
+        const on = value === c.id;
+        const Icon = c.icon;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(on ? null : c.id)}
+            className={`relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-card px-1 py-2.5 text-center transition-transform active:scale-[0.97] ${
+              on ? "ring-2 ring-primary" : ""
+            }`}
+          >
+            {on && <Check className="absolute right-1.5 top-1.5 size-4 text-primary" aria-hidden />}
+            <Tile className={c.tile}>
+              <Icon className="size-[18px]" />
+            </Tile>
+            <span className="text-[14px] font-semibold leading-tight">{c.label}</span>
+            {c.sub && (
+              <span className="-mt-1 text-[11px] leading-tight text-muted-foreground">{c.sub}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/diagnose")({
   // ?power=electric (from EV help) starts with Electric picked.
@@ -534,29 +665,13 @@ function DiagnosePage() {
             ) : (
               <>
                 <SectionLabel>What powers it?</SectionLabel>
-                <div
-                  role="radiogroup"
-                  aria-label="What powers it?"
-                  className="grid grid-cols-4 gap-0.5 rounded-xl bg-neutral-200/80 p-0.5 dark:bg-muted"
-                >
-                  {(Object.keys(POWERTRAIN_LABEL) as Powertrain[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      role="radio"
-                      aria-checked={powertrain === p}
-                      onClick={() => setPowertrain(powertrain === p ? null : p)}
-                      className={`flex min-h-9 items-center justify-center gap-1 rounded-[10px] text-[13px] font-semibold transition-colors ${
-                        powertrain === p
-                          ? "bg-white text-black shadow-sm dark:bg-neutral-600 dark:text-white"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {p === "electric" && <Zap className="size-3.5" aria-hidden />}
-                      {POWERTRAIN_LABEL[p]}
-                    </button>
-                  ))}
-                </div>
+                <ChoiceTiles
+                  label="What powers it?"
+                  choices={FUEL_CHOICES}
+                  value={powertrain}
+                  onChange={setPowertrain}
+                  cols={4}
+                />
                 {car?.make && !powertrain ? (
                   <p className="mt-1.5 px-4 text-[13px] font-medium text-amber-700 dark:text-amber-400">
                     Pick one so the answers fit your car. Diesels have no spark plugs, and EVs have
@@ -571,36 +686,18 @@ function DiagnosePage() {
             {powertrain !== "electric" && (
               <>
                 <SectionLabel>Gearbox (optional)</SectionLabel>
-                <div
-                  role="radiogroup"
-                  aria-label="Gearbox"
-                  className="grid grid-cols-3 gap-0.5 rounded-xl bg-neutral-200/80 p-0.5 dark:bg-muted"
-                >
-                  {(Object.keys(GEARBOX_LABEL) as Gearbox[]).map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      role="radio"
-                      aria-checked={gearbox === g}
-                      onClick={() => setGearbox(gearbox === g ? null : g)}
-                      className={`flex min-h-11 items-center justify-center rounded-[10px] px-1 text-center text-[13px] font-semibold leading-tight transition-colors ${
-                        gearbox === g
-                          ? "bg-white text-black shadow-sm dark:bg-neutral-600 dark:text-white"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {GEARBOX_LABEL[g]}
-                    </button>
-                  ))}
-                </div>
-                <SectionNote>
-                  Leave it blank if you're not sure. Automatic but don't know the type? Leave it
-                  blank and we'll ask.
-                </SectionNote>
+                <ChoiceTiles
+                  label="Gearbox"
+                  choices={GEARBOX_CHOICES}
+                  value={gearbox}
+                  onChange={setGearbox}
+                  cols={3}
+                />
+                <SectionNote>Not sure, or automatic but don't know the type? Skip it.</SectionNote>
               </>
             )}
 
-            <SectionLabel>Describe it, or type a code</SectionLabel>
+            <SectionLabel>Quickest: say what's wrong</SectionLabel>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -608,6 +705,14 @@ function DiagnosePage() {
               }}
               className="rounded-2xl bg-card p-3"
             >
+              <div className="mb-2 flex items-center gap-2.5 px-1">
+                <Tile className="bg-primary">
+                  <MessageSquareText className="size-[18px]" />
+                </Tile>
+                <span className="text-[15px] font-semibold leading-tight">
+                  Type it like you'd tell a mate, or paste a fault code
+                </span>
+              </div>
               <textarea
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
@@ -626,7 +731,7 @@ function DiagnosePage() {
               </button>
             </form>
             <SectionNote>
-              Read on your phone. Nothing is posted. You can type the exact warning message too.
+              Nothing is posted. We'll skip the questions it already answers.
             </SectionNote>
             {readNote && (
               <p className="mt-2 rounded-xl bg-amber-100 px-4 py-3 text-[15px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
@@ -736,12 +841,7 @@ function DiagnosePage() {
                           <DashIcon symbol={o.dash} className="size-7" />
                         </span>
                       ) : (
-                        o.emoji && (
-                          <EmojiIcon
-                            emoji={o.emoji}
-                            className="size-5 shrink-0 text-muted-foreground"
-                          />
-                        )
+                        <OptionIcon questionId={current.id} optionId={o.id} emoji={o.emoji} />
                       )}
                       <span className="flex-1 text-[17px] leading-snug">{o.label}</span>
                       <ChevronRight className="size-5 shrink-0 text-muted-foreground/60" />
@@ -1215,6 +1315,35 @@ function OtherCause({
         </div>
       )}
     </div>
+  );
+}
+
+function OptionIcon({
+  questionId,
+  optionId,
+  emoji,
+}: {
+  questionId: string;
+  optionId: string;
+  emoji: string | undefined;
+}) {
+  const mapped = OPTION_ICON[`${questionId}.${optionId}`] ?? OPTION_ICON[optionId];
+  if (mapped) {
+    const [Icon, tile] = mapped;
+    return (
+      <Tile className={tile}>
+        <Icon className="size-[18px]" />
+      </Tile>
+    );
+  }
+  return (
+    <Tile className="bg-blue-500">
+      {emoji ? (
+        <EmojiIcon emoji={emoji} className="size-[18px]" />
+      ) : (
+        <ChevronRight className="size-[18px]" />
+      )}
+    </Tile>
   );
 }
 
