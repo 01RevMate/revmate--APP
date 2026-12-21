@@ -12,6 +12,9 @@ export type Urgency = "stop" | "soon" | "monitor";
 /** What drives the car. Causes, questions and answers can be limited to some. */
 export type Powertrain = "petrol" | "diesel" | "hybrid" | "electric";
 
+/** Confirmed gearbox. "auto" is a conventional automatic (torque converter or CVT). */
+export type Gearbox = "manual" | "auto" | "dsg";
+
 /** Needs a petrol or diesel engine (hybrids have one too). */
 const ICE: Powertrain[] = ["petrol", "diesel", "hybrid"];
 const DIESEL: Powertrain[] = ["diesel"];
@@ -32,6 +35,8 @@ export type Cause = {
   check: string;
   /** Starting weight before any answers (how common it is). */
   prior?: number;
+  /** Only for these confirmed gearboxes (any when unset or unknown). */
+  gearbox?: Gearbox[];
   /** Wording for one kind of car, e.g. no spark plugs on a diesel. */
   byPower?: Partial<
     Record<Powertrain, Partial<Pick<Cause, "name" | "explain" | "check" | "cost">>>
@@ -80,6 +85,10 @@ export type Option = {
   danger?: string;
   /** On a narrowing question: other causes that can still explain this answer. */
   also?: string[];
+  /** Causes this answer rules out completely. */
+  excludes?: string[];
+  /** This answer means only these causes are possible (and clears warnings). */
+  only?: string[];
 };
 
 export type Question = {
@@ -93,8 +102,15 @@ export type Question = {
    * misfire when the red brake light was picked.
    */
   narrows?: boolean;
+  /** Only asked when an earlier answer is one of these, e.g. { what: ["wont_charge"] }. */
+  askIf?: Record<string, string[]>;
+  /** "Not sure" here means we can't narrow it down without another clue. */
+  key?: boolean;
   options: Option[];
 };
+
+/** Shown before any cause, whatever the answers or AI say. */
+export type Safety = { text: string; urgency: Urgency; fits?: Powertrain[] };
 
 export type Area = {
   id: string;
@@ -105,6 +121,9 @@ export type Area = {
   system: string;
   causes: Cause[];
   questions: Question[];
+  safety?: Safety[];
+  /** The one clue that helps most when the answers were all "Not sure". */
+  clue?: string;
 };
 
 export const URGENCY_LABEL: Record<Urgency, { title: string; tone: string }> = {
@@ -118,6 +137,7 @@ const NOT_SURE: Option = { id: "not_sure", label: "Not sure", emoji: "🤷" };
 export const AREAS: Area[] = [
   {
     id: "leak",
+    clue: "What colour is the fluid, and is it near a wheel, under the engine or at the back? Dab some on white kitchen roll to see the colour.",
     label: "Leak or puddle",
     emoji: "💧",
     blurb: "Drips or a puddle under the car",
@@ -221,6 +241,7 @@ export const AREAS: Area[] = [
     questions: [
       {
         id: "colour",
+        key: true,
         text: "What colour is it?",
         help: "Dab it with kitchen roll to see the colour.",
         options: [
@@ -336,6 +357,7 @@ export const AREAS: Area[] = [
   },
   {
     id: "warning_light",
+    clue: "Which light is it, and is it red or amber? Type the message on the dash or take a photo of the light. Red means stop when safe; amber means get it checked.",
     label: "Warning light",
     emoji: "🚨",
     blurb: "Something lit up on the dashboard",
@@ -414,12 +436,12 @@ export const AREAS: Area[] = [
         fits: ICE,
         name: "Charging fault (alternator or belt)",
         system: "electrical",
-        urgency: "soon",
+        urgency: "stop",
         cost: "£150–£450",
         explain:
-          "The battery light means the battery isn't being charged. The car will run until the battery is flat, then stop.",
+          "A battery light that stays on with the engine running means the battery isn't being charged. The car can cut out when the battery runs down, and lights and power steering can go with it. If the belt has snapped, the water pump may have stopped too.",
         check:
-          "Turn off non-essentials and head to a garage. A squeal from the belt or dimming lights are clues.",
+          "Pull over as soon as it's safe, switch off and call breakdown cover. A garage or patrol can test the alternator and belt.",
         prior: 1,
       },
       {
@@ -689,6 +711,7 @@ export const AREAS: Area[] = [
       {
         id: "which",
         narrows: true,
+        key: true,
         text: "Which light is on?",
         help: "Red means stop soon, amber means get it checked, green or blue is just information.",
         options: [
@@ -858,6 +881,7 @@ export const AREAS: Area[] = [
             dash: "info",
             label: "Green or blue",
             weights: { info_light: 10 },
+            only: ["info_light"],
             skip: ["flashing", "others", "driving"],
           },
           NOT_SURE,
@@ -869,8 +893,9 @@ export const AREAS: Area[] = [
         options: [
           {
             id: "start_only",
-            label: "Only on for a few seconds after starting",
+            label: "Came on at start-up, went out within a few seconds and stayed off",
             weights: { info_light: 12 },
+            only: ["info_light"],
             skip: ["others", "driving"],
           },
           {
@@ -885,7 +910,7 @@ export const AREAS: Area[] = [
           },
           {
             id: "steady",
-            label: "Steady, stays on",
+            label: "Stays on with the engine running",
             weights: { engine_sensor: 2, tyre_pressure: 2, traction: 1 },
           },
           {
@@ -1078,6 +1103,19 @@ export const AREAS: Area[] = [
         prior: 1,
       },
       {
+        id: "turbo_noise",
+        fits: ICE,
+        name: "Turbo or boost leak (turbo engines)",
+        system: "engine",
+        urgency: "soon",
+        cost: "£80–£1,500",
+        explain:
+          "A whistle, whoosh or siren-like whine that rises as you accelerate and boost builds usually comes from the turbo or a split boost pipe. A boost leak often brings a hiss and less power; a worn turbo gets louder over time and can bring smoke.",
+        check:
+          "Does it only come with load (accelerating), not when you rev it parked? Look for a split or oily boost hose. A garage can check for shaft play in the turbo. If it suddenly gets loud with smoke or power loss, stop when it's safe.",
+        prior: 0.6,
+      },
+      {
         id: "gearbox_whine",
         name: "Gearbox or differential whine",
         system: "gearbox",
@@ -1149,7 +1187,19 @@ export const AREAS: Area[] = [
             emoji: "🐝",
             weights: { wheel_bearing: 5, gearbox_whine: 1, ev_motor: 3 },
           },
-          { id: "whine", label: "Whine", emoji: "🎵", weights: { gearbox_whine: 4, aux_belt: 1 } },
+          {
+            id: "whine",
+            label: "Whine",
+            emoji: "🎵",
+            weights: { gearbox_whine: 4, aux_belt: 1, turbo_noise: 2 },
+          },
+          {
+            id: "whistle",
+            fits: ICE,
+            label: "Whistle, whoosh or siren as I accelerate",
+            emoji: "🌬️",
+            weights: { turbo_noise: 7 },
+          },
           { id: "tick", fits: ICE, label: "Ticking", emoji: "⏱️", weights: { low_oil_tick: 5 } },
           NOT_SURE,
         ],
@@ -1176,7 +1226,7 @@ export const AREAS: Area[] = [
             id: "revving",
             fits: ICE,
             label: "When revving or accelerating",
-            weights: { aux_belt: 2, heat_shield: 2, low_oil_tick: 2 },
+            weights: { aux_belt: 2, heat_shield: 2, low_oil_tick: 2, turbo_noise: 2 },
           },
           {
             id: "low_speed",
@@ -1200,7 +1250,7 @@ export const AREAS: Area[] = [
             id: "engine_bay",
             fits: ICE,
             label: "The engine",
-            weights: { aux_belt: 2, timing_chain: 2, low_oil_tick: 2 },
+            weights: { aux_belt: 2, timing_chain: 2, low_oil_tick: 2, turbo_noise: 1 },
           },
           { id: "underneath", label: "Underneath", weights: { heat_shield: 3, gearbox_whine: 1 } },
           {
@@ -1871,6 +1921,18 @@ export const AREAS: Area[] = [
   },
   {
     id: "overheating",
+    safety: [
+      {
+        fits: ["petrol", "diesel", "hybrid"],
+        urgency: "stop",
+        text: "If the temperature gauge is high or a red temperature warning is on, pull over as soon as it's safe and switch off. Never open the coolant cap while it's hot.",
+      },
+      {
+        fits: ["electric"],
+        urgency: "soon",
+        text: "If a red battery-temperature or EV system warning comes on, pull over when it's safe and switch off.",
+      },
+    ],
     label: "Overheating",
     emoji: "🌡️",
     blurb: "Temperature high, steam or cold heater",
@@ -1894,7 +1956,8 @@ export const AREAS: Area[] = [
         urgency: "soon",
         cost: "£80–£250",
         explain: "A stuck-shut thermostat stops coolant reaching the radiator.",
-        check: "Temperature climbs fast but the top radiator hose stays cool? Thermostat.",
+        check:
+          "Temperature climbs fast on every drive? A garage can check whether coolant is reaching the radiator. Don't touch hoses or open the cap while it's hot.",
         prior: 1.5,
       },
       {
@@ -1904,7 +1967,8 @@ export const AREAS: Area[] = [
         urgency: "soon",
         cost: "£100–£350",
         explain: "Fine on the move but overheats in traffic? The fan probably isn't kicking in.",
-        check: "Let it idle hot and see if the fan behind the grille comes on.",
+        check:
+          "Don't run it hot to watch for the fan. A garage can test the fan, its fuse, relay and sensor safely.",
         prior: 1.5,
       },
       {
@@ -1926,7 +1990,7 @@ export const AREAS: Area[] = [
         cost: "£600–£1,500",
         explain: "Coolant disappearing with no leak, white smoke or bubbling in the tank.",
         check:
-          "Bubbles in the coolant tank with the engine running, or mayonnaise under the oil cap.",
+          "Coolant dropping with no leak, or mayonnaise under the oil cap once cold. A garage can test the coolant for exhaust gas.",
         prior: 0.6,
       },
       {
@@ -2053,10 +2117,12 @@ export const AREAS: Area[] = [
         fits: ICE,
         name: "Alternator not charging",
         system: "electrical",
-        urgency: "soon",
+        urgency: "stop",
         cost: "£150–£450",
-        explain: "Lights dim and electrics act up while driving.",
-        check: "A battery light on the dash and dimming headlights at idle.",
+        explain:
+          "Lights dimming and electrics acting up while driving, often with the battery light on. The car can cut out once the battery runs down.",
+        check:
+          "Pull over as soon as it's safe, switch off and call breakdown cover. They can test the charging system at the roadside.",
         prior: 1,
       },
       {
@@ -2121,10 +2187,88 @@ export const AREAS: Area[] = [
         urgency: "soon",
         cost: "£0–£800",
         explain:
-          "Most charging problems are the cable, the charge point or the car's charge timer, not the car itself.",
+          "A lot of charging failures are the charge point, its cable or the connection, not the car.",
         check:
-          "Try another charge point and cable, check for a charge timer in the car or app, and look for damage or dirt in the charge port.",
+          "Try another charger, ideally a different make of charge point, and a different cable. Look for damage or dirt in the charge port. If it works elsewhere, report the faulty charger.",
         prior: 1.5,
+      },
+      {
+        id: "charge_settings",
+        fits: EV,
+        name: "Charge timer, charge limit or app setting",
+        system: "software",
+        urgency: "monitor",
+        cost: "£0",
+        explain:
+          "A scheduled charge time, a charge limit already reached or an off-peak setting can stop AC charging from starting.",
+        check:
+          "Check the charging settings in the car and its app (and your home charger's app), then try 'charge now'.",
+        prior: 0.8,
+      },
+      {
+        id: "onboard_charger",
+        fits: EV,
+        name: "On-board charger or AC side of the charge port",
+        system: "electrical",
+        urgency: "soon",
+        cost: "Ask for a quote",
+        explain:
+          "AC charging goes through the car's own on-board charger; rapid DC bypasses it. Failing on every AC charger but working on rapid DC points here.",
+        check:
+          "Confirm it fails on more than one AC charger and cable but works on rapid DC, then book an EV-trained garage to read the charging codes.",
+        prior: 0.5,
+      },
+      {
+        id: "dc_side",
+        fits: EV,
+        name: "Rapid-charge (DC) side: connection, inlet or the car's DC parts",
+        system: "electrical",
+        urgency: "soon",
+        cost: "Ask for a quote",
+        explain:
+          "Rapid chargers talk to the car before they start. A dirty or damaged inlet, a handshake problem or a fault in the car's DC charging parts can stop rapid charging while AC still works.",
+        check:
+          "Try a rapid charger from a different network. If it fails on all of them but AC is fine, get an EV-trained garage to read the codes.",
+        prior: 0.5,
+      },
+      {
+        id: "inlet_lock",
+        fits: EV,
+        name: "Charge port lock or flap",
+        system: "electrical",
+        urgency: "soon",
+        cost: "£0–£400",
+        explain:
+          "The car locks the plug in before charging. If the lock or flap motor sticks, charging won't start or the cable won't release.",
+        check:
+          "Lock and unlock the car, then try again. The handbook shows the emergency cable release. A weak 12V battery can also stop the lock working.",
+        prior: 0.6,
+      },
+      {
+        id: "ev_12v_charge",
+        fits: EV,
+        name: "Weak 12V battery",
+        system: "electrical",
+        urgency: "soon",
+        cost: "£80–£250",
+        explain:
+          "EVs still use a small 12V battery to wake up, unlock the charge port and start charging. When it's weak you can get odd messages and charging can fail.",
+        check:
+          "Get the 12V battery tested (many garages and parts shops do it free). This is the small battery, not the main one.",
+        prior: 0.6,
+      },
+      {
+        id: "battery_temp",
+        fits: EV,
+        name: "Main battery too cold or hot",
+        system: "electrical",
+        urgency: "monitor",
+        cost: "£0",
+        explain:
+          "Charging slows down or pauses to protect the main battery when it's very cold or hot, especially on rapid chargers.",
+        check:
+          "Precondition the battery before rapid charging if your car offers it, or try again after a drive. If it keeps happening in mild weather, get it checked.",
+        prior: 0.6,
       },
     ],
     questions: [
@@ -2141,6 +2285,8 @@ export const AREAS: Area[] = [
             id: "dimming",
             label: "Lights dim or flicker while driving",
             weights: { alternator: 6, dc_dc: 6 },
+            danger:
+              "Dimming lights while driving can mean the battery isn't being charged and the car may cut out. Pull over when it's safe, switch off and call breakdown cover.",
           },
           {
             id: "one_thing_dead",
@@ -2150,13 +2296,175 @@ export const AREAS: Area[] = [
           { id: "window", label: "A window or lock", weights: { window_reg: 6, fuse: 1 } },
           { id: "light_out", label: "A light is out", weights: { bulb: 7 } },
           { id: "screen", label: "Screen, Bluetooth or CarPlay", weights: { software: 7 } },
-          { id: "wont_charge", fits: EV, label: "It won't charge", weights: { ev_charging: 8 } },
+          {
+            id: "wont_charge",
+            fits: EV,
+            label: "It won't charge",
+            weights: {
+              ev_charging: 2,
+              onboard_charger: 1,
+              dc_side: 1,
+              inlet_lock: 1,
+              ev_12v_charge: 1,
+              battery_temp: 1,
+              charge_settings: 1,
+            },
+            excludes: [
+              "parasitic",
+              "old_battery",
+              "alternator",
+              "fuse",
+              "window_reg",
+              "bulb",
+              "software",
+              "dc_dc",
+            ],
+          },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "where_fails",
+        fits: EV,
+        askIf: { what: ["wont_charge"] },
+        text: "Where won't it charge?",
+        options: [
+          {
+            id: "ac",
+            label: "Home or public AC charger (up to 22 kW)",
+            weights: { onboard_charger: 4, charge_settings: 3, ev_charging: 2 },
+            excludes: ["dc_side"],
+          },
+          {
+            id: "dc",
+            label: "Rapid DC charger (50 kW and up)",
+            weights: { dc_side: 4, battery_temp: 3, ev_charging: 2 },
+            excludes: ["onboard_charger", "charge_settings"],
+          },
+          {
+            id: "both",
+            label: "Both AC and rapid DC",
+            weights: { inlet_lock: 3, ev_12v_charge: 3 },
+          },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "ac_settings",
+        fits: EV,
+        askIf: { what: ["wont_charge"], where_fails: ["ac"] },
+        text: "Have you checked for a charge timer or charge limit?",
+        help: "In the car's charging menu, its app and your home charger's app. Off-peak tariffs often set one.",
+        options: [
+          { id: "found", label: "Yes, one was set", weights: { charge_settings: 9 } },
+          { id: "none", label: "Checked, none set", excludes: ["charge_settings"] },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "dc_conditions",
+        fits: EV,
+        askIf: { what: ["wont_charge"], where_fails: ["dc"] },
+        text: "Was the battery cold, or nearly full?",
+        help: "Rapid charging slows right down when the battery is cold or above about 80%.",
+        options: [
+          {
+            id: "cold_full",
+            label: "Yes, a cold day, no preconditioning, or above 80%",
+            weights: { battery_temp: 7 },
+          },
+          { id: "warm", label: "No, warm battery and low charge", weights: { dc_side: 3 } },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "starts",
+        fits: EV,
+        askIf: { what: ["wont_charge"] },
+        text: "Does it start charging at all?",
+        options: [
+          {
+            id: "never",
+            label: "Never starts",
+            weights: { charge_settings: 2, inlet_lock: 2, ev_12v_charge: 2, ev_charging: 1 },
+          },
+          {
+            id: "stops",
+            label: "Starts, then stops",
+            weights: { ev_charging: 3, battery_temp: 2, onboard_charger: 2, dc_side: 2 },
+          },
+          {
+            id: "slow",
+            label: "Charges, but much slower than usual",
+            weights: { battery_temp: 5, ev_charging: 2 },
+          },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "other_chargers",
+        fits: EV,
+        askIf: { what: ["wont_charge"] },
+        text: "Have you tried more than one charger?",
+        help: "The quickest way to tell a charger problem from a car problem.",
+        options: [
+          {
+            id: "works_elsewhere",
+            label: "Yes, it works on another one",
+            weights: { ev_charging: 8 },
+          },
+          {
+            id: "fails_everywhere",
+            label: "Yes, it fails on every one",
+            weights: {
+              onboard_charger: 3,
+              dc_side: 3,
+              inlet_lock: 2,
+              ev_12v_charge: 2,
+              battery_temp: 1,
+            },
+            excludes: ["ev_charging"],
+          },
+          { id: "only_one", label: "Only tried one", weights: { ev_charging: 2 } },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "message",
+        fits: EV,
+        askIf: { what: ["wont_charge"] },
+        text: "What does the car or charger say?",
+        help: "You can also type the exact message in the box at the top.",
+        options: [
+          {
+            id: "flap",
+            label: "Charge flap or cable won't open, lock or release",
+            weights: { inlet_lock: 6, ev_12v_charge: 3 },
+          },
+          {
+            id: "temp_msg",
+            label: "Battery too cold or hot, or charging limited",
+            weights: { battery_temp: 7 },
+          },
+          {
+            id: "error_msg",
+            label: "A charging error or system fault message",
+            weights: { ev_charging: 2, onboard_charger: 2, dc_side: 2, ev_12v_charge: 2 },
+          },
+          {
+            id: "lots_msgs",
+            label: "Lots of warnings, or the car is slow to wake up",
+            weights: { ev_12v_charge: 6 },
+          },
+          { id: "no_msg", label: "No message", weights: { charge_settings: 2, ev_charging: 1 } },
           NOT_SURE,
         ],
       },
       {
         id: "age",
-        text: "How old is the battery?",
+        askIf: { what: ["flat_mornings", "dimming", "not_sure"] },
+        text: "How old is the 12V battery?",
+        help: "The normal car battery. On an electric car it's the small one, not the main battery.",
         options: [
           {
             id: "new",
@@ -2179,6 +2487,7 @@ export const AREAS: Area[] = [
     causes: [
       {
         id: "worn_clutch",
+        gearbox: ["manual"],
         name: "Worn clutch",
         system: "gearbox",
         urgency: "soon",
@@ -2190,6 +2499,7 @@ export const AREAS: Area[] = [
       },
       {
         id: "clutch_hydraulics",
+        gearbox: ["manual"],
         name: "Clutch hydraulics (master or slave cylinder)",
         system: "gearbox",
         urgency: "soon",
@@ -2200,6 +2510,7 @@ export const AREAS: Area[] = [
       },
       {
         id: "synchro",
+        gearbox: ["manual"],
         name: "Worn gearbox synchros",
         system: "gearbox",
         urgency: "soon",
@@ -2210,7 +2521,8 @@ export const AREAS: Area[] = [
       },
       {
         id: "auto_fluid",
-        name: "Automatic gearbox fluid or solenoid",
+        gearbox: ["auto"],
+        name: "Automatic gearbox fluid, solenoid or valve body",
         system: "gearbox",
         urgency: "soon",
         cost: "£150–£800",
@@ -2228,6 +2540,44 @@ export const AREAS: Area[] = [
         explain: "Juddering at low speed or a gearbox warning on dual-clutch boxes.",
         check: "Common on DSG/PowerShift/EDC. Get a specialist to read the codes.",
         prior: 0.8,
+        gearbox: ["dsg"],
+      },
+      {
+        id: "firm_shift",
+        name: "A firm change under hard acceleration (often normal)",
+        system: "gearbox",
+        urgency: "monitor",
+        cost: "£0",
+        explain:
+          "Many automatics change gear harder at full throttle on purpose. If normal driving is smooth with no warning light, it may not be a fault.",
+        check:
+          "Note whether it only happens flat out, and whether it gets worse. If it starts in normal driving, get the gearbox codes read.",
+        prior: 0.3,
+        gearbox: ["auto", "dsg"],
+      },
+      {
+        id: "adaptation",
+        name: "Gearbox needs to relearn (adaptations)",
+        system: "gearbox",
+        urgency: "monitor",
+        cost: "£0–£150",
+        explain:
+          "After a battery disconnect, software update or gearbox work, automatics can change harshly until they relearn, or until a garage resets the adaptations.",
+        check:
+          "Did it start straight after work on the car? Ask that garage to check and reset the gearbox adaptations.",
+        prior: 0.3,
+        gearbox: ["auto", "dsg"],
+      },
+      {
+        id: "load_misfire",
+        name: "Engine misfire under load (can feel like a gearbox jolt)",
+        system: "engine",
+        urgency: "soon",
+        cost: "£80–£600",
+        explain: "A misfire when accelerating hard can feel like a jolt or a harsh gear change.",
+        check:
+          "Is the engine light on or flashing? Get the engine codes read as well as the gearbox.",
+        prior: 0.3,
       },
     ],
     questions: [
@@ -2238,17 +2588,26 @@ export const AREAS: Area[] = [
           {
             id: "manual",
             label: "Manual",
-            weights: { worn_clutch: 2, clutch_hydraulics: 1, synchro: 1, auto_fluid: -5, dsg: -5 },
+            weights: { worn_clutch: 2, clutch_hydraulics: 1, synchro: 1 },
+            excludes: ["auto_fluid", "dsg", "firm_shift", "adaptation"],
           },
           {
             id: "auto",
-            label: "Automatic",
-            weights: { auto_fluid: 3, dsg: 1, worn_clutch: -9, clutch_hydraulics: -9, synchro: -5 },
+            label: "Automatic with a torque converter or CVT (e.g. ZF 8-speed, Aisin)",
+            weights: { auto_fluid: 3 },
+            excludes: ["dsg", "worn_clutch", "clutch_hydraulics", "synchro"],
           },
           {
             id: "dsg",
-            label: "Dual-clutch (DSG, S tronic, PowerShift)",
-            weights: { dsg: 5, auto_fluid: 1, worn_clutch: -9, clutch_hydraulics: -9, synchro: -5 },
+            label: "Dual-clutch (DSG, S tronic, PowerShift, EDC)",
+            weights: { dsg: 4 },
+            excludes: ["auto_fluid", "worn_clutch", "clutch_hydraulics", "synchro"],
+          },
+          {
+            id: "auto_unsure",
+            label: "Automatic, not sure which type",
+            weights: { auto_fluid: 1, dsg: 1 },
+            excludes: ["worn_clutch", "clutch_hydraulics", "synchro"],
           },
           NOT_SURE,
         ],
@@ -2275,9 +2634,63 @@ export const AREAS: Area[] = [
           {
             id: "jerky",
             label: "Jerky, delayed or harsh changes",
-            weights: { auto_fluid: 4, dsg: 4 },
+            weights: { auto_fluid: 2, dsg: 2, adaptation: 1, firm_shift: 1, load_misfire: 1 },
           },
           { id: "judder", label: "Judders at low speed", weights: { dsg: 4, worn_clutch: 2 } },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "when_jerky",
+        askIf: { symptom: ["jerky"], type: ["auto", "dsg", "auto_unsure", "not_sure"] },
+        text: "When does it happen?",
+        options: [
+          {
+            id: "hard_only",
+            label: "Only when I accelerate hard",
+            weights: { firm_shift: 5, load_misfire: 2 },
+          },
+          {
+            id: "normal_too",
+            label: "In normal, gentle driving too",
+            weights: { auto_fluid: 3, dsg: 3, adaptation: 1 },
+            excludes: ["firm_shift"],
+          },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "flare",
+        askIf: { symptom: ["jerky"], type: ["auto", "dsg", "auto_unsure", "not_sure"] },
+        text: "Do the revs flare up without the car speeding up?",
+        options: [
+          {
+            id: "yes",
+            label: "Yes, the revs jump between gears",
+            weights: { auto_fluid: 5, dsg: 5 },
+            excludes: ["firm_shift"],
+          },
+          { id: "no", label: "No", weights: { firm_shift: 2, adaptation: 1 } },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "context",
+        askIf: { symptom: ["jerky"], type: ["auto", "dsg", "auto_unsure", "not_sure"] },
+        text: "Any warning, or did it start after work on the car?",
+        options: [
+          {
+            id: "warning",
+            label: "A warning light or gearbox message",
+            weights: { auto_fluid: 4, dsg: 4, load_misfire: 2 },
+            excludes: ["firm_shift"],
+          },
+          {
+            id: "recent_work",
+            label: "Started after a battery change, software update or other work",
+            weights: { adaptation: 7 },
+          },
+          { id: "neither", label: "Neither", weights: { firm_shift: 2 } },
           NOT_SURE,
         ],
       },
@@ -2412,7 +2825,12 @@ export const AREAS: Area[] = [
 
 export type Answer = { questionId: string; optionId: string };
 
-export type RankedCause = Cause & { likelihood: number };
+export type RankedCause = Cause & {
+  /** Internal rule score share. Never shown as a probability. */
+  likelihood: number;
+  /** The answers that point to this cause. */
+  why: string[];
+};
 
 export type DiagnosisResult = {
   area: Area;
@@ -2421,7 +2839,22 @@ export type DiagnosisResult = {
   confidence: number;
   dangers: string[];
   answeredText: { question: string; answer: string }[];
+  /** What to do now: the most urgent of the safety rules and the likely causes. */
+  urgency: Urgency | null;
+  /** Answers were too vague to pick anything; ask for one more clue. */
+  needClue: boolean;
+  /** The top causes scored the same, so none is "most likely". */
+  tied: boolean;
 };
+
+const URGENCY_RANK: Record<Urgency, number> = { monitor: 0, soon: 1, stop: 2 };
+
+/** The more urgent of two (null counts as nothing). */
+export function worse(a: Urgency | null, b: Urgency | null): Urgency | null {
+  if (!a) return b;
+  if (!b) return a;
+  return URGENCY_RANK[a] >= URGENCY_RANK[b] ? a : b;
+}
 
 /**
  * Whether something tagged `fits` applies. With the powertrain unknown we
@@ -2433,11 +2866,17 @@ function applies(fits: Powertrain[] | undefined, powertrain: Powertrain | null):
 }
 
 /** An area with only the causes, questions and answers that fit the car. */
-export function areaFor(area: Area, powertrain: Powertrain | null): Area {
+export function areaFor(
+  area: Area,
+  powertrain: Powertrain | null,
+  gearbox: Gearbox | null = null,
+): Area {
   return {
     ...area,
+    ...(area.safety ? { safety: area.safety.filter((x) => applies(x.fits, powertrain)) } : {}),
     causes: area.causes
       .filter((c) => applies(c.fits, powertrain))
+      .filter((c) => !gearbox || !c.gearbox || c.gearbox.includes(gearbox))
       .map((c) => (powertrain && c.byPower?.[powertrain] ? { ...c, ...c.byPower[powertrain] } : c)),
     questions: area.questions
       .filter((q) => applies(q.fits, powertrain))
@@ -2447,16 +2886,33 @@ export function areaFor(area: Area, powertrain: Powertrain | null): Area {
 }
 
 /** The problem areas that apply to this kind of car. */
-export function areasFor(powertrain: Powertrain | null): Area[] {
-  return AREAS.filter((a) => applies(a.fits, powertrain)).map((a) => areaFor(a, powertrain));
+export function areasFor(powertrain: Powertrain | null, gearbox: Gearbox | null = null): Area[] {
+  return AREAS.filter((a) => applies(a.fits, powertrain)).map((a) =>
+    areaFor(a, powertrain, gearbox),
+  );
 }
 
 export function findArea(
   id: string | null | undefined,
   powertrain: Powertrain | null = null,
+  gearbox: Gearbox | null = null,
 ): Area | null {
   const area = AREAS.find((a) => a.id === id);
-  return area && applies(area.fits, powertrain) ? areaFor(area, powertrain) : null;
+  return area && applies(area.fits, powertrain) ? areaFor(area, powertrain, gearbox) : null;
+}
+
+/** The gearbox type answer a confirmed gearbox gives, so it isn't asked again. */
+export function gearboxAnswer(area: Area, gearbox: Gearbox | null): Answer[] {
+  if (!gearbox || !area.questions.some((q) => q.id === "type")) return [];
+  return [{ questionId: "type", optionId: gearbox }];
+}
+
+/** Maps a garage transmission (manual, automatic, cvt, dct). "automatic" alone isn't enough. */
+export function gearboxFromTransmission(t: string | null | undefined): Gearbox | null {
+  if (t === "manual") return "manual";
+  if (t === "dct") return "dsg";
+  if (t === "cvt") return "auto";
+  return null;
 }
 
 export const POWERTRAIN_LABEL: Record<Powertrain, string> = {
@@ -2497,47 +2953,88 @@ export function questionsFor(area: Area, answers: Answer[]): Question[] {
     const q = area.questions.find((x) => x.id === a.questionId);
     q?.options.find((o) => o.id === a.optionId)?.skip?.forEach((id) => skipped.add(id));
   }
-  return area.questions.filter((q) => !skipped.has(q.id));
+  const picked = new Map(answers.map((a) => [a.questionId, a.optionId]));
+  return area.questions.filter(
+    (q) =>
+      !skipped.has(q.id) &&
+      Object.entries(q.askIf ?? {}).every(([qid, ids]) => ids.includes(picked.get(qid) ?? "")),
+  );
 }
 
 /** Scores every cause from the answers and returns the most likely few. */
 export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
-  const scores = new Map(area.causes.map((c) => [c.id, c.prior ?? 1]));
+  // Only answers to questions that are still asked count.
+  const asked = new Set(questionsFor(area, answers).map((q) => q.id));
+  const picks = answers
+    .filter((a) => asked.has(a.questionId))
+    .map((a) => {
+      const q = area.questions.find((x) => x.id === a.questionId);
+      return { q, opt: q?.options.find((o) => o.id === a.optionId) };
+    })
+    .filter((p): p is { q: Question; opt: Option } => !!p.q && !!p.opt);
+
+  // 1. Safety rules first. Nothing later (ranking or AI) can remove them.
+  const onlyPick = picks.find((p) => p.opt.only);
   const dangers: string[] = [];
+  let urgency: Urgency | null = null;
+  for (const x of area.safety ?? []) {
+    dangers.push(x.text);
+    urgency = worse(urgency, x.urgency);
+  }
+  if (!onlyPick) {
+    for (const p of picks) if (p.opt.danger) dangers.push(p.opt.danger);
+    if (picks.some((p) => p.opt.danger)) urgency = "stop";
+  }
+
+  // 2. Rule out what the answers make impossible.
+  const out = new Set(picks.flatMap((p) => p.opt.excludes ?? []));
+  const keeps: Set<string>[] = [];
+  for (const { q, opt } of picks) {
+    if (opt.only) keeps.push(new Set(opt.only));
+    else if (q.narrows && opt.weights && Object.keys(opt.weights).length)
+      keeps.push(new Set([...Object.keys(opt.weights), ...(opt.also ?? []), "info_light"]));
+  }
+  const allowed = (id: string) => !out.has(id) && keeps.every((k) => k.has(id));
+
+  // 3. Score what's left.
+  const scores = new Map(area.causes.map((c) => [c.id, c.prior ?? 1]));
+  const why = new Map<string, string[]>();
   const answeredText: { question: string; answer: string }[] = [];
   let informative = 0;
-  for (const a of answers) {
-    const q = area.questions.find((x) => x.id === a.questionId);
-    const opt = q?.options.find((o) => o.id === a.optionId);
-    if (!q || !opt) continue;
+  for (const { q, opt } of picks) {
     answeredText.push({ question: q.text, answer: opt.label });
-    if (opt.danger) dangers.push(opt.danger);
     if (opt.weights && Object.keys(opt.weights).length) informative++;
     for (const [id, w] of Object.entries(opt.weights ?? {})) {
-      if (scores.has(id)) scores.set(id, scores.get(id)! + w);
+      if (!scores.has(id)) continue;
+      scores.set(id, scores.get(id)! + w);
+      if (w > 0) why.set(id, [...(why.get(id) ?? []), opt.label]);
     }
   }
-  // A narrowing answer (e.g. which light) keeps only the causes it can mean.
-  const keeps: Set<string>[] = [];
-  for (const a of answers) {
-    const q = area.questions.find((x) => x.id === a.questionId);
-    const opt = q?.narrows ? q.options.find((o) => o.id === a.optionId) : undefined;
-    if (!opt?.weights || !Object.keys(opt.weights).length) continue;
-    keeps.push(new Set([...Object.keys(opt.weights), ...(opt.also ?? []), "info_light"]));
-  }
-  const allowed = (id: string) => keeps.every((k) => k.has(id));
   const ranked = area.causes
     .filter((c) => allowed(c.id))
     .map((c) => ({ cause: c, score: Math.max(0, scores.get(c.id)!) }))
     .sort((x, y) => y.score - x.score);
   const total = ranked.reduce((sum, r) => sum + r.score, 0) || 1;
-  const top = ranked.slice(0, 3).filter((r) => r.score > 0);
-  const causes = top.map((r) => ({ ...r.cause, likelihood: Math.round((r.score / total) * 100) }));
-  // Confidence: the top cause's share, discounted when few answers told us anything.
+
+  // Not enough to go on: all "Not sure", or the key question unanswered with little else.
+  const keyUnsure = picks.some((p) => p.q.key && p.opt.id === NOT_SURE.id);
+  // With the key question unknown, one strong clue (e.g. "lots of lights at once") is enough.
+  const strongClue = picks.some(
+    (p) => !p.q.key && Math.max(0, ...Object.values(p.opt.weights ?? {})) >= 3,
+  );
+  const needClue = !onlyPick && (informative === 0 || (keyUnsure && !strongClue));
+
+  const top = needClue ? [] : ranked.slice(0, 3).filter((r) => r.score > 0 && why.has(r.cause.id));
+  const causes = top.map((r) => ({
+    ...r.cause,
+    likelihood: Math.round((r.score / total) * 100),
+    why: why.get(r.cause.id) ?? [],
+  }));
+  const tied = top.length > 1 && top[0]!.score === top[1]!.score;
   const share = causes[0]?.likelihood ?? 0;
-  const confidence = Math.round(share * Math.min(1, 0.5 + informative * 0.25));
-  // Anything marked "stop" that's in the running is worth a warning too.
-  return { area, causes, confidence, dangers, answeredText };
+  const confidence = tied ? 0 : Math.round(share * Math.min(1, 0.5 + informative * 0.25));
+  urgency = worse(urgency, causes[0]?.urgency ?? null);
+  return { area, causes, confidence, dangers, answeredText, urgency, needClue, tied };
 }
 
 /** Text for a community help post, written from the diagnosis so far. */

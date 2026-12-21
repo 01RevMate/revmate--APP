@@ -35,12 +35,17 @@ import {
   POWERTRAIN_LABEL,
   powertrainFromFuel,
   powertrainFromText,
+  gearboxAnswer,
+  gearboxFromTransmission,
+  worse,
+  type Gearbox,
   type Powertrain,
   helpPostText,
   questionsFor,
   URGENCY_LABEL,
   type Answer,
   type Area,
+  type RankedCause,
   type Urgency,
 } from "@/lib/diagnosis";
 import {
@@ -56,6 +61,14 @@ import { DashIcon } from "@/components/DashIcon";
 import { fetchMyArea, BUSINESS_CATEGORY_LABELS } from "@/lib/businesses";
 import { coverageLabel, whereLabel } from "@/lib/businessDiscovery";
 import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib/faultBusinesses";
+import { readDescription } from "@/lib/describeIt";
+import { causesFor, type CodeInfo } from "@/lib/faultCodes";
+
+const GEARBOX_LABEL: Record<Gearbox, string> = {
+  manual: "Manual",
+  auto: "Auto (not dual-clutch)",
+  dsg: "Dual-clutch (DSG)",
+};
 
 export const Route = createFileRoute("/diagnose")({
   // ?power=electric (from EV help) starts with Electric picked.
@@ -191,6 +204,11 @@ function DiagnosePage() {
   const [openCause, setOpenCause] = useState<number | null>(null);
   const [editPower, setEditPower] = useState(false);
   const [allLights, setAllLights] = useState(false);
+  // Only a confirmed gearbox rules causes out; "automatic" alone stays unknown.
+  const [gearbox, setGearbox] = useState<Gearbox | null>(null);
+  const [typed, setTyped] = useState("");
+  const [codes, setCodes] = useState<CodeInfo[]>([]);
+  const [readNote, setReadNote] = useState<string | null>(null);
 
   const { data: garage } = useQuery({
     queryKey: ["garage", user?.id],
@@ -240,6 +258,9 @@ function DiagnosePage() {
     setArea(null);
     setAnswers([]);
     setDescription("");
+    setTyped("");
+    setCodes([]);
+    setReadNote(null);
     clearResult();
     top();
   }
@@ -294,7 +315,41 @@ function DiagnosePage() {
             powertrainFromText([c.engine, c.trim].filter(Boolean).join(" ")) ??
             modelPowertrain(c.make, c.model)),
     );
+    setGearbox(active ? null : gearboxFromTransmission(c.transmission));
     setEditPower(false);
+  }
+
+  function startArea(id: string, extra: { questionId: string; optionId: string }[] = []) {
+    const next = findArea(id, powertrain, gearbox);
+    if (!next) return;
+    const preset = gearboxAnswer(next, gearbox);
+    setArea(next);
+    setAnswers([
+      ...preset,
+      ...extra.filter((a) => !preset.some((p) => p.questionId === a.questionId)),
+    ]);
+    setAllLights(false);
+    clearResult();
+    top();
+  }
+
+  /** "Describe it": jump to the right questions with what we could read already answered. */
+  function readTyped(text: string) {
+    const t = text.trim();
+    if (!t) return;
+    const r = readDescription(t, powertrain, gearbox);
+    setCodes(r.codes);
+    setDescription(t);
+    if (r.area) {
+      setReadNote(null);
+      startArea(r.area.id, r.answers);
+    } else {
+      setReadNote(
+        r.codes.length
+          ? "Thanks. Now pick what's happening below so we can narrow it down."
+          : "We couldn't tell from that. Pick what's happening below, or add the light, noise or message you see.",
+      );
+    }
   }
 
   async function runAi(nextFollowups: { question: string; answer: string }[]) {
@@ -312,7 +367,7 @@ function DiagnosePage() {
         answers: result.answeredText,
         ...(description.trim() ? { description: description.trim() } : {}),
         followups: nextFollowups,
-        builtInGuess: result.causes.map((c) => `${c.name} (${c.likelihood}%)`),
+        builtInGuess: result.causes.map((c) => c.name),
         commonIssues: (commonIssues ?? []).slice(0, 8).map((c) => ({
           title: `${issueSystemName(c.issue_system) ?? c.issue_system} problems`,
           reports: c.reports,
@@ -340,9 +395,11 @@ function DiagnosePage() {
   const postBody =
     ai?.community_post?.trim() || (result ? helpPostText(result, carLabel, description) : "");
   const causes = result ? (ai ? ai.causes : result.causes).map(toCard) : [];
+  // Safety rules come from the built-in rules; AI can add a warning but never remove one.
   const dangers = result
     ? [...new Set([...result.dangers, ...(ai?.safety_warning ? [ai.safety_warning] : [])])]
     : [];
+  const doNow = result ? worse(result.urgency, ai?.causes[0]?.urgency ?? null) : null;
 
   function askOwners() {
     if (!user) {
@@ -511,21 +568,77 @@ function DiagnosePage() {
               </>
             )}
 
-            <SectionLabel>What's happening?</SectionLabel>
+            {powertrain !== "electric" && (
+              <>
+                <SectionLabel>Gearbox (optional)</SectionLabel>
+                <div
+                  role="radiogroup"
+                  aria-label="Gearbox"
+                  className="grid grid-cols-3 gap-0.5 rounded-xl bg-neutral-200/80 p-0.5 dark:bg-muted"
+                >
+                  {(Object.keys(GEARBOX_LABEL) as Gearbox[]).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      role="radio"
+                      aria-checked={gearbox === g}
+                      onClick={() => setGearbox(gearbox === g ? null : g)}
+                      className={`flex min-h-11 items-center justify-center rounded-[10px] px-1 text-center text-[13px] font-semibold leading-tight transition-colors ${
+                        gearbox === g
+                          ? "bg-white text-black shadow-sm dark:bg-neutral-600 dark:text-white"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {GEARBOX_LABEL[g]}
+                    </button>
+                  ))}
+                </div>
+                <SectionNote>
+                  Leave it blank if you're not sure. Automatic but don't know the type? Leave it
+                  blank and we'll ask.
+                </SectionNote>
+              </>
+            )}
+
+            <SectionLabel>Describe it, or type a code</SectionLabel>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                readTyped(typed);
+              }}
+              className="rounded-2xl bg-card p-3"
+            >
+              <textarea
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                maxLength={600}
+                rows={2}
+                aria-label="Describe the problem or type a fault code"
+                placeholder="e.g. parking brake light on and it beeps, or P0420"
+                className="w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[16px] shadow-none! outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!typed.trim()}
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                <Search className="size-4" /> Find it
+              </button>
+            </form>
+            <SectionNote>
+              Read on your phone. Nothing is posted. You can type the exact warning message too.
+            </SectionNote>
+            {readNote && (
+              <p className="mt-2 rounded-xl bg-amber-100 px-4 py-3 text-[15px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+                {readNote}
+              </p>
+            )}
+            {codes.length > 0 && <CodeCards codes={codes} powertrain={powertrain} />}
+
+            <SectionLabel>Or pick what's happening</SectionLabel>
             <div className="grid grid-cols-2 gap-2">
               {areasFor(powertrain).map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => {
-                    setArea(findArea(a.id, powertrain));
-                    setAnswers([]);
-                    setAllLights(false);
-                    clearResult();
-                    top();
-                  }}
-                  className={BOX}
-                >
+                <button key={a.id} type="button" onClick={() => startArea(a.id)} className={BOX}>
                   <Tile className={AREA_TILE[a.id] ?? "bg-blue-500"}>
                     {a.id === "warning_light" ? (
                       <DashIcon symbol="engine" plain className="size-[22px]" />
@@ -642,18 +755,11 @@ function DiagnosePage() {
         {/* ---------- Result ---------- */}
         {result && (
           <section className="mt-3">
-            {dangers.length > 0 && (
-              <div className="mb-4 flex gap-3 rounded-2xl bg-red-600 p-4 text-white">
-                <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-                <div className="text-[15px]">
-                  <p className="font-bold">Don't drive it until it's checked</p>
-                  {dangers.map((d) => (
-                    <p key={d} className="mt-0.5">
-                      {d}
-                    </p>
-                  ))}
-                </div>
-              </div>
+            {doNow && !result.needClue && (
+              <DoNow urgency={doNow} dangers={dangers} firstCheck={causes[0]?.check ?? null} />
+            )}
+            {result.needClue && dangers.length > 0 && (
+              <DoNow urgency="stop" dangers={dangers} firstCheck={null} />
             )}
 
             {ai?.next_question ? (
@@ -688,8 +794,50 @@ function DiagnosePage() {
                 </div>
                 {asking && <p className="mt-3 px-4 text-[15px] text-muted-foreground">Thinking…</p>}
               </>
+            ) : result.needClue ? (
+              <div className="rounded-2xl bg-card p-5">
+                <h2 className="text-[22px] font-bold leading-tight">
+                  Not enough information to narrow this down
+                </h2>
+                <p className="mt-2 text-[15px] leading-relaxed">
+                  {result.area.clue ??
+                    "Tell us one more thing: what you see, hear or smell, and when it happens."}
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    readTyped(typed);
+                  }}
+                  className="mt-3"
+                >
+                  <textarea
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    maxLength={600}
+                    rows={2}
+                    aria-label="Add a clue"
+                    placeholder="e.g. red oil can, or the message on the dash"
+                    className="w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[16px] shadow-none! outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!typed.trim()}
+                    className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    Add this clue
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() => changeAnswer(0)}
+                  className="mt-2 min-h-11 w-full rounded-xl text-[15px] font-medium text-primary"
+                >
+                  Answer the questions again
+                </button>
+              </div>
             ) : causes.length > 0 ? (
               <>
+                {codes.length > 0 && <CodeCards codes={codes} powertrain={powertrain} />}
                 <TopCause
                   cause={causes[0]!}
                   ai={!!ai}
@@ -697,12 +845,12 @@ function DiagnosePage() {
                     ai?.summary ||
                     (carLabel ? `For your ${carLabel}, from your answers.` : "From your answers.")
                   }
-                  unsure={unsure}
+                  unsure={unsure || result.tied}
                   car={car}
                 />
                 {causes.length > 1 && (
                   <>
-                    <SectionLabel>Could also be</SectionLabel>
+                    <SectionLabel>Other possible explanations</SectionLabel>
                     <Group>
                       {causes.slice(1).map((c, i) => (
                         <OtherCause
@@ -946,7 +1094,8 @@ function AnswersSoFar({
 
 type CardCause = {
   name: string;
-  likelihood: number;
+  /** The answers that point to it. */
+  whyFits: string[];
   urgency: Urgency;
   cost: string;
   explain: string;
@@ -954,11 +1103,11 @@ type CardCause = {
   system: string;
 };
 
-function toCard(c: AiCause | (CardCause & { prior?: number })): CardCause {
+function toCard(c: AiCause | RankedCause): CardCause {
   if ("cost_estimate" in c) {
     return {
       name: c.name,
-      likelihood: c.likelihood,
+      whyFits: [],
       urgency: c.urgency,
       cost: c.cost_estimate,
       explain: c.why,
@@ -966,34 +1115,15 @@ function toCard(c: AiCause | (CardCause & { prior?: number })): CardCause {
       system: c.system,
     };
   }
-  return c;
-}
-
-/** A small ring showing how likely a cause is. */
-function LikelihoodRing({ value }: { value: number }) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  const pct = Math.max(0, Math.min(100, value));
-  return (
-    <div className="relative size-16 shrink-0" aria-label={`${pct}% likely`}>
-      <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" className="stroke-muted" />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={`${(pct / 100) * c} ${c}`}
-          className="stroke-primary"
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[15px] font-bold tabular-nums">
-        {pct}%
-      </span>
-    </div>
-  );
+  return {
+    name: c.name,
+    whyFits: c.why,
+    urgency: c.urgency,
+    cost: c.cost,
+    explain: c.explain,
+    check: c.check,
+    system: c.system,
+  };
 }
 
 function TopCause({
@@ -1013,14 +1143,9 @@ function TopCause({
     <article className="rounded-2xl bg-card p-5">
       <p className="flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
         {ai && <Sparkles className="size-3.5 text-violet-500" />}
-        {unsure ? "Best guess" : "Most likely"}
+        {unsure ? "One possibility" : "Fits your answers best"}
       </p>
-      <div className="mt-1 flex items-start gap-4">
-        <h2 className="min-w-0 flex-1 text-[24px] font-bold leading-tight tracking-tight">
-          {cause.name}
-        </h2>
-        <LikelihoodRing value={cause.likelihood} />
-      </div>
+      <h2 className="mt-1 text-[24px] font-bold leading-tight tracking-tight">{cause.name}</h2>
       <p className="mt-1 text-[13px] text-muted-foreground">{summary}</p>
       <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
         <span
@@ -1034,9 +1159,10 @@ function TopCause({
         </span>
       </div>
       <p className="mt-4 text-[15px] leading-relaxed">{cause.explain}</p>
+      <WhyFits items={cause.whyFits} />
       <div className="mt-3 rounded-xl bg-muted/70 p-3.5 text-[15px] leading-relaxed">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Check it yourself
+          What would confirm or rule it out
         </p>
         <p className="mt-0.5">{cause.check}</p>
       </div>
@@ -1063,9 +1189,6 @@ function OtherCause({
           aria-label={URGENCY_SHORT[cause.urgency]}
         />
         <span className="min-w-0 flex-1 text-[17px] leading-snug">{cause.name}</span>
-        <span className="shrink-0 text-[15px] tabular-nums text-muted-foreground">
-          {cause.likelihood}%
-        </span>
         <ChevronDown
           className={`size-5 shrink-0 text-muted-foreground/60 transition-transform ${open ? "rotate-180" : ""}`}
         />
@@ -1083,14 +1206,137 @@ function OtherCause({
             </span>
           </div>
           <p className="mt-3 text-[15px] leading-relaxed">{cause.explain}</p>
+          <WhyFits items={cause.whyFits} />
           <p className="mt-2 rounded-xl bg-muted/70 p-3 text-[15px] leading-relaxed">
-            <span className="font-semibold">Check it yourself: </span>
+            <span className="font-semibold">Confirm or rule it out: </span>
             {cause.check}
           </p>
           <FixesLink cause={cause} car={car} />
         </div>
       )}
     </div>
+  );
+}
+
+function WhyFits({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
+        Why it fits
+      </p>
+      <ul className="mt-1 space-y-0.5 text-[15px]">
+        {[...new Set(items)].map((w) => (
+          <li key={w} className="flex gap-2">
+            <Check className="mt-1 size-4 shrink-0 text-emerald-600" aria-hidden />
+            <span>You said: {w.charAt(0).toLowerCase() + w.slice(1)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const DO_NOW: Record<Urgency, { title: string; body: string; box: string }> = {
+  stop: {
+    title: "Stop when it's safe",
+    body: "Pull over somewhere safe, switch off and get help before driving on.",
+    box: "bg-red-600 text-white",
+  },
+  soon: {
+    title: "Book it in soon",
+    body: "Usually OK to drive gently to a garage. If anything gets worse, stop when it's safe.",
+    box: "bg-amber-400 text-black",
+  },
+  monitor: {
+    title: "Keep an eye on it",
+    body: "Nothing here says stop. If it changes or a warning comes on, check again.",
+    box: "bg-emerald-600 text-white",
+  },
+};
+
+/** What to do now. Comes from the safety rules first; nothing can make it less urgent. */
+function DoNow({
+  urgency,
+  dangers,
+  firstCheck,
+}: {
+  urgency: Urgency;
+  dangers: string[];
+  firstCheck: string | null;
+}) {
+  const d = DO_NOW[urgency];
+  const lines = dangers.length
+    ? dangers
+    : urgency === "stop" && firstCheck
+      ? [firstCheck]
+      : [d.body];
+  return (
+    <div className={`mb-4 flex gap-3 rounded-2xl p-4 ${d.box}`}>
+      {urgency === "monitor" ? (
+        <CircleCheck className="mt-0.5 size-5 shrink-0" />
+      ) : (
+        <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+      )}
+      <div className="text-[15px]">
+        <p className="text-[13px] font-semibold uppercase tracking-wide opacity-80">
+          What to do now
+        </p>
+        <p className="text-[17px] font-bold">{d.title}</p>
+        {lines.map((l) => (
+          <p key={l} className="mt-0.5">
+            {l}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Fault codes the member typed: a clue, never proof that a part needs replacing. */
+function CodeCards({ codes, powertrain }: { codes: CodeInfo[]; powertrain: Powertrain | null }) {
+  const standard = codes.filter((c) => !(c.maker && c.general));
+  const maker = codes.filter((c) => c.maker && c.general);
+  return (
+    <>
+      <SectionLabel>Your codes</SectionLabel>
+      <Group>
+        {standard.map((c) => (
+          <div key={c.code} className="px-4 py-3">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-neutral-900 px-2 py-0.5 font-mono text-[14px] font-bold text-white">
+                {c.code}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${URGENCY_PILL[c.urgency]}`}
+              >
+                {URGENCY_SHORT[c.urgency]}
+              </span>
+            </p>
+            <p className="mt-1.5 text-[16px] font-semibold leading-snug">{c.meaning}</p>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              {c.general ? "" : "Often caused by: "}
+              {causesFor(c, powertrain).join(" · ")}
+            </p>
+          </div>
+        ))}
+        {maker.length > 0 && (
+          <div className="px-4 py-3">
+            <p className="font-mono text-[14px] font-bold">
+              {maker.map((c) => c.code).join(" · ")}
+            </p>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              Maker-specific codes (BMW, Mini and others use this style). They need a make-specific
+              reader such as ISTA for BMW, so we don't guess them.
+            </p>
+          </div>
+        )}
+      </Group>
+      <SectionNote>
+        A code is a clue, not proof a part needs replacing. Wiring, low battery voltage or another
+        fault can set it.
+      </SectionNote>
+    </>
   );
 }
 
