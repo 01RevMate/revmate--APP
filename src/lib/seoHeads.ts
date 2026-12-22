@@ -39,7 +39,8 @@ export function postHead(postId: string, post: Loaded<typeof fetchPostSeo>) {
     title: `${author} on RevMate: “${firstLine}”`,
     description: post.body || `${author} shared a post on RevMate.`,
     path,
-    image: pickShareImage(...images),
+    // Advert posts keep their photos on the advert.
+    image: pickShareImage(...images, ...(post.listings?.photos ?? [])),
     type: "article",
     // Match visitor access: public faults and active adverts, not private discussions.
     noindex: !isPublicReadablePost(post),

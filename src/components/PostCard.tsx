@@ -385,13 +385,20 @@ export function PostCard({
   }
 
   async function handleShare() {
-    // ?via=sh counts visits from this link in the owner's post stats.
-    const url = `${window.location.origin}/posts/${post.id}?via=sh`;
+    // An advert post shares the advert itself: it opens signed out with every
+    // photo and the seller's buttons, and previews with the car's photo.
+    // ?via=sh counts visits from this link in the owner's stats.
+    const advertId = post.listings?.id ?? null;
+    const url = advertId
+      ? `${window.location.origin}/marketplace/${advertId}?via=sh`
+      : `${window.location.origin}/posts/${post.id}?via=sh`;
+    const recordIt = () =>
+      advertId ? recordShare("listing", advertId) : recordShare("post", post.id);
     // Phones get the native share sheet (WhatsApp, Instagram, Messages…).
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "RevMate", url });
-        if (user) recordShare("post", post.id);
+        if (user) recordIt();
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -399,7 +406,7 @@ export function PostCard({
     }
     try {
       await navigator.clipboard.writeText(url);
-      if (user) recordShare("post", post.id);
+      if (user) recordIt();
       toast.success("Link copied");
     } catch {
       toast.error("Couldn't copy link");
