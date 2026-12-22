@@ -239,6 +239,20 @@ export function markStaffDevice() {
   }
 }
 
+/** Sources that are you testing (e.g. opening the app from the Lovable editor), never real visitors. */
+export const TEST_SOURCES = new Set(["lovable", "lovableproject", "gptengineer"]);
+
+/**
+ * True for the Lovable editor preview, or a visit that came from it. These are
+ * you testing, so they're not counted in Analytics.
+ */
+export function isTestVisit(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  if (/(^|\.)lovableproject\.com$|^id-preview--|^preview--/.test(host)) return true;
+  return TEST_SOURCES.has(getAttribution()?.source ?? "");
+}
+
 export function isStaffDevice(): boolean {
   try {
     return localStorage.getItem(STAFF_DEVICE_KEY) === "1";
@@ -266,7 +280,7 @@ function countedInThisTab(key: string): boolean {
 
 /** Counts a campaign visit (once per tab per campaign and source). */
 export function countVisit(campaign: string, source: string | null) {
-  if (typeof window !== "undefined" && isStaffDevice()) return;
+  if (typeof window !== "undefined" && (isStaffDevice() || isTestVisit())) return;
   // Same key whether the source is missing or "direct", so one visit counts once.
   const key = `${campaign}:${source ?? "direct"}`;
   if (counted.has(key) || countedInThisTab(key)) return;

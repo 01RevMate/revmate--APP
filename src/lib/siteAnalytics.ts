@@ -1,10 +1,11 @@
 import { looseDb } from "@/lib/looseDb";
-import { getAttribution, isStaffDevice } from "@/lib/attribution";
+import { getAttribution, isStaffDevice, isTestVisit } from "@/lib/attribution";
 
-// In-house page counts for Admin → Analytics (0106_admin_analytics.sql).
-// Each open tab gets a random id made fresh on every page load and kept only
-// in memory: nothing is stored on the device, and no user id, IP or device
-// details are sent. Only the page area (e.g. "swaps"), where the visit came
+// In-house page counts for Admin → Analytics (0106, 0108).
+// Each open tab gets a random id kept in sessionStorage for that tab only, so
+// a refresh is still the same visit (never counted twice). It goes when the
+// tab closes; nothing is kept on the device, and no user id, IP or device
+// details are sent. Bots, the Lovable editor and admin devices aren't counted. Only the page area (e.g. "swaps"), where the visit came
 // from (tiktok, facebook…) and whether someone is signed in are counted.
 
 /** The part of the app a path belongs to. Short, fixed names only. */
@@ -90,6 +91,63 @@ function newTabId(): string {
   );
 }
 
+const TAB_KEY = "revmate:tab";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** This tab's visit id: the same after a refresh, new in a new tab. */
+function tabId(): string {
+  if (tab) return tab;
+  try {
+    const saved = sessionStorage.getItem(TAB_KEY);
+    if (saved && UUID.test(saved)) return (tab = saved);
+  } catch {
+    // Storage blocked: a fresh id for this page load.
+  }
+  tab = newTabId();
+  try {
+    sessionStorage.setItem(TAB_KEY, tab);
+  } catch {
+    // Not saved; fine.
+  }
+  return tab;
+}
+
+/** Search engines and test robots run pages too; they aren't people. */
+export function isBot(ua: string, webdriver: boolean): boolean {
+  return (
+    webdriver ||
+    // "bot/" and a whole-word "bot", so phones like the Cubot still count.
+    /bot\/|\bbot\b|crawl|spider|slurp|headlesschrome|lighthouse|pagespeed|bingpreview/i.test(ua)
+  );
+}
+
+function notCounted(): boolean {
+  return (
+    typeof window === "undefined" ||
+    isStaffDevice() ||
+    isTestVisit() ||
+    isBot(navigator.userAgent ?? "", navigator.webdriver === true)
+  );
+}
+
+/**
+ * A guest made an account in this tab: notes how long it took and how many
+ * pages they saw first (0108). Counted once per tab; safe to call twice.
+ */
+export function markJoined() {
+  if (notCounted()) return;
+  let id = tab;
+  if (!id) {
+    try {
+      id = sessionStorage.getItem(TAB_KEY);
+    } catch {
+      id = null;
+    }
+  }
+  if (!id || !UUID.test(id)) return;
+  void looseDb.rpc("mark_tab_joined", { p_tab: id }).then(() => undefined);
+}
+
 function send(area: string, newPage: boolean) {
   if (!tab) return;
   void looseDb
@@ -104,16 +162,16 @@ function send(area: string, newPage: boolean) {
 
 /** Counts a page view. Call on every route change. */
 export function trackPage(pathname: string) {
-  if (typeof window === "undefined" || isStaffDevice()) return;
+  if (notCounted()) return;
   const area = pageArea(pathname);
   if (area === "admin") return;
-  tab ??= newTabId();
+  tabId();
   lastArea = area;
   send(area, true);
   // A heartbeat once a minute while the tab is on screen, for "live now"
   // and time spent. It stops while the tab is hidden.
   timer ??= setInterval(() => {
-    if (document.visibilityState === "visible" && lastArea && !isStaffDevice()) {
+    if (document.visibilityState === "visible" && lastArea && !notCounted()) {
       send(lastArea, false);
     }
   }, 60_000);

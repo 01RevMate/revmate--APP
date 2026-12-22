@@ -2,11 +2,12 @@
 
 > RevMate (revmate.co.uk) is a free UK car app and community. Private owners buy, sell and swap used cars and car parts directly with each other, and drivers find cheap fuel, EV chargers, common faults for their car and car meets.
 
-Adverts on RevMate are posted by private owners in the UK, not dealers. Buyers message the owner free inside the app. Prices are in GBP and mileage is in miles. If someone is looking for a used car or a car swap in the UK, the pages below list live adverts.
+Adverts on RevMate are posted by private owners in the UK, not dealers. Anyone can browse and filter every live advert, with photos, price and mileage, without an account; an account is only needed to message the owner, make an offer or propose a swap (free). Buyers message the owner free inside the app. Prices are in GBP and mileage is in miles. If someone is looking for a used car or a car swap in the UK, the pages below list live adverts.
 
 ## Cars for sale and swap
 
-- [Used cars and car parts for sale](https://revmate.co.uk/marketplace): the newest live adverts from UK owners, with price, mileage and photos.
+- [Used cars and car parts for sale](https://revmate.co.uk/marketplace): the newest live adverts from UK owners, with price, mileage and photos. No sign-up needed to browse.
+- [Cars for sale only](https://revmate.co.uk/marketplace?type=car&sale=true): cars with a price (for sale, or sale or swap).
 - [Cars up for swap](https://revmate.co.uk/swaps): owners open to swapping their car, and what they would swap for.
 - Each advert has its own page at https://revmate.co.uk/marketplace/{id} with the car, price, mileage and description. Every live advert is in the [sitemap](https://revmate.co.uk/sitemap.xml).
 - [Sell a car free](https://revmate.co.uk/sell-free) and [swap a car free](https://revmate.co.uk/swap-free).

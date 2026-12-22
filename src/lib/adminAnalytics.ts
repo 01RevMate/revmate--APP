@@ -1,4 +1,5 @@
 import { looseDb } from "@/lib/looseDb";
+import { TEST_SOURCES } from "@/lib/attribution";
 
 // Admin → Analytics data (admin_analytics in 0106_admin_analytics.sql) and
 // the plain-English reading of it. Counts only: no names or message text.
@@ -131,6 +132,7 @@ const SOURCE_NAMES: Record<string, string> = {
   invite: "Invited by a friend",
   inperson: "QR code / in person",
   "member-share": "Shared by a member",
+  lovable: "You testing (Lovable)",
 };
 
 export function sourceName(source: string): string {
@@ -186,6 +188,11 @@ export function pct(a: number, b: number): number | null {
 export function change([now, before]: Pair): number | null {
   if (before === 0) return now === 0 ? 0 : null;
   return Math.round(((now - before) / before) * 100);
+}
+
+/** "yesterday" or "the 7 days before". */
+export function beforeWords(days: number): string {
+  return days === 1 ? "yesterday" : `the ${days} days before`;
 }
 
 export function duration(secs: number): string {
@@ -289,7 +296,7 @@ export function insights(
     out.push({
       tone: "tip",
       text: opts.visitsSince
-        ? `Visit counts only started on ${opts.visitsSince}, so join rates, best times and drop-off pages need more days before they can be trusted.`
+        ? `Visit counts only started on ${new Date(`${opts.visitsSince}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, so join rates, best times and drop-off pages need more days before they can be trusted.`
         : "Visit counts haven't started yet, so join rates, best times and drop-off pages can't be worked out.",
     });
   }
@@ -297,13 +304,13 @@ export function insights(
   if (!partial && v !== null && a.kpis.visitors[1] >= MIN && Math.abs(v) >= 10) {
     out.push({
       tone: v > 0 ? "good" : "bad",
-      text: `Visitors are ${v > 0 ? "up" : "down"} ${Math.abs(v)}% on the ${a.days} days before.`,
+      text: `Visitors are ${v > 0 ? "up" : "down"} ${Math.abs(v)}% on ${beforeWords(a.days)}.`,
     });
   }
   if (s !== null && a.kpis.signups[1] >= 3 && Math.abs(s) >= 10) {
     out.push({
       tone: s > 0 ? "good" : "bad",
-      text: `Sign-ups are ${s > 0 ? "up" : "down"} ${Math.abs(s)}% on the ${a.days} days before.`,
+      text: `Sign-ups are ${s > 0 ? "up" : "down"} ${Math.abs(s)}% on ${beforeWords(a.days)}.`,
     });
   }
 
@@ -505,3 +512,156 @@ export function aiSummary(
 }
 
 export { num };
+
+// ---- Simple view ----
+
+/** Sources that are real people, not you testing from the Lovable editor. */
+export function realSources(a: Analytics): SourceRow[] {
+  return a.sources.filter((s) => !TEST_SOURCES.has(s.source));
+}
+
+/** Visits from you testing in Lovable, hidden from the charts. */
+export function testVisits(a: Analytics): number {
+  return a.sources.filter((s) => TEST_SOURCES.has(s.source)).reduce((n, s) => n + s.visitors, 0);
+}
+
+export type PlainLine = {
+  kind: "people" | "join" | "source" | "page" | "deal" | "quiet";
+  text: string;
+};
+
+const n0 = (n: number) => n.toLocaleString("en-GB");
+const plural = (n: number, one: string, many: string) => `${n0(n)} ${n === 1 ? one : many}`;
+
+function trendWords(pair: Pair, days: number): string {
+  const c = change(pair);
+  if (c === null) return "";
+  const when = beforeWords(days);
+  if (c === 0) return `, the same as ${when}`;
+  return c > 0 ? `, up ${c}% on ${when}` : `, down ${Math.abs(c)}% on ${when}`;
+}
+
+/** The numbers as a few plain sentences, most important first. */
+export function plainSummary(a: Analytics, periodName: string): PlainLine[] {
+  const k = a.kpis;
+  const out: PlainLine[] = [];
+  const people = k.visitors[0];
+  if (!people && !k.signups[0]) {
+    return [{ kind: "quiet", text: `No visits counted ${periodName} yet.` }];
+  }
+  out.push({
+    kind: "people",
+    text: `${plural(people, "person", "people")} visited RevMate ${periodName}${trendWords(k.visitors, a.days)}.`,
+  });
+  out.push({
+    kind: "join",
+    text: k.signups[0]
+      ? `${plural(k.signups[0], "person", "people")} joined${trendWords(k.signups, a.days)}.`
+      : "Nobody joined yet in this period.",
+  });
+  const top = [...realSources(a)].sort((x, y) => y.visitors - x.visitors)[0];
+  if (top && top.visitors > 0) {
+    const share = pct(
+      top.visitors,
+      realSources(a).reduce((s, r) => s + r.visitors, 0),
+    );
+    out.push({
+      kind: "source",
+      text: `Most people came from ${sourceName(top.source)} (${plural(top.visitors, "person", "people")}${share !== null ? `, ${share}%` : ""}).`,
+    });
+  }
+  const area = [...a.areas].sort((x, y) => y.views - x.views)[0];
+  if (area)
+    out.push({ kind: "page", text: `The most used part of the app was ${areaName(area.area)}.` });
+  const deals = k.swap_offers[0] + k.price_offers[0];
+  out.push({
+    kind: "deal",
+    text: `${plural(k.messages[0], "message was", "messages were")} sent, ${plural(k.adverts[0], "new advert", "new adverts")} went up and ${plural(deals, "swap or price offer was", "swap or price offers were")} made.`,
+  });
+  return out;
+}
+
+/** Plain meanings for the words on the Analytics page. */
+export const GLOSSARY: { word: string; means: string }[] = [
+  { word: "Visitor", means: "One person on one phone or browser tab. Nobody is named." },
+  { word: "Page view", means: "Each screen someone opens. One visitor can open lots." },
+  { word: "Sign-up / joined", means: "Someone made a RevMate account." },
+  { word: "Member visits", means: "Members opening the app, added up per day." },
+  { word: "Left at once", means: "Opened one page and left without tapping anything else." },
+  { word: "Source", means: "Where someone came from: TikTok, Facebook, a shared link and so on." },
+  {
+    word: "Direct / unknown",
+    means: "Typed the address, used a saved app or bookmark, or the app they came from didn't say.",
+  },
+  {
+    word: "You testing (Lovable)",
+    means:
+      "You opening RevMate from the Lovable editor. It's not a real visitor, so it's no longer counted.",
+  },
+  { word: "Campaign link", means: "Your /go or ad links, so you can see which post or ad worked." },
+  { word: "Live now", means: "People with RevMate open in the last 5 minutes." },
+  {
+    word: "Time to join",
+    means:
+      "From someone's first page to making their account, in the same visit. Half took less than the number shown.",
+  },
+  {
+    word: "Time on screen",
+    means:
+      "Only while the page is open on screen. A phone left in a pocket or another app doesn't count.",
+  },
+];
+
+// ---- Timing (0108) ----
+
+export type Timing = {
+  days: number;
+  joins: number;
+  median_secs: number | null;
+  median_pages: number | null;
+  buckets: { under_1m: number; m1_5: number; m5_15: number; m15_60: number; over_1h: number };
+  by_source: { source: string; joins: number; median_secs: number | null }[];
+  by_landing: { landing: string; joins: number }[];
+  visits: number;
+  visit_median_secs: number | null;
+  visit_median_pages: number | null;
+  areas: { area: string; secs: number; views: number }[];
+  time_since: string | null;
+  joins_since: string | null;
+};
+
+export async function fetchTiming(days: number): Promise<Timing> {
+  const { data, error } = await looseDb.rpc("admin_analytics_timing", { p_days: days });
+  if (error) throw new Error(error.message);
+  const t = numbers(data as Timing);
+  return {
+    ...t,
+    by_source: t.by_source.filter((r) => !TEST_SOURCES.has(r.source)),
+  };
+}
+
+/** Short, friendly time: "45 sec", "4 min", "1 hr 10 min". */
+export function friendlyTime(secs: number | null | undefined): string {
+  if (secs === null || secs === undefined || !Number.isFinite(secs)) return "–";
+  const s = Math.max(0, Math.round(secs));
+  if (s < 60) return `${s} sec`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`;
+}
+
+/** Average time on screen each time a part of the app is opened. */
+export function areaTimes(t: Timing) {
+  return t.areas
+    .filter((x) => x.secs > 0)
+    .map((x) => ({ ...x, name: areaName(x.area), perView: x.views ? x.secs / x.views : null }))
+    .sort((x, y) => y.secs - x.secs);
+}
+
+export const JOIN_BUCKETS: { key: keyof Timing["buckets"]; label: string }[] = [
+  { key: "under_1m", label: "Under 1 min" },
+  { key: "m1_5", label: "1–5 min" },
+  { key: "m5_15", label: "5–15 min" },
+  { key: "m15_60", label: "15–60 min" },
+  { key: "over_1h", label: "Over 1 hr" },
+];

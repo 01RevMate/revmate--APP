@@ -1,5 +1,5 @@
 import { looseDb } from "@/lib/looseDb";
-import { getAttribution, isStaffDevice } from "@/lib/attribution";
+import { getAttribution, isStaffDevice, isTestVisit } from "@/lib/attribution";
 
 // Advert to offer, step by step (0107_advert_steps.sql). Anonymous daily
 // counts only: the step, which action (swap, offer, message), the source and
@@ -32,7 +32,7 @@ export function recordAdvertStep(
   step: AdvertStep,
   action: AdvertAction | "none" = "none",
 ) {
-  if (typeof window === "undefined" || isStaffDevice()) return;
+  if (typeof window === "undefined" || isStaffDevice() || isTestVisit()) return;
   const key = `${listingId}:${step}:${action}`;
   if (done.has(key)) return;
   done.add(key);

@@ -7,6 +7,9 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,13 +17,26 @@ import {
 } from "recharts";
 import {
   ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
+  BookOpen,
+  Car,
   CheckCircle2,
+  Clock,
   Copy,
+  Eye,
+  Handshake,
+  LayoutGrid,
   Lightbulb,
+  MessageCircle,
   Minus,
+  Navigation,
   RefreshCw,
+  Tag,
   TriangleAlert,
+  UserPlus,
+  Users,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -35,7 +51,17 @@ import {
   pct,
   sourceName,
   sourceStats,
+  areaTimes,
+  fetchTiming,
+  friendlyTime,
+  JOIN_BUCKETS,
+  type Timing,
+  GLOSSARY,
+  plainSummary,
+  realSources,
+  testVisits,
   WEEKDAYS,
+  type PlainLine,
   type Analytics,
   type Insight,
   type Pair,
@@ -68,8 +94,28 @@ const sourceColour = (s: string) => `var(--viz-${SOURCE_SLOT[s] ?? 8})`;
 
 const card = "rounded-2xl border border-border bg-card p-4";
 
+const VIEW_KEY = "revmate:analytics-view";
+
 export function AdminAnalytics() {
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(7);
+  // Simple first; "Everything" is one tap away. Remembered on this device only.
+  const [view, setViewState] = useState<"simple" | "all">(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(VIEW_KEY) === "all"
+        ? "all"
+        : "simple";
+    } catch {
+      return "simple";
+    }
+  });
+  const setView = (v: "simple" | "all") => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Not saved; fine.
+    }
+  };
   const q = useQuery({
     queryKey: ["admin", "analytics", days],
     queryFn: () => fetchAnalytics(days),
@@ -83,6 +129,14 @@ export function AdminAnalytics() {
     refetchInterval: 60_000,
     retry: false,
   });
+  // Time to join and time on screen (0108). Optional: the page works without it.
+  const timing = useQuery({
+    queryKey: ["admin", "analytics-timing", days],
+    queryFn: () => fetchTiming(days),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  const t = timing.isError ? null : (timing.data ?? null);
   const a = q.data;
 
   return (
@@ -102,6 +156,33 @@ export function AdminAnalytics() {
         >
           <RefreshCw className={`size-4 ${q.isFetching ? "animate-spin" : ""}`} aria-hidden />
         </button>
+      </div>
+
+      <div
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1"
+        role="tablist"
+        aria-label="View"
+      >
+        {(
+          [
+            ["simple", "Simple", LayoutGrid],
+            ["all", "Everything", BookOpen],
+          ] as const
+        ).map(([v, label, Icon]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
+              view === v ? "bg-background shadow-sm" : "text-muted-foreground"
+            }`}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1" role="tablist">
@@ -137,12 +218,15 @@ export function AdminAnalytics() {
           ))}
         </div>
       )}
-      {a && <Dashboard a={a} steps={steps.isError ? null : (steps.data ?? null)} />}
+      {a && view === "simple" && <SimpleView a={a} t={t} onMore={() => setView("all")} />}
+      {a && view === "all" && (
+        <Dashboard a={a} t={t} steps={steps.isError ? null : (steps.data ?? null)} />
+      )}
     </section>
   );
 }
 
-function Dashboard({ a, steps }: { a: Analytics; steps: AdvertSteps | null }) {
+function Dashboard({ a, t, steps }: { a: Analytics; t: Timing | null; steps: AdvertSteps | null }) {
   const totals = useMemo(() => (steps ? stepTotals(steps.rows) : null), [steps]);
   // Before 0107 runs, fall back to the first day with any visits counted.
   const visitsSince = steps
@@ -204,6 +288,10 @@ function Dashboard({ a, steps }: { a: Analytics; steps: AdvertSteps | null }) {
 
       <Funnel a={a} partial={partial} />
 
+      <JoinSpeed t={t} signups={a.kpis.signups[0]} />
+
+      <ScreenTime t={t} />
+
       <WhenTheyVisit a={a} />
 
       <WhereTheyGo a={a} />
@@ -233,13 +321,461 @@ function Dashboard({ a, steps }: { a: Analytics; steps: AdvertSteps | null }) {
       )}
 
       <CopyForAi a={a} steps={steps} partial={partial} visitsSince={visitsSince} />
+
+      <Glossary />
     </>
+  );
+}
+
+// ---- Simple view ----
+
+const PERIOD_WORDS: Record<number, string> = {
+  1: "today",
+  7: "in the last 7 days",
+  30: "in the last 30 days",
+  90: "in the last 90 days",
+};
+
+const LINE_ICON: Record<PlainLine["kind"], [LucideIcon, string]> = {
+  people: [Users, "bg-sky-500"],
+  join: [UserPlus, "bg-emerald-500"],
+  source: [Navigation, "bg-violet-500"],
+  page: [Eye, "bg-amber-500"],
+  deal: [Handshake, "bg-rose-500"],
+  quiet: [Minus, "bg-neutral-400"],
+};
+
+function IconTile({ icon: Icon, tile }: { icon: LucideIcon; tile: string }) {
+  return (
+    <span
+      className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-white ${tile}`}
+    >
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
+  );
+}
+
+function SimpleView({ a, t, onMore }: { a: Analytics; t: Timing | null; onMore: () => void }) {
+  const period = PERIOD_WORDS[a.days] ?? `in the last ${a.days} days`;
+  const lines = plainSummary(a, period);
+  const tips = insights(a, { visitsSince: a.daily[0]?.day ?? null, steps: null }).slice(0, 3);
+  const k = a.kpis;
+  return (
+    <>
+      <LiveNow a={a} />
+
+      <div className={card}>
+        <h3 className="text-lg font-bold">In plain English</h3>
+        <ul className="mt-3 space-y-3">
+          {lines.map((l) => {
+            const [icon, tile] = LINE_ICON[l.kind];
+            return (
+              <li key={l.text} className="flex items-start gap-3">
+                <IconTile icon={icon} tile={tile} />
+                <p className="pt-1.5 text-[15px] leading-snug">{l.text}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <BigNumber icon={Users} tile="bg-sky-500" label="People visited" pair={k.visitors} />
+        <BigNumber icon={UserPlus} tile="bg-emerald-500" label="Joined" pair={k.signups} />
+        <BigNumber icon={MessageCircle} tile="bg-violet-500" label="Messages" pair={k.messages} />
+        <BigNumber icon={Tag} tile="bg-amber-500" label="New adverts" pair={k.adverts} />
+      </div>
+
+      <SourceDonut a={a} />
+
+      <Journey a={a} />
+
+      <JoinSpeed t={t} signups={k.signups[0]} />
+
+      <ScreenTime t={t} />
+
+      <VisitorsChart a={a} />
+
+      {tips.length > 0 && (
+        <Section title="What to do next" hint="Read from your numbers. Fixes first.">
+          <Insights tips={tips} />
+        </Section>
+      )}
+
+      <button
+        type="button"
+        onClick={onMore}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-card text-[15px] font-semibold text-primary"
+      >
+        See every number <ArrowRight className="size-4" aria-hidden />
+      </button>
+    </>
+  );
+}
+
+function BigNumber({
+  icon,
+  tile,
+  label,
+  pair,
+}: {
+  icon: LucideIcon;
+  tile: string;
+  label: string;
+  pair: Pair;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-3.5">
+      <IconTile icon={icon} tile={tile} />
+      <p className="mt-2 text-3xl font-bold leading-none tabular-nums">
+        {pair[0].toLocaleString("en-GB")}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{label}</p>
+      <div className="mt-1">
+        <ChangeBadge pair={pair} />
+      </div>
+    </div>
+  );
+}
+
+/** Where people come from, as a ring: one slice per source, same colour everywhere. */
+function SourceDonut({ a }: { a: Analytics }) {
+  const rows = realSources(a)
+    .filter((r) => r.visitors > 0)
+    .sort((x, y) => y.visitors - x.visitors);
+  const total = rows.reduce((s, r) => s + r.visitors, 0);
+  const hidden = testVisits(a);
+  return (
+    <Section title="Where people come from" hint="Each slice is people who visited from there.">
+      {total === 0 ? (
+        <p className="text-sm text-muted-foreground">No visits counted yet.</p>
+      ) : (
+        <div className="flex items-center gap-4">
+          <div className="relative size-36 shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={rows}
+                  dataKey="visitors"
+                  nameKey="source"
+                  innerRadius="62%"
+                  outerRadius="100%"
+                  paddingAngle={rows.length > 1 ? 2 : 0}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {rows.map((r) => (
+                    <Cell key={r.source} fill={sourceColour(r.source)} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-bold tabular-nums">
+                {total.toLocaleString("en-GB")}
+              </span>
+              <span className="text-[11px] text-muted-foreground">people</span>
+            </div>
+          </div>
+          <ul className="min-w-0 flex-1 space-y-2">
+            {rows.slice(0, 6).map((r) => (
+              <li key={r.source} className="text-sm">
+                <div className="flex items-center gap-2">
+                  <Dot colour={sourceColour(r.source)} />
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {sourceName(r.source)}
+                  </span>
+                  <span className="font-semibold tabular-nums">{r.visitors}</span>
+                </div>
+                {r.signups > 0 && (
+                  <p className="ml-4 text-xs text-emerald-600 dark:text-emerald-400">
+                    {r.signups} joined
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {hidden > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Not shown: {hidden} visits from you testing in Lovable. They're not real people, and
+          they're no longer counted.
+        </p>
+      )}
+    </Section>
+  );
+}
+
+/** Visit → joined → car → message/advert, as big steps that shrink. */
+function Journey({ a }: { a: Analytics }) {
+  const f = a.funnel;
+  const steps: { label: string; n: number; icon: LucideIcon; tile: string }[] = [
+    { label: "Visited", n: f.visitors, icon: Eye, tile: "bg-sky-500" },
+    { label: "Joined", n: f.signups, icon: UserPlus, tile: "bg-emerald-500" },
+    { label: "Added a car", n: f.cars, icon: Car, tile: "bg-amber-500" },
+    { label: "Sent a message", n: f.messagers, icon: MessageCircle, tile: "bg-violet-500" },
+    { label: "Posted an advert", n: f.adverts, icon: Tag, tile: "bg-rose-500" },
+  ];
+  const top = Math.max(1, ...steps.map((s) => s.n));
+  return (
+    <Section
+      title="From visit to member"
+      hint="What happened to new people in this period. The biggest drop is what to fix."
+    >
+      <ol className="space-y-2.5">
+        {steps.map((s, i) => {
+          const prev = i > 0 ? steps[i - 1]!.n : null;
+          const kept = prev ? pct(s.n, prev) : null;
+          return (
+            <li key={s.label} className="flex items-center gap-3">
+              <IconTile icon={s.icon} tile={s.tile} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2 text-sm">
+                  <span className="font-medium">{s.label}</span>
+                  <span className="tabular-nums">
+                    <b className="text-base">{s.n.toLocaleString("en-GB")}</b>
+                    {kept !== null && (
+                      <span className="ml-1.5 text-xs text-muted-foreground">{kept}% of above</span>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={`h-full rounded-full ${s.tile}`}
+                    style={{ width: `${Math.max(s.n ? 3 : 0, (s.n / top) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
+  );
+}
+
+/** People visiting each day, one simple line. */
+function VisitorsChart({ a }: { a: Analytics }) {
+  if (a.days === 1) return null;
+  const data = a.daily.map((d) => ({ ...d, name: shortDay(d.day) }));
+  const best = [...a.daily].sort((x, y) => y.visitors - x.visitors)[0];
+  return (
+    <Section
+      title="People visiting each day"
+      hint={
+        best && best.visitors ? `Busiest day: ${shortDay(best.day)} (${best.visitors})` : undefined
+      }
+    >
+      <div className="h-40">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
+            <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={24}
+            />
+            <YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 11 }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip
+              content={({ active, payload }) =>
+                active && payload?.[0] ? (
+                  <TipBox
+                    label={String(payload[0].payload.name)}
+                    value={`${payload[0].value} people`}
+                  />
+                ) : null
+              }
+            />
+            <Area
+              type="monotone"
+              dataKey="visitors"
+              stroke="var(--viz-1)"
+              fill="var(--viz-1)"
+              fillOpacity={0.18}
+              strokeWidth={2}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </Section>
+  );
+}
+
+const sinceDay = (iso: string | null) =>
+  iso
+    ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    : null;
+
+/** How long guests take to make an account, from their first page. */
+function JoinSpeed({ t, signups }: { t: Timing | null; signups: number }) {
+  if (!t) {
+    return (
+      <Section title="How long people take to join">
+        <p className="text-sm text-muted-foreground">
+          Run SQL step 62 (analytics timing) to start timing sign-ups.
+        </p>
+      </Section>
+    );
+  }
+  const top = Math.max(1, ...JOIN_BUCKETS.map((b) => t.buckets[b.key]));
+  const since = sinceDay(t.joins_since);
+  return (
+    <Section
+      title="How long people take to join"
+      hint="From their first page to making an account, in the same visit."
+    >
+      {t.joins === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No sign-ups timed in this period yet. They're timed from now on.
+        </p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-muted/50 p-3">
+              <Clock className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+              <p className="mt-1 text-3xl font-bold tabular-nums">{friendlyTime(t.median_secs)}</p>
+              <p className="text-xs text-muted-foreground">Typical time to join</p>
+            </div>
+            <div className="rounded-xl bg-muted/50 p-3">
+              <Eye className="size-5 text-sky-600 dark:text-sky-400" aria-hidden />
+              <p className="mt-1 text-3xl font-bold tabular-nums">{t.median_pages ?? "–"}</p>
+              <p className="text-xs text-muted-foreground">Pages seen before joining</p>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-1.5">
+            {JOIN_BUCKETS.map((b) => {
+              const n = t.buckets[b.key];
+              return (
+                <li key={b.key} className="flex items-center gap-2 text-sm">
+                  <span className="w-24 shrink-0 text-muted-foreground">{b.label}</span>
+                  <span className="h-5 flex-1 overflow-hidden rounded-md bg-muted">
+                    <span
+                      className="block h-full rounded-md bg-emerald-500"
+                      style={{ width: `${n ? Math.max(4, (n / top) * 100) : 0}%` }}
+                    />
+                  </span>
+                  <span className="w-7 text-right font-semibold tabular-nums">{n}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {t.by_source.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {t.by_source.slice(0, 4).map((r) => (
+                <span
+                  key={r.source}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs"
+                >
+                  <Dot colour={sourceColour(r.source)} />
+                  {sourceName(r.source)}: {r.joins} in {friendlyTime(r.median_secs)}
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t.joins} of {signups} sign-ups timed
+            {signups > t.joins
+              ? ". The rest joined on another visit or device, or before timing started"
+              : ""}
+            {since ? ` (timing since ${since})` : ""}.
+          </p>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Time on screen in each part of the app. */
+function ScreenTime({ t }: { t: Timing | null }) {
+  if (!t) return null;
+  const rows = areaTimes(t).slice(0, 8);
+  const top = Math.max(1, ...rows.map((r) => r.secs));
+  const since = sinceDay(t.time_since);
+  return (
+    <Section
+      title="Time spent in the app"
+      hint="Only while it's open on screen. The bar is total time; the grey number is per visit to that page."
+    >
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-muted/50 p-3">
+          <p className="text-2xl font-bold tabular-nums">{friendlyTime(t.visit_median_secs)}</p>
+          <p className="text-xs text-muted-foreground">Typical visit length</p>
+        </div>
+        <div className="rounded-xl bg-muted/50 p-3">
+          <p className="text-2xl font-bold tabular-nums">{t.visit_median_pages ?? "–"}</p>
+          <p className="text-xs text-muted-foreground">Pages in a typical visit</p>
+        </div>
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No time counted yet. It starts from now.</p>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.area}>
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-medium">{r.name}</span>
+                <span className="shrink-0 tabular-nums">
+                  <b>{friendlyTime(r.secs)}</b>
+                  {r.perView !== null && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {friendlyTime(r.perView)} each
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.max(3, (r.secs / top) * 100)}%`,
+                    background: "var(--viz-3)",
+                  }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {since && <p className="mt-3 text-xs text-muted-foreground">Counting since {since}.</p>}
+    </Section>
+  );
+}
+
+function Glossary() {
+  return (
+    <Section title="What the words mean">
+      <dl className="space-y-2 text-sm">
+        {GLOSSARY.map((g) => (
+          <div key={g.word}>
+            <dt className="font-semibold">{g.word}</dt>
+            <dd className="text-muted-foreground">{g.means}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
 // ---- Pieces ----
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <div className={card}>
       <div className="mb-3">
@@ -277,12 +813,14 @@ function LiveNow({ a }: { a: Analytics }) {
             ))}
           </ChipRow>
           <ChipRow label="Came from">
-            {a.live.sources.map((x) => (
-              <Chip key={x.source}>
-                <Dot colour={sourceColour(x.source)} />
-                {sourceName(x.source)} <b className="tabular-nums">{x.n}</b>
-              </Chip>
-            ))}
+            {a.live.sources
+              .filter((x) => x.source !== "lovable")
+              .map((x) => (
+                <Chip key={x.source}>
+                  <Dot colour={sourceColour(x.source)} />
+                  {sourceName(x.source)} <b className="tabular-nums">{x.n}</b>
+                </Chip>
+              ))}
           </ChipRow>
         </div>
       )}
@@ -639,7 +1177,7 @@ function AdvertToOffer({ a, steps }: { a: Analytics; steps: AdvertSteps | null }
 // ---- Sources: TikTok vs Facebook vs … ----
 
 function Sources({ a, partial }: { a: Analytics; partial: boolean }) {
-  const rows = a.sources.filter((r) => r.visitors > 0 || r.signups > 0);
+  const rows = realSources(a).filter((r) => r.visitors > 0 || r.signups > 0);
   const maxVisitors = Math.max(1, ...rows.map((r) => r.visitors));
   return (
     <Section

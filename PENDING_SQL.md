@@ -11,6 +11,15 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 62. Analytics accuracy and timing (step 62, after step 60)
+
+- File: `drizzle/migrations/0108_analytics_timing.sql` (`sql-to-run/62_analytics_timing.sql`).
+  Rollback: `drizzle/migrations/0108_analytics_timing_down.sql`.
+- Added: 2026-12-22
+- Needed by: "How long people take to join" and "Time spent in the app" in
+  Admin → Analytics. Deletes visits from the Lovable editor (testing) and
+  stops counting them. Times only: no names or user ids.
+
 ### 61. Advert to offer counts (step 61, after step 60)
 
 - File: `drizzle/migrations/0107_advert_steps.sql` (`sql-to-run/61_advert_steps.sql`).

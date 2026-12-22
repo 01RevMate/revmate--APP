@@ -25,6 +25,7 @@ import { seo } from "@/lib/seo";
 import { FoundingSpotsNote } from "@/components/FoundingMember";
 import { getAttribution } from "@/lib/attribution";
 import { trackAdEvent } from "@/lib/tiktokPixel";
+import { markJoined } from "@/lib/siteAnalytics";
 
 const RESUME_TITLES = {
   swap: "Join free to send your swap",
@@ -187,6 +188,8 @@ function SignupPage() {
       );
       return;
     }
+    // How long this visit took to join (Admin → Analytics). Counts only.
+    markJoined();
     // Tells TikTok an ad led to a sign-up (only if the pixel was allowed; never for under-18s).
     if (birthDate && ageOn(birthDate) >= 18) trackAdEvent("CompleteRegistration");
     if (data.session) {
