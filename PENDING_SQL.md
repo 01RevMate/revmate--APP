@@ -11,15 +11,6 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 62. Analytics accuracy and timing (step 62, after step 60)
-
-- File: `drizzle/migrations/0108_analytics_timing.sql` (`sql-to-run/62_analytics_timing.sql`).
-  Rollback: `drizzle/migrations/0108_analytics_timing_down.sql`.
-- Added: 2026-12-22
-- Needed by: "How long people take to join" and "Time spent in the app" in
-  Admin → Analytics. Deletes visits from the Lovable editor (testing) and
-  stops counting them. Times only: no names or user ids.
-
 ### 61. Advert to offer counts (step 61, after step 60)
 
 - File: `drizzle/migrations/0107_advert_steps.sql` (`sql-to-run/61_advert_steps.sql`).
@@ -30,40 +21,11 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 - Daily anonymous counts of: opened an advert, tapped swap/offer/message,
   asked to join, came back after joining, sent. No advert, person or text.
 
-### 60. Admin → Analytics (step 60)
-
-- File: `drizzle/migrations/0106_admin_analytics.sql` (`sql-to-run/60_admin_analytics.sql`).
-  Rollback: `drizzle/migrations/0106_admin_analytics_down.sql`.
-- Added: 2026-12-20
-- Needed by: Admin → Analytics (live visitors, where people come from,
-  trends, new member journey, engagement). Until it runs the page says it
-  isn't set up yet and nothing else changes; page counting quietly does nothing.
-- Adds anonymous visit counts only (a random per-tab id held in memory, page
-  area, source, signed in or not). No user ids, IPs or device data; old rows
-  are deleted after 90 days.
-
-### 1. Phone push notifications (optional, needs a few setup steps)
-
-- File: `drizzle/migrations/0032_push_notifications.sql` (`sql-to-run/13_push_notifications.sql`).
-- Added: 2026-09-27
-- Needed by: the "Phone notifications" switch in Settings. Until this runs
-  (and the steps below are done) the switch doesn't appear and everything
-  else works normally.
-- Setup, once:
-  1. Run the SQL file above.
-  2. Create a set of Web Push keys (Lovable can do this: _"generate a VAPID
-     key pair for web push"_, or run `npx web-push generate-vapid-keys`).
-  3. Add these edge function secrets in Lovable Cloud / Supabase:
-     - `VAPID_PUBLIC_KEY` — the public key
-     - `VAPID_PRIVATE_KEY` — the private key
-     - `VAPID_SUBJECT` — `mailto:` followed by your email
-  4. Deploy the edge function `supabase/functions/send-push`.
-  5. Nothing else: since step 53 the database calls the function itself and
-     authorises each push with a single-use code, so no shared password is needed.
-- On iPhone, push only works once RevMate is added to the Home Screen
-  (Share → Add to Home Screen) and opened from there.
-
 ## Applied
+
+- 2026-12-22: Admin Analytics (0106, step 60) and analytics accuracy and
+  timing (0108, step 62), run by hand in the SQL editor. Files moved to
+  `sql-to-run/applied/`.
 
 ### K3. Admin → People details (step 59)
 
