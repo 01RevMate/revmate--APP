@@ -297,7 +297,7 @@ function ListingDetailPage() {
     // Just marked "Sold through RevMate": the advert is gone, but ask who bought it.
     if (pickBuyerFor) {
       return (
-        <div className="mx-auto max-w-3xl px-4 py-10">
+        <div className="mx-auto max-w-3xl px-4 pb-28 pt-4">
           <BuyerPickerDialog
             listingId={pickBuyerFor}
             open
@@ -578,6 +578,7 @@ function ListingDetailPage() {
         title={carName}
         headline={listing.headline}
         isOwner={isOwner}
+        keyFacts={listing.type === "car" ? <ListingSpecHighlights specs={listing} /> : undefined}
         swapAction={
           listing.type === "car" &&
           listing.open_to_swaps &&
@@ -627,7 +628,6 @@ function ListingDetailPage() {
         }
       />
 
-      {listing.type === "car" && <ListingSpecHighlights specs={listing} />}
       {fits && !isOwner && (
         <p className="mt-3 inline-flex items-center rounded-full bg-sky-600 px-3 py-1 text-xs font-bold text-white">
           Fits your {fits.nickname}
@@ -760,18 +760,7 @@ function ListingDetailPage() {
       )}
 
       {listing.profiles && (
-        <div className="mt-8 rounded-lg border border-border p-3">
-          <Link
-            to="/u/$username"
-            params={{ username: listing.profiles.username }}
-            className="flex items-center gap-3 rounded-md p-1 hover:bg-accent"
-          >
-            <Avatar photoUrl={listing.profiles.avatar_url} fallback={listing.profiles.username} />
-            <div>
-              <p className="text-xs text-muted-foreground">About the seller</p>
-              <p className="text-sm font-medium">{displayUsername(listing.profiles.username)}</p>
-            </div>
-          </Link>
+        <div className="mt-6 rounded-2xl border border-border p-3">
           {upgrade && <SellerTrust sellerId={listing.user_id} />}
           {!isOwner && listing.status === "active" && (
             <div className="mt-3">

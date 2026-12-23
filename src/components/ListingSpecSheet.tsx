@@ -37,31 +37,61 @@ type Specs = Partial<ListingSpecs> & { mileage?: number | null };
 /** The at-a-glance row under the title: year, miles, fuel, gearbox, engine, body. */
 export function ListingSpecHighlights({ specs }: { specs: Specs }) {
   const items = [
-    { icon: CalendarDays, text: specs.year ? String(specs.year) : null },
+    { icon: CalendarDays, label: "Year", text: specs.year ? String(specs.year) : null },
     {
       icon: Gauge,
+      label: "Mileage",
       text: specs.mileage != null ? `${specs.mileage.toLocaleString("en-GB")} mi` : null,
     },
-    { icon: Fuel, text: specs.fuel_type ? FUEL_LABELS[specs.fuel_type] : null },
+    { icon: Fuel, label: "Fuel", text: specs.fuel_type ? FUEL_LABELS[specs.fuel_type] : null },
     {
       icon: Cog,
+      label: "Gearbox",
       text: specs.transmission
         ? (TRANSMISSION_LABELS[specs.transmission] ?? "").replace(/ \(.*\)/, "")
         : null,
     },
-    { icon: Car, text: engineLabel(specs.engine_size_cc) },
-    { icon: Car, text: specs.body_type ? BODY_LABELS[specs.body_type] : null },
-  ].filter((item) => item.text);
+    { icon: Settings2, label: "Engine", text: engineLabel(specs.engine_size_cc) },
+    { icon: CarFront, label: "Body", text: specs.body_type ? BODY_LABELS[specs.body_type] : null },
+  ].filter((item): item is typeof item & { text: string } => !!item.text);
   if (items.length === 0) return null;
+  // Big-car-site key facts: icon, value, label, in a tidy grid.
   return (
-    <ul className="mt-3 flex flex-wrap gap-2">
-      {items.map((item, i) => (
+    <FactGrid
+      facts={items.map((item) => ({ icon: item.icon, label: item.label, value: item.text }))}
+    />
+  );
+}
+
+/** How many of 6 columns each fact spans, so rows are always full (5 = 3 + 2). */
+export function factSpans(count: number): number[] {
+  if (count <= 0) return [];
+  if (count === 1) return [6];
+  if (count === 2 || count === 4) return Array<number>(count).fill(3);
+  if (count === 5) return [2, 2, 2, 3, 3];
+  return Array<number>(count).fill(2);
+}
+
+const SPAN = { 2: "col-span-2", 3: "col-span-3", 6: "col-span-6" } as Record<number, string>;
+
+/** Key facts in a bordered grid: icon, value, small label. */
+export function FactGrid({
+  facts,
+}: {
+  facts: { icon: LucideIcon; label: string; value: string }[];
+}) {
+  if (facts.length === 0) return null;
+  const spans = factSpans(facts.length);
+  return (
+    <ul className="mt-4 grid grid-cols-6 gap-px overflow-hidden rounded-2xl border border-border bg-border">
+      {facts.map((f, i) => (
         <li
-          key={i}
-          className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium"
+          key={f.label}
+          className={`${SPAN[spans[i] ?? 2]} flex flex-col items-center gap-1 bg-card px-2 py-3 text-center`}
         >
-          <item.icon className="size-3.5 text-muted-foreground" />
-          {item.text}
+          <f.icon className="size-5 text-muted-foreground" aria-hidden />
+          <span className="break-words text-[14px] font-bold leading-tight">{f.value}</span>
+          <span className="text-[11px] text-muted-foreground">{f.label}</span>
         </li>
       ))}
     </ul>
