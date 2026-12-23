@@ -66,6 +66,8 @@ import {
 import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { ShareListingButton } from "@/components/ShareListingButton";
 import { AdvertStrengthCard } from "@/components/AdvertStrengthCard";
+import { CarCv } from "@/components/CarCv";
+import { AdminDailyFindButton } from "@/components/AdminDailyFind";
 import { BuySafely } from "@/components/BuySafely";
 import {
   fetchMyCurrentCars,
@@ -672,6 +674,7 @@ function ListingDetailPage() {
           )}
         </div>
       )}
+      {isAdmin && listing.status === "active" && <AdminDailyFindButton listingId={listing.id} />}
       {isOwner && <AdvertStrengthCard listing={asMarket} />}
       {isAuction(listing) && <AuctionPanel listing={listing} isOwner={isOwner} compact />}
       {isOwner && <BoostListingCard listingId={listing.id} status={listing.status} />}
@@ -705,6 +708,15 @@ function ListingDetailPage() {
             {listing.description}
           </p>
         </section>
+      )}
+
+      {listing.type === "car" && (
+        <CarCv
+          listingId={listing.id}
+          knownIssues={(listing as { known_issues?: string | null }).known_issues}
+          recentWork={(listing as { recent_work?: string | null }).recent_work}
+          isOwner={isOwner && listing.status === "active"}
+        />
       )}
 
       {listing.type === "car" && <CarDamageDisplay value={listing.damage_marks} />}

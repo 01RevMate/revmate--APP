@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { sendDueRelistReminders } from "@/lib/endReasons";
+import { nudgeMyWaitingChats } from "@/lib/growth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -265,6 +266,8 @@ export function NotificationCenter() {
     void supabase.rpc("send_my_car_reminders").then(() => undefined);
     // "Taking a break" advert relist nudges (0103).
     sendDueRelistReminders();
+    // One "someone is waiting for your reply" nudge per unanswered chat (0109).
+    nudgeMyWaitingChats();
     void supabase.rpc("send_my_resolve_prompts").then(() => undefined);
     // Close any finished auctions (0068) and tell winners and sellers.
     settleDueAuctions();

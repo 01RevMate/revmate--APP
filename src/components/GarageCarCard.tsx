@@ -53,6 +53,7 @@ import {
 } from "@/lib/garage";
 import { fetchListingsForGarageCar } from "@/lib/listings";
 import { createPost } from "@/lib/posts";
+import { ModelOwners } from "@/components/ModelOwners";
 import { SwitchPostDialog } from "@/components/SwitchPostDialog";
 import { uploadImage, validateImageFile } from "@/lib/uploads";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -486,6 +487,9 @@ export function GarageCarCard({
             </div>
           ))}
         </dl>
+        {isOwner && !isPrevious && car.make && car.model && (
+          <ModelOwners make={car.make} model={car.model} />
+        )}
         {(car.trim || car.transmission || car.mileage != null || car.spec) && (
           <p className="mt-2 text-sm text-muted-foreground">
             {[

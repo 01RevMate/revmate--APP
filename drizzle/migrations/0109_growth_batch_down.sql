@@ -1,0 +1,11 @@
+BEGIN;
+DROP FUNCTION IF EXISTS public.model_owner_count(text, text);
+DROP FUNCTION IF EXISTS public.set_listing_cv(uuid, text, text);
+ALTER TABLE public.listings DROP COLUMN IF EXISTS known_issues, DROP COLUMN IF EXISTS recent_work;
+DROP FUNCTION IF EXISTS public.nudge_my_waiting_chats();
+DROP TABLE IF EXISTS private.message_nudges;
+DROP FUNCTION IF EXISTS public.admin_waiting_first_posts();
+DROP FUNCTION IF EXISTS public.admin_set_daily_find(uuid, text);
+DROP FUNCTION IF EXISTS public.daily_find();
+DROP TABLE IF EXISTS public.daily_finds;
+COMMIT;

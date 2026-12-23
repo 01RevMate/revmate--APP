@@ -71,6 +71,7 @@ import { useMarketplaceFeatures } from "@/lib/marketplace";
 import { setVerifiedType, type VerifiedType } from "@/lib/social";
 import { useVerifiedProfiles } from "@/components/VerifiedBadge";
 import { AdminPeople } from "@/components/AdminPeople";
+import { AdminSayHi } from "@/components/AdminDailyFind";
 
 export const Route = createFileRoute("/admin")({
   // The server can't see the login (it's stored on the device), so this only
@@ -731,6 +732,7 @@ function AdminPage() {
         </section>
       )}
 
+      {section === "people" && <AdminSayHi />}
       {section === "people" && (
         <AdminPeople
           profiles={profilesQuery.data ?? []}

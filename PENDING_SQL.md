@@ -11,17 +11,18 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 61. Advert to offer counts (step 61, after step 60)
+### 63. Growth batch (step 63)
 
-- File: `drizzle/migrations/0107_advert_steps.sql` (`sql-to-run/61_advert_steps.sql`).
-  Rollback: `drizzle/migrations/0107_advert_steps_down.sql`.
-- Added: 2026-12-20
-- Needed by: the "Advert to offer" section and the "counts started on" date in
-  Admin → Analytics. Until it runs that section shows the offer totals only.
-- Daily anonymous counts of: opened an advert, tapped swap/offer/message,
-  asked to join, came back after joining, sent. No advert, person or text.
+- File: `drizzle/migrations/0109_growth_batch.sql` (`sql-to-run/63_growth_batch.sql`).
+  Rollback: `drizzle/migrations/0109_growth_batch_down.sql`.
+- Added: 2026-12-23
+- Needed by: Find of the day, Admin → People "Say hi to new people", the
+  one-off "someone is waiting for your reply" reminder, Car CV on adverts and
+  "N Golf owners on RevMate" in the garage. Before it runs these just don't show.
 
 ## Applied
+
+### 61. Advert to offer counts — applied 2026-12-23
 
 - 2026-12-22: Admin Analytics (0106, step 60) and analytics accuracy and
   timing (0108, step 62), run by hand in the SQL editor. Files moved to

@@ -231,3 +231,8 @@ Then confirm the send-push function returns a publicKey on a GET request.
 When something has run, move it to the "Applied" section of
 `PENDING_SQL.md` and its file into `sql-to-run/applied/` (or ask
 Claude/Lovable to do it).
+
+
+## Step 63: Growth batch
+
+Run `sql-to-run/63_growth_batch.sql` in the SQL editor exactly as written. It is additive and safe to re-run. It adds `daily_finds`, `private.message_nudges`, `listings.known_issues` and `listings.recent_work`, and the functions `daily_find`, `admin_set_daily_find`, `admin_waiting_first_posts`, `nudge_my_waiting_chats`, `set_listing_cv` and `model_owner_count`. Do not change any other code.

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { DailyFindCard } from "@/components/DailyFind";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, Clapperboard, Crown, Swords, Trophy } from "lucide-react";
 import { fetchActiveChallenge, fetchCarOfTheWeek } from "@/lib/engagement";
@@ -26,6 +27,7 @@ export function FeedHighlights() {
 
   return (
     <div className="space-y-3">
+      <DailyFindCard />
       {challenge && (
         // One slim line: the challenge page has the detail and the button.
         <Link
