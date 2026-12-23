@@ -26,6 +26,7 @@ import { FoundingSpotsNote } from "@/components/FoundingMember";
 import { getAttribution } from "@/lib/attribution";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { markJoined } from "@/lib/siteAnalytics";
+import { IN_APP_NAMES, useInAppBrowser } from "@/lib/inAppBrowser";
 
 const RESUME_TITLES = {
   swap: "Join free to send your swap",
@@ -220,6 +221,8 @@ function SignupPage() {
         ? () => setStep("start")
         : null;
   const advertSignup = isAdvertSignup(redirect);
+  // Google won't sign in inside Facebook, Instagram or TikTok's browser: email first there.
+  const inApp = useInAppBrowser();
   // Joining to act on someone's advert: say so, and that they'll come back to it.
   const resumeAction = redirect?.startsWith("/marketplace/")
     ? readThen(redirect.slice(redirect.indexOf("?") + 1 || redirect.length))
@@ -310,17 +313,24 @@ function SignupPage() {
         )}
 
       {step === "start" && (
-        <div className="mt-6 space-y-3">
-          <GoogleSignInButton redirect={redirect} onSignedIn={goOn} />
+        <div className="mt-6 flex flex-col gap-3">
+          <div className={inApp ? "order-2" : undefined}>
+            {inApp && (
+              <p className="mb-1.5 text-center text-xs text-muted-foreground">
+                Google sign-in needs Safari or Chrome, not {IN_APP_NAMES[inApp]}.
+              </p>
+            )}
+            <GoogleSignInButton redirect={redirect} onSignedIn={goOn} />
+          </div>
           <button
             type="button"
             onClick={() => setStep("birthday")}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className={`${inApp ? "order-1" : ""} flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90`}
           >
             <Mail className="size-5" aria-hidden />
             Continue with email
           </button>
-          <p className="pt-1 text-center text-xs leading-relaxed text-muted-foreground">
+          <p className="order-3 pt-1 text-center text-xs leading-relaxed text-muted-foreground">
             By joining you agree to our{" "}
             <Link to="/legal/terms" className="underline underline-offset-2">
               Terms

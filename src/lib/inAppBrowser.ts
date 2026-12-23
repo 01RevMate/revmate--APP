@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 // TikTok, Instagram, Facebook and Snapchat open links in their own built-in
 // browser. RevMate works there, but it can't be installed to the home screen
 // and some phone features (location, notifications) may be blocked, so we
@@ -22,3 +24,10 @@ export const IN_APP_NAMES: Record<NonNullable<InAppBrowser>, string> = {
   facebook: "Facebook",
   snapchat: "Snapchat",
 };
+
+/** The in-app browser this page is open in, once it has loaded (null on the server). */
+export function useInAppBrowser(): InAppBrowser {
+  const [app, setApp] = useState<InAppBrowser>(null);
+  useEffect(() => setApp(detectInAppBrowser()), []);
+  return app;
+}
