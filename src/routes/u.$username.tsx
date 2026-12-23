@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ProfileProgress } from "@/components/ProfileProgress";
+import { profileSteps } from "@/lib/profileProgress";
 import { readPendingAdvertDetails, takeSellAfterAdd } from "@/lib/pendingAdvert";
 import { MyAreaCard } from "@/components/MyAreaCard";
 import { ProfileBusinessCard } from "@/components/ProfileBusinessCard";
@@ -327,6 +329,25 @@ function GarageProfilePage() {
         <div className="mt-3">
           <SocialLinksDisplay profile={profile} />
         </div>
+        {isOwner && !editing && (
+          <ProfileProgress
+            steps={profileSteps({
+              avatarUrl: profile.avatar_url,
+              bio: profile.bio,
+              socials: [
+                profile.social_instagram,
+                profile.social_tiktok,
+                profile.social_youtube,
+                profile.social_facebook,
+                profile.social_x,
+                profile.social_snapchat,
+              ],
+              cars: garage ?? [],
+              postCount: posts?.length ?? 0,
+            })}
+            onEdit={() => setEditing(true)}
+          />
+        )}
         <ProfileStatsBar userId={profile.user_id} />
         <ProfileBadges userId={profile.user_id} />
 
@@ -359,10 +380,12 @@ function GarageProfilePage() {
                   car={car}
                   forSale={forSaleGarageCarIds.has(car.id)}
                   advertLabel={(() => {
-                    const adverts = (activeListings ?? []).filter((listing) => listing.garage_car_id === car.id);
+                    const adverts = (activeListings ?? []).filter(
+                      (listing) => listing.garage_car_id === car.id,
+                    );
                     const hasSwap = adverts.some((listing) => listing.open_to_swaps);
                     const hasSale = adverts.some((listing) => !listing.open_to_swaps);
-                    return hasSwap ? hasSale ? "Sale or swap" : "For swap" : "For sale";
+                    return hasSwap ? (hasSale ? "Sale or swap" : "For swap") : "For sale";
                   })()}
                 />
               ))}
@@ -374,9 +397,7 @@ function GarageProfilePage() {
           )}
           {previousGarageCars.length > 0 && (
             <div className="mt-5">
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
-                Previously owned
-              </h3>
+              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Previously owned</h3>
               <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
                 {previousGarageCars.map((car) => (
                   <div key={car.id} className="w-36 shrink-0 snap-start">
@@ -408,11 +429,7 @@ function GarageProfilePage() {
                 />
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    onClick={() => setAdding(true)}
-                  >
-                    + Add a car
-                  </Button>
+                  <Button onClick={() => setAdding(true)}>+ Add a car</Button>
                   {currentGarageCars.length > 0 && (
                     <PostingIdentitySwitcher
                       userId={user!.id}
@@ -724,7 +741,9 @@ function AddCarForm({
               setTrim(next.derivative);
               setEngine(next.engine);
               setFuelType(
-                next.fuelTypeCode ? garageFuelTypeForCatalogFuel(next.fuelTypeCode) : modelPowertrain(next.make, next.model),
+                next.fuelTypeCode
+                  ? garageFuelTypeForCatalogFuel(next.fuelTypeCode)
+                  : modelPowertrain(next.make, next.model),
               );
             }}
           />

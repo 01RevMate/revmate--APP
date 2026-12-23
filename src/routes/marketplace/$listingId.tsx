@@ -67,6 +67,7 @@ import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { ShareListingButton } from "@/components/ShareListingButton";
 import { AdvertStrengthCard } from "@/components/AdvertStrengthCard";
 import { CarCv } from "@/components/CarCv";
+import { MoreLikeThisLink } from "@/components/MoreLikeThisLink";
 import { CarConditionBadge } from "@/components/CarCondition";
 import { listingCondition } from "@/lib/carCondition";
 import { AdminDailyFindButton } from "@/components/AdminDailyFind";
@@ -782,6 +783,7 @@ function ListingDetailPage() {
       )}
 
       {!isOwner && listing.status === "active" && <BuySafely isCar={listing.type === "car"} />}
+      {listing.type === "car" && <MoreLikeThisLink listing={listing} />}
 
       {listing.profiles && (
         <div className="mt-6 rounded-2xl border border-border p-3">

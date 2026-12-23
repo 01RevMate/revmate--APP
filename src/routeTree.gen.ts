@@ -83,6 +83,8 @@ import { Route as StoreSlugRouteImport } from './routes/store/$slug'
 import { Route as TagsTagRouteImport } from './routes/tags.$tag'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as BusinessesBusinessIdBadgeDotsvgRouteImport } from './routes/businesses/$businessId_.badge[.]svg'
+import { Route as CarsForSaleMakeIndexRouteImport } from './routes/cars-for-sale.$make.index'
+import { Route as CarsForSaleMakeModelRouteImport } from './routes/cars-for-sale.$make.$model'
 import { Route as MarketplaceListingIdEditRouteImport } from './routes/marketplace/$listingId_.edit'
 import { Route as CarsMakeModelGenerationRouteImport } from './routes/cars/$make.$model.$generation'
 import { Route as UUsernameCarsCarIdRouteImport } from './routes/u.$username_.cars.$carId'
@@ -459,6 +461,16 @@ const BusinessesBusinessIdBadgeDotsvgRoute =
     path: '/businesses/$businessId/badge.svg',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CarsForSaleMakeIndexRoute = CarsForSaleMakeIndexRouteImport.update({
+  id: '/cars-for-sale/$make/',
+  path: '/cars-for-sale/$make/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarsForSaleMakeModelRoute = CarsForSaleMakeModelRouteImport.update({
+  id: '/cars-for-sale/$make/$model',
+  path: '/cars-for-sale/$make/$model',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceListingIdEditRoute =
   MarketplaceListingIdEditRouteImport.update({
     id: '/marketplace/$listingId_/edit',
@@ -551,7 +563,9 @@ export interface FileRoutesByFullPath {
   '/shops/': typeof ShopsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/businesses/$businessId/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
+  '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId/edit': typeof MarketplaceListingIdEditRoute
+  '/cars-for-sale/$make/': typeof CarsForSaleMakeIndexRoute
   '/cars/$make/$model/$generation': typeof CarsMakeModelGenerationRoute
   '/u/$username/cars/$carId': typeof UUsernameCarsCarIdRoute
 }
@@ -630,7 +644,9 @@ export interface FileRoutesByTo {
   '/shops': typeof ShopsIndexRoute
   '/store': typeof StoreIndexRoute
   '/businesses/$businessId/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
+  '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId/edit': typeof MarketplaceListingIdEditRoute
+  '/cars-for-sale/$make': typeof CarsForSaleMakeIndexRoute
   '/cars/$make/$model/$generation': typeof CarsMakeModelGenerationRoute
   '/u/$username/cars/$carId': typeof UUsernameCarsCarIdRoute
 }
@@ -710,7 +726,9 @@ export interface FileRoutesById {
   '/shops/': typeof ShopsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/businesses/$businessId_/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
+  '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId_/edit': typeof MarketplaceListingIdEditRoute
+  '/cars-for-sale/$make/': typeof CarsForSaleMakeIndexRoute
   '/cars/$make/$model/$generation': typeof CarsMakeModelGenerationRoute
   '/u/$username_/cars/$carId': typeof UUsernameCarsCarIdRoute
 }
@@ -791,7 +809,9 @@ export interface FileRouteTypes {
     | '/shops/'
     | '/store/'
     | '/businesses/$businessId/badge.svg'
+    | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId/edit'
+    | '/cars-for-sale/$make/'
     | '/cars/$make/$model/$generation'
     | '/u/$username/cars/$carId'
   fileRoutesByTo: FileRoutesByTo
@@ -870,7 +890,9 @@ export interface FileRouteTypes {
     | '/shops'
     | '/store'
     | '/businesses/$businessId/badge.svg'
+    | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId/edit'
+    | '/cars-for-sale/$make'
     | '/cars/$make/$model/$generation'
     | '/u/$username/cars/$carId'
   id:
@@ -949,7 +971,9 @@ export interface FileRouteTypes {
     | '/shops/'
     | '/store/'
     | '/businesses/$businessId_/badge.svg'
+    | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId_/edit'
+    | '/cars-for-sale/$make/'
     | '/cars/$make/$model/$generation'
     | '/u/$username_/cars/$carId'
   fileRoutesById: FileRoutesById
@@ -1026,7 +1050,9 @@ export interface RootRouteChildren {
   ShopsIndexRoute: typeof ShopsIndexRoute
   StoreIndexRoute: typeof StoreIndexRoute
   BusinessesBusinessIdBadgeDotsvgRoute: typeof BusinessesBusinessIdBadgeDotsvgRoute
+  CarsForSaleMakeModelRoute: typeof CarsForSaleMakeModelRoute
   MarketplaceListingIdEditRoute: typeof MarketplaceListingIdEditRoute
+  CarsForSaleMakeIndexRoute: typeof CarsForSaleMakeIndexRoute
   CarsMakeModelGenerationRoute: typeof CarsMakeModelGenerationRoute
   UUsernameCarsCarIdRoute: typeof UUsernameCarsCarIdRoute
 }
@@ -1551,6 +1577,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdBadgeDotsvgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cars-for-sale/$make/': {
+      id: '/cars-for-sale/$make/'
+      path: '/cars-for-sale/$make'
+      fullPath: '/cars-for-sale/$make/'
+      preLoaderRoute: typeof CarsForSaleMakeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cars-for-sale/$make/$model': {
+      id: '/cars-for-sale/$make/$model'
+      path: '/cars-for-sale/$make/$model'
+      fullPath: '/cars-for-sale/$make/$model'
+      preLoaderRoute: typeof CarsForSaleMakeModelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace/$listingId_/edit': {
       id: '/marketplace/$listingId_/edit'
       path: '/marketplace/$listingId/edit'
@@ -1671,7 +1711,9 @@ const rootRouteChildren: RootRouteChildren = {
   ShopsIndexRoute: ShopsIndexRoute,
   StoreIndexRoute: StoreIndexRoute,
   BusinessesBusinessIdBadgeDotsvgRoute: BusinessesBusinessIdBadgeDotsvgRoute,
+  CarsForSaleMakeModelRoute: CarsForSaleMakeModelRoute,
   MarketplaceListingIdEditRoute: MarketplaceListingIdEditRoute,
+  CarsForSaleMakeIndexRoute: CarsForSaleMakeIndexRoute,
   CarsMakeModelGenerationRoute: CarsMakeModelGenerationRoute,
   UUsernameCarsCarIdRoute: UUsernameCarsCarIdRoute,
 }

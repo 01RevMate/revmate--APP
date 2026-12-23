@@ -53,6 +53,7 @@ import {
 } from "@/lib/garage";
 import { fetchListingsForGarageCar } from "@/lib/listings";
 import { createPost } from "@/lib/posts";
+import { GarageCarCv } from "@/components/GarageCarCv";
 import { ModelOwners } from "@/components/ModelOwners";
 import { SwitchPostDialog } from "@/components/SwitchPostDialog";
 import { uploadImage, validateImageFile } from "@/lib/uploads";
@@ -487,6 +488,7 @@ export function GarageCarCard({
             </div>
           ))}
         </dl>
+        <GarageCarCv car={car} mods={mods?.length ?? 0} photos={photos?.length ?? 0} />
         {isOwner && !isPrevious && car.make && car.model && (
           <ModelOwners make={car.make} model={car.model} />
         )}

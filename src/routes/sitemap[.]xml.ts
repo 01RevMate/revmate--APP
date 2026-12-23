@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { absoluteUrl, pickShareImage } from "@/lib/seo";
 import { carPath, type Car } from "@/lib/cars";
 import { looseRpc } from "@/lib/publicProfiles";
+import { fetchForSalePaths } from "@/lib/makeModelPages";
 
 // Pages anyone can open without an account: static pages, every live
 // listing (with photos, for Google Images), car research pages, upcoming
@@ -126,7 +127,14 @@ export const Route = createFileRoute("/sitemap.xml")({
         const { data: profileRows } = await looseRpc("public_profile_handles", { max_rows: 5000 });
         const profiles = profileRows as { username: string; created_at: string }[] | null;
 
+        // "Used <make> <model> for sale" pages that have live adverts right now.
+        const forSale = await fetchForSalePaths().catch(() => [] as string[]);
+
         const urls = [
+          ...forSale.map(
+            (path) =>
+              `<url><loc>${escapeXml(absoluteUrl(path))}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`,
+          ),
           ...STATIC_PAGES.map(
             (page) =>
               `<url><loc>${escapeXml(absoluteUrl(page.path))}</loc><changefreq>${page.changefreq}</changefreq><priority>${page.priority}</priority></url>`,
