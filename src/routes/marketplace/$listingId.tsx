@@ -68,6 +68,8 @@ import { ShareListingButton } from "@/components/ShareListingButton";
 import { AdvertStrengthCard } from "@/components/AdvertStrengthCard";
 import { CarCv } from "@/components/CarCv";
 import { MoreLikeThisLink } from "@/components/MoreLikeThisLink";
+import { BreakerParts } from "@/components/BreakerParts";
+import { isBreaking } from "@/lib/breaking";
 import { CarConditionBadge } from "@/components/CarCondition";
 import { listingCondition } from "@/lib/carCondition";
 import { AdminDailyFindButton } from "@/components/AdminDailyFind";
@@ -331,6 +333,7 @@ function ListingDetailPage() {
   const isOwner = user?.id === listing.user_id;
   const watched = watchIds?.has(listing.id) ?? false;
   const asMarket = listing as unknown as MarketListing;
+  const breaking = isBreaking(listing);
   const guide = listing.type === "car" ? priceGuide(asMarket, marketListings ?? []) : null;
   const similar = similarListings(asMarket, marketListings ?? []);
   const fits = fitsMyCar(asMarket, myCars);
@@ -548,17 +551,20 @@ function ListingDetailPage() {
               label
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
             />
-            {listing.type === "car" && !listing.open_to_swaps && !isAuction(listing) && (
-              <Link
-                to="/marketplace/$listingId/edit"
-                params={{ listingId: listing.id }}
-                search={{ swap: true }}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
-              >
-                <ArrowLeftRight className="size-4" />
-                Make swap
-              </Link>
-            )}
+            {listing.type === "car" &&
+              !listing.open_to_swaps &&
+              !isAuction(listing) &&
+              !breaking && (
+                <Link
+                  to="/marketplace/$listingId/edit"
+                  params={{ listingId: listing.id }}
+                  search={{ swap: true }}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
+                >
+                  <ArrowLeftRight className="size-4" />
+                  Make swap
+                </Link>
+              )}
             <button
               type="button"
               onClick={() => setManageOpen(true)}
@@ -580,7 +586,7 @@ function ListingDetailPage() {
       />
 
       {(() => {
-        const condition = listingCondition(listing);
+        const condition = breaking ? null : listingCondition(listing);
         return condition ? (
           <CarConditionBadge condition={condition} size="lg" className="mt-3" />
         ) : null;
@@ -646,7 +652,19 @@ function ListingDetailPage() {
           Fits your {fits.nickname}
         </p>
       )}
-      {guide && <PriceGuideBadge guide={guide} price={listing.price} />}
+      {guide && !breaking && <PriceGuideBadge guide={guide} price={listing.price} />}
+
+      {breaking && (
+        <BreakerParts
+          listingId={listing.id}
+          isOwner={isOwner}
+          active={listing.status === "active"}
+          onAsk={(text) => {
+            openMessageDialog();
+            setMessageBody(text);
+          }}
+        />
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {market && listing.views_count > 0 && (
@@ -720,7 +738,7 @@ function ListingDetailPage() {
         </section>
       )}
 
-      {listing.type === "car" && (
+      {listing.type === "car" && !breaking && (
         <CarCv
           listingId={listing.id}
           knownIssues={(listing as { known_issues?: string | null }).known_issues}
@@ -729,7 +747,7 @@ function ListingDetailPage() {
         />
       )}
 
-      {listing.type === "car" && <CarDamageDisplay value={listing.damage_marks} />}
+      {listing.type === "car" && !breaking && <CarDamageDisplay value={listing.damage_marks} />}
 
       {listing.open_to_swaps && listing.swap_wanted && (
         <div className="mt-6">
@@ -782,7 +800,9 @@ function ListingDetailPage() {
         </Link>
       )}
 
-      {!isOwner && listing.status === "active" && <BuySafely isCar={listing.type === "car"} />}
+      {!isOwner && listing.status === "active" && (
+        <BuySafely isCar={listing.type === "car" && !breaking} />
+      )}
       {listing.type === "car" && <MoreLikeThisLink listing={listing} />}
 
       {listing.profiles && (
@@ -809,7 +829,7 @@ function ListingDetailPage() {
               className="mt-1.5 w-full border border-input hover:bg-accent"
             />
           )}
-          {upgrade && !isOwner && listing.status === "active" && (
+          {upgrade && !isOwner && listing.status === "active" && !breaking && (
             <div className="mt-3" id="make-offer">
               <OfferPanel
                 listing={listing}

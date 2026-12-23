@@ -2,6 +2,7 @@
 // Pure, so Admin → Promote can show exactly what a link will count as.
 //   /marketplace?type=car&swaps=true → browse-swaps
 //   /marketplace?type=car&sale=true  → browse-sale
+//   /marketplace?breaking=true       → browse-breaking
 //   /marketplace/<advert id>         → advert
 //   anything else                     → its first path part ("/sell-free" → sell-free, "/" → home)
 
@@ -24,6 +25,7 @@ export function linkCampaign(pathname: string, search: URLSearchParams): string 
       const yes = (k: string) => search.get(k) === "true";
       if (yes("swaps")) return "browse-swaps";
       if (yes("sale")) return "browse-sale";
+      if (yes("breaking")) return "browse-breaking";
     }
   }
   // Challenge links: /c/stancesunday → ch-stancesunday

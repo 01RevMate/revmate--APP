@@ -8,6 +8,7 @@ const logo = readFileSync(new URL("./og-logo.png", import.meta.url)).toString("b
 
 // [file, headline, line under it, chips, link shown, glow colour]
 const CARDS = [
+  ["og-breaking", "Breaking a car?", "One advert, every part. Paste your list and tick parts off as they sell.", ["Parts lists", "Sold tracker", "Breaker yards"], "revmate.co.uk/go/breaking", "#ea580c"],
   ["og-parts", "Sell your car parts free", "Wheels, seats, lights, spares. Buyers message you in the app.", ["Parts & spares", "No fees", "UK buyers"], "revmate.co.uk/go/parts", "#f97316"],
   ["og-showcase", "Show off your car", "Post your build. Get likes, comments and followers.", ["Photos", "Mods", "Car people"], "revmate.co.uk/go/showcase", "#ec4899"],
   ["og-groups", "Start a car group", "For your club, your make or your meet crew. Free.", ["Clubs", "Meets", "Chat"], "revmate.co.uk/go/groups", "#22c55e"],

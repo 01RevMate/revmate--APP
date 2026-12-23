@@ -1,3 +1,4 @@
+import { isBreaking, useBreakingFeature } from "@/lib/breaking";
 import { useEffect, useMemo, useState } from "react";
 import { isSaleCapable } from "@/lib/dealIntent";
 import { parseMarketSearch, type MarketUrlSearch } from "@/lib/marketSearch";
@@ -11,6 +12,7 @@ import {
   CarFront,
   LayoutGrid,
   Wrench,
+  Hammer,
   Bookmark,
   Heart,
   HelpCircle,
@@ -117,6 +119,16 @@ export const Route = createFileRoute("/marketplace/")({
     const q = (match.search ?? {}) as MarketUrlSearch;
     const swaps = q.swaps === true;
     const sale = q.sale === true;
+    const breaking = q.breaking === true;
+    if (breaking)
+      return seo({
+        jsonLd: listingItemList(loaderData ?? null, "Cars being broken for parts on RevMate"),
+        title: "Cars being broken for parts in the UK — RevMate",
+        description:
+          "Cars being broken for parts by UK owners and breaker yards. Every part with a price, and you can see what's already sold. Message the seller free.",
+        path: "/marketplace",
+        image: "/og-breaking.png",
+      });
     return seo({
       jsonLd: listingItemList(loaderData ?? null, "Cars and parts for sale on RevMate"),
       title: swaps
@@ -141,7 +153,8 @@ function MarketplacePage() {
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
   const queryClient = useQueryClient();
-  const { type, swaps, sale } = Route.useSearch();
+  const { type, swaps, sale, breaking } = Route.useSearch();
+  const breakingOn = useBreakingFeature();
   const market = useMarketplaceFeatures();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("best");
@@ -224,6 +237,8 @@ function MarketplacePage() {
     const list = (listings ?? []).filter((listing) => {
       const gaps: string[] = [];
       if (type && listing.type !== type) return false;
+      // Cars being broken only show on Breaking (and All), never as whole cars.
+      if (breaking ? !isBreaking(listing) : type === "car" && isBreaking(listing)) return false;
       if (swaps && !listing.open_to_swaps) return false;
       if (sale && !isSaleCapable(listing)) return false;
       if (watchlistOnly && !watchIds?.has(listing.id)) return false;
@@ -296,6 +311,7 @@ function MarketplacePage() {
     type,
     swaps,
     sale,
+    breaking,
     carFiltersOn,
     partFiltersOn,
     watchlistOnly,
@@ -425,14 +441,23 @@ function MarketplacePage() {
           </p>
         </div>
         {/* Selling is one small button, not a banner: the cars come first. */}
-        <button
-          type="button"
-          onClick={guardSell}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm active:scale-95"
-        >
-          <Plus className="size-4" />{" "}
-          {swaps ? "Swap yours" : type === "part" ? "Sell a part" : "Sell"}
-        </button>
+        {breaking ? (
+          <Link
+            to="/sell-breaking"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm active:scale-95"
+          >
+            <Plus className="size-4" /> List a breaker
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={guardSell}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm active:scale-95"
+          >
+            <Plus className="size-4" />{" "}
+            {swaps ? "Swap yours" : type === "part" ? "Sell a part" : "Sell"}
+          </button>
+        )}
       </header>
 
       {/* Sticky so the search is always one thumb away while scrolling. */}
@@ -450,18 +475,24 @@ function MarketplacePage() {
         <div
           role="tablist"
           aria-label="What are you looking for?"
-          className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1"
+          className={`grid ${breakingOn ? "grid-cols-5" : "grid-cols-4"} gap-1 rounded-xl bg-muted p-1`}
         >
           {(
             [
               [undefined, "All", LayoutGrid],
               ["car", "Cars", CarFront],
               ["part", "Parts", Wrench],
+              ...(breakingOn ? ([["breaking", "Breaking", Hammer]] as const) : []),
               ["swap", "Swaps", ArrowLeftRight],
             ] as const
           ).map(([value, label, Icon]) => {
             const active =
-              !watchlistOnly && (value === "swap" ? !!swaps : !swaps && type === value);
+              !watchlistOnly &&
+              (value === "swap"
+                ? !!swaps
+                : value === "breaking"
+                  ? !!breaking
+                  : !swaps && !breaking && type === value);
             return (
               <Link
                 key={label}
@@ -469,10 +500,16 @@ function MarketplacePage() {
                 aria-selected={active}
                 to="/marketplace"
                 search={
-                  value === "swap" ? { type: "car", swaps: true } : value ? { type: value } : {}
+                  value === "swap"
+                    ? { type: "car", swaps: true }
+                    : value === "breaking"
+                      ? { type: "car", breaking: true }
+                      : value
+                        ? { type: value }
+                        : {}
                 }
                 onClick={() => setWatchlistOnly(false)}
-                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition-colors ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`flex min-h-11 items-center justify-center rounded-lg font-bold transition-colors ${breakingOn ? "flex-col gap-0.5 text-[11px]" : "gap-1.5 text-sm"} ${active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <Icon className="size-4" />
                 {label}
@@ -485,7 +522,7 @@ function MarketplacePage() {
       {/* Filters scroll away with the page so more cars fit on screen. */}
       <div className="space-y-4 border-b border-border pb-4">
         <div className="filter-scroll -mx-3 -mt-1 mb-1 flex gap-2 overflow-x-auto px-3 py-3 [&::-webkit-scrollbar]:hidden">
-          {type === "car" && !swaps && (
+          {type === "car" && !swaps && !breaking && (
             // Cars you can buy: For sale, or Sale or swap (not swap-only).
             <Link
               to="/marketplace"

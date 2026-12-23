@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPartsSummaries, isBreaking } from "@/lib/breaking";
 import { formatDistanceToNowStrict } from "date-fns";
-import { Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown } from "lucide-react";
+import { Camera, Eye, Gavel, Heart, MapPin, Star, TrendingDown, Wrench } from "lucide-react";
 import {
   formatPrice,
   hasRecentPriceDrop,
@@ -52,6 +54,13 @@ export function MarketListingCard({
   const catalog = listing.cars;
   const drop = hasRecentPriceDrop(listing);
   const intent = dealIntent(listing);
+  const breaking = isBreaking(listing);
+  const { data: partsLeft } = useQuery({
+    queryKey: ["breaker-summary", listing.id],
+    queryFn: async () => (await fetchPartsSummaries([listing.id])).get(listing.id) ?? null,
+    enabled: breaking,
+    staleTime: 60_000,
+  });
   const wants =
     listing.type === "car" && listing.open_to_swaps ? wantsLine(listing.swap_wanted) : null;
   const featured = isFeatured(listing);
@@ -118,6 +127,11 @@ export function MarketListingCard({
                   Your ad
                 </Badge>
               ),
+              breaking && (
+                <Badge key="breaking" className="bg-orange-600 text-white">
+                  <Wrench className="size-2.5" /> Breaking
+                </Badge>
+              ),
               listing.type === "car" && listing.open_to_swaps && (
                 <IntentBadge key="intent" intent={intent} />
               ),
@@ -143,7 +157,7 @@ export function MarketListingCard({
           })()}
           {/* How it runs is too important to lose to the one-badge rule. */}
           {(() => {
-            const condition = listingCondition(listing);
+            const condition = breaking ? null : listingCondition(listing);
             return condition ? (
               <CarConditionBadge condition={condition} className="absolute bottom-1.5 left-1.5" />
             ) : null;
@@ -175,9 +189,11 @@ export function MarketListingCard({
         <div className="flex flex-1 flex-col p-2.5">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl">
-              {listing.type === "car" && listing.open_to_swaps
-                ? intentPriceLabel(intent, listing.price)
-                : formatPrice(listing.price)}
+              {breaking
+                ? "Breaking"
+                : listing.type === "car" && listing.open_to_swaps
+                  ? intentPriceLabel(intent, listing.price)
+                  : formatPrice(listing.price)}
             </span>
             {drop && (
               <span className="text-xs text-muted-foreground line-through">
@@ -185,10 +201,16 @@ export function MarketListingCard({
               </span>
             )}
           </div>
+          {breaking && partsLeft && (
+            <p className="text-[11px] font-bold text-primary">
+              {partsLeft.left} part{partsLeft.left === 1 ? "" : "s"} left
+              {partsLeft.from != null ? ` · from ${formatPrice(partsLeft.from)}` : ""}
+            </p>
+          )}
           {saving > 0 && (
             <p className="text-[11px] font-bold text-red-600">Save {formatPrice(saving)}</p>
           )}
-          {guide && guide.tone !== "high" && <PriceGuideBadge guide={guide} compact />}
+          {!breaking && guide && guide.tone !== "high" && <PriceGuideBadge guide={guide} compact />}
           <p className="mt-0.5 line-clamp-1 text-sm font-medium">{listing.title}</p>
           {wants && <p className="line-clamp-1 text-xs font-medium text-primary">Wants: {wants}</p>}
           <p className="line-clamp-1 text-xs text-muted-foreground">

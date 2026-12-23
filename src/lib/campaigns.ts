@@ -8,6 +8,7 @@ export type CampaignLink =
   | "/ev-chargers"
   | "/sell"
   | "/sell-free"
+  | "/sell-breaking"
   | "/swap-free"
   | "/meets"
   | "/marketplace"
@@ -38,6 +39,7 @@ const CAMPAIGN_IMAGES: Record<string, string> = {
   sell: "/og-sell-free.png",
   swap: "/og-swap-free.png",
   parts: "/og-parts.png",
+  breaking: "/og-breaking.png",
   showcase: "/og-showcase.png",
   groups: "/og-groups.png",
   meets: "/og-groups.png",
@@ -111,6 +113,21 @@ export const CAMPAIGNS: Campaign[] = [
     // Opens the parts form (sign up first if needed).
     to: "/sell",
     search: { part: true },
+    signUpFirst: true,
+  },
+  {
+    slug: "breaking",
+    emoji: "🔧",
+    headline: "Breaking a car? One advert, every part",
+    sub: "Paste your parts list with prices and tick parts off as they sell. Free, for private breakers and breaker yards.",
+    points: [
+      "Paste your list, it fills itself in",
+      "Buyers ask about a part in one tap",
+      "Track what's sold and what's left",
+    ],
+    cta: "List your breaker",
+    // Opens the breaking form (sign up first if needed).
+    to: "/sell-breaking",
     signUpFirst: true,
   },
   {

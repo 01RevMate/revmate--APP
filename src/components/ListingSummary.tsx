@@ -21,6 +21,7 @@ import { FactGrid } from "@/components/ListingSpecSheet";
 import { auctionEnded, timeLeft, type AuctionFields } from "@/lib/auctions";
 import { CONDITION_LABELS, fetchSellerStats } from "@/lib/marketDeals";
 import { formatPrice } from "@/lib/marketplace";
+import { isBreaking } from "@/lib/breaking";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { swapValueLabel } from "@/lib/swapAdvert";
 
@@ -92,11 +93,13 @@ export function ListingSummary({
     retry: false,
   });
 
-  const price = auction
-    ? formatPrice(listing.current_bid ?? listing.start_price ?? listing.price)
-    : listing.type === "car" && listing.open_to_swaps
-      ? intentPriceLabel(dealIntent(listing), listing.price)
-      : formatPrice(listing.price);
+  const price = isBreaking(listing)
+    ? "Breaking for parts"
+    : auction
+      ? formatPrice(listing.current_bid ?? listing.start_price ?? listing.price)
+      : listing.type === "car" && listing.open_to_swaps
+        ? intentPriceLabel(dealIntent(listing), listing.price)
+        : formatPrice(listing.price);
   const swapHead =
     !auction && listing.type === "car" && listing.open_to_swaps
       ? intentHeadline(dealIntent(listing), listing.price, listing.swap_wanted)

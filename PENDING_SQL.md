@@ -11,6 +11,14 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
+### 67. Breaking cars — `sql-to-run/67_breaking.sql`
+
+Adds `listings.breaking` and the `breaker_parts` table (parts with price and
+Available / Reserved / Sold), readable wherever the advert is, changeable only
+by its owner, max 150 per advert. Also makes sure an advert can only show a
+business its poster owns. Until it runs, the Breaking tab and form stay hidden.
+Rollback: `drizzle/migrations/0113_breaking_down.sql`.
+
 ## Applied
 
 ### 66. Phone buzz limits opt-in — applied 2026-12-23

@@ -36,6 +36,7 @@ import { Route as RevsRouteImport } from './routes/revs'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SellRouteImport } from './routes/sell'
+import { Route as SellBreakingRouteImport } from './routes/sell-breaking'
 import { Route as SellFreeRouteImport } from './routes/sell-free'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
@@ -222,6 +223,11 @@ const SearchRoute = SearchRouteImport.update({
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SellBreakingRoute = SellBreakingRouteImport.update({
+  id: '/sell-breaking',
+  path: '/sell-breaking',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SellFreeRoute = SellFreeRouteImport.update({
@@ -516,6 +522,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
   '/sell': typeof SellRoute
+  '/sell-breaking': typeof SellBreakingRoute
   '/sell-free': typeof SellFreeRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
@@ -597,6 +604,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
   '/sell': typeof SellRoute
+  '/sell-breaking': typeof SellBreakingRoute
   '/sell-free': typeof SellFreeRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
@@ -679,6 +687,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/search': typeof SearchRoute
   '/sell': typeof SellRoute
+  '/sell-breaking': typeof SellBreakingRoute
   '/sell-free': typeof SellFreeRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
@@ -762,6 +771,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/search'
     | '/sell'
+    | '/sell-breaking'
     | '/sell-free'
     | '/settings'
     | '/shop'
@@ -843,6 +853,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/search'
     | '/sell'
+    | '/sell-breaking'
     | '/sell-free'
     | '/settings'
     | '/shop'
@@ -924,6 +935,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/search'
     | '/sell'
+    | '/sell-breaking'
     | '/sell-free'
     | '/settings'
     | '/shop'
@@ -1006,6 +1018,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SearchRoute: typeof SearchRoute
   SellRoute: typeof SellRoute
+  SellBreakingRoute: typeof SellBreakingRoute
   SellFreeRoute: typeof SellFreeRoute
   SettingsRoute: typeof SettingsRoute
   ShopRoute: typeof ShopRoute
@@ -1246,6 +1259,13 @@ declare module '@tanstack/react-router' {
       path: '/sell'
       fullPath: '/sell'
       preLoaderRoute: typeof SellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sell-breaking': {
+      id: '/sell-breaking'
+      path: '/sell-breaking'
+      fullPath: '/sell-breaking'
+      preLoaderRoute: typeof SellBreakingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sell-free': {
@@ -1667,6 +1687,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SearchRoute: SearchRoute,
   SellRoute: SellRoute,
+  SellBreakingRoute: SellBreakingRoute,
   SellFreeRoute: SellFreeRoute,
   SettingsRoute: SettingsRoute,
   ShopRoute: ShopRoute,

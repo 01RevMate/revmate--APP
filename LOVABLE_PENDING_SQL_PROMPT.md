@@ -248,3 +248,16 @@ Run `sql-to-run/65_car_condition.sql` in the SQL editor exactly as written. It o
 ## Step 66: Phone buzz limits opt-in
 
 Run `sql-to-run/66_push_prefs.sql` in the SQL editor exactly as written. It adds `public.push_prefs` (members read and write their own row only) and replaces `private.push_allowed`. Do not change any other code.
+
+---
+
+## Prompt E10 — Breaking cars (step 67)
+
+Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
+`sql-to-run/67_breaking.sql`, press Run). Or ask Lovable:
+
+```
+Run sql-to-run/67_breaking.sql on the connected database exactly as
+committed. Don't change any app code. Then confirm the column
+public.listings.breaking and the table public.breaker_parts exist.
+```

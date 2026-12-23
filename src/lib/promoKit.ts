@@ -39,6 +39,20 @@ export const PROMO_LINKS: PromoLink[] = [
     image: "/og-parts.png",
   },
   {
+    id: "breaking",
+    label: "Breaking a car",
+    hint: "One advert, every part, sold tracker",
+    path: "/go/breaking",
+    image: "/og-breaking.png",
+  },
+  {
+    id: "browse-breaking",
+    label: "Cars being broken",
+    hint: "Buy & Sell → Breaking",
+    path: "/marketplace?type=car&breaking=true",
+    image: "/og-breaking.png",
+  },
+  {
     id: "swap-free",
     label: "Swap your car",
     hint: "Post a car for swaps",
@@ -172,6 +186,27 @@ export const PROMO_POSTS: PromoPost[] = [
     text: "You can put these on RevMate for free too, more people will see them: {link}",
   },
   {
+    id: "breaking-group",
+    group: "Selling",
+    title: "Group post: breaking a car",
+    linkId: "breaking",
+    text: "Breaking a car? Put it on RevMate free. One advert for the car, paste your parts list with prices and it fills itself in. Buyers tap the part they want to message you, and you tick parts off as they sell. Works for breaker yards too.\n\n{link}",
+  },
+  {
+    id: "breaking-reply",
+    group: "Selling",
+    title: "Reply to someone breaking a car",
+    linkId: "breaking",
+    text: "Stick this on RevMate too, free. Paste your list and it makes a parts advert you can tick off as things sell: {link}",
+  },
+  {
+    id: "breaking-buyers",
+    group: "Selling",
+    title: "Group post: looking for parts?",
+    linkId: "browse-breaking",
+    text: "Looking for parts? RevMate has a Breaking section: cars being broken, every part with a price, and you can see what's already gone. Free to browse.\n\n{link}",
+  },
+  {
     id: "swap-group",
     group: "Swaps",
     title: "Group post: swap your car",
@@ -256,7 +291,14 @@ export function fillPost(post: PromoPost, channel: PromoChannel): string {
 
 export type AdPlatform = "tiktok" | "instagram";
 export type AdDestinationId =
-  "browse-swaps" | "browse-sale" | "one-car" | "sell-free" | "swap-free" | "bio";
+  | "browse-swaps"
+  | "browse-sale"
+  | "browse-breaking"
+  | "one-car"
+  | "sell-free"
+  | "swap-free"
+  | "breaking"
+  | "bio";
 
 export type AdDestination = {
   id: AdDestinationId;
@@ -283,6 +325,13 @@ export const AD_DESTINATIONS: AdDestination[] = [
     path: "/marketplace?type=car&sale=true",
   },
   {
+    id: "browse-breaking",
+    label: "Browse breakers",
+    hint: "Cars being broken, with their parts",
+    group: "Browse",
+    path: "/marketplace?type=car&breaking=true",
+  },
+  {
     id: "one-car",
     label: "One specific car",
     hint: "Straight to that advert",
@@ -302,6 +351,13 @@ export const AD_DESTINATIONS: AdDestination[] = [
     hint: "The /swap-free page",
     group: "Create a listing",
     path: "/swap-free",
+  },
+  {
+    id: "breaking",
+    label: "List a breaker",
+    hint: "The /go/breaking page",
+    group: "Create a listing",
+    path: "/go/breaking",
   },
   {
     id: "bio",

@@ -47,7 +47,7 @@ describe("promote kit", () => {
       expect(PROMO_LINKS.some((l) => l.id === post.linkId)).toBe(true);
       const text = fillPost(post, "whatsapp");
       expect(text).not.toContain("{link}");
-      expect(text).toContain("?via=wa");
+      expect(text).toMatch(/[?&]via=wa\b/);
     }
   });
 });
