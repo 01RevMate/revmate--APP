@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { RevMeter } from "@/components/RevMeter";
+import { postStrength } from "@/lib/revLevel";
 import { toast } from "sonner";
 import {
   BarChart3,
@@ -371,6 +373,14 @@ export function PostComposer({
     }
   }
 
+  // A small rev meter next to Post: photos, a few words, the car and a hashtag rev it up.
+  const strength = postStrength({
+    text: body,
+    photos: images.length,
+    video: !!video,
+    car: !!(postingAs || carId || carTag.make),
+  });
+  const showMeter = !helpPost && !pollOptions && (!!body.trim() || images.length > 0 || !!video);
   return (
     <form
       onSubmit={handleSubmit}
@@ -700,13 +710,22 @@ export function PostComposer({
         </div>
       )}
 
-      <p className="text-xs text-muted-foreground">
-        {helpPost && diagnosticsOn && initialIssueSystem
-          ? "This goes in Problems & fixes so owners who've had it can reply. A photo helps a lot. Edit anything you like."
-          : helpPost
-            ? "Tap Ask owners, then pick which part of the car it's about."
-            : "Tap Post to choose where this appears — Discussion, Diagnostics, Showcase and more."}
-      </p>
+      {showMeter ? (
+        <div className="flex items-center gap-2">
+          <RevMeter score={strength.score} size={34} showNumber={false} label="Post strength" />
+          <p className="text-xs text-muted-foreground">
+            {strength.tip ?? "Full revs. Ready to post 🏁"}
+          </p>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {helpPost && diagnosticsOn && initialIssueSystem
+            ? "This goes in Problems & fixes so owners who've had it can reply. A photo helps a lot. Edit anything you like."
+            : helpPost
+              ? "Tap Ask owners, then pick which part of the car it's about."
+              : "Tap Post to choose where this appears — Discussion, Diagnostics, Showcase and more."}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {!requiredCarIdentity && (
@@ -801,7 +820,7 @@ export function PostComposer({
         <button
           type="submit"
           disabled={saving || !body.trim() || !pollReady || (requiredCarIdentity && !postingAs)}
-          className="ml-auto min-h-9 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 dark:shadow-[0_0_18px_-4px_rgba(255,255,255,0.25)]"
+          className={`ml-auto min-h-9 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 dark:shadow-[0_0_18px_-4px_rgba(255,255,255,0.25)]`}
         >
           {saving ? "Posting…" : helpPost ? "Ask owners" : "Post"}
         </button>

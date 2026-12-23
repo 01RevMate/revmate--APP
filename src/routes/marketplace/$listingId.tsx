@@ -633,7 +633,7 @@ function ListingDetailPage() {
           Fits your {fits.nickname}
         </p>
       )}
-      {guide && <PriceGuideBadge guide={guide} />}
+      {guide && <PriceGuideBadge guide={guide} price={listing.price} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {market && listing.views_count > 0 && (

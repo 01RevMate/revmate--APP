@@ -1,5 +1,15 @@
+import { RevMeter } from "@/components/RevMeter";
+import { revLevel } from "@/lib/revLevel";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Circle, ClipboardCheck, Loader2, LocateFixed, MapPin, Search } from "lucide-react";
+import {
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Search,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   CONDITION_LABELS,
@@ -102,7 +112,11 @@ export function LocationField({
         disabled={busy || locating}
         className="flex min-h-10 items-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"
       >
-        {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className="size-4" />}
+        {locating ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <LocateFixed className="size-4" />
+        )}
         {locating ? "Finding your area…" : "Use my location"}
       </button>
       <p className="text-xs text-muted-foreground">
@@ -258,42 +272,52 @@ export function RunningCostFields({
   );
 }
 
-/** A live score with the things that would make the advert better. */
+/** A live rev meter with the next one or two things that would push it up. */
 export function ListingQualityMeter({ score, checks }: { score: number; checks: QualityCheck[] }) {
-  const tone = score >= 80 ? "bg-emerald-500" : score >= 50 ? "bg-amber-500" : "bg-red-500";
-  const verdict =
-    score >= 80 ? "Great advert" : score >= 50 ? "Good — a few tweaks will help" : "Needs more";
+  return <StrengthGauge score={score} checks={checks} title="Advert strength" />;
+}
+
+/**
+ * The rev meter plus, at most, the two biggest things still missing, so it
+ * never turns into a long checklist.
+ */
+export function StrengthGauge({
+  score,
+  checks,
+  title,
+  children,
+}: {
+  score: number;
+  checks: QualityCheck[];
+  title: string;
+  children?: React.ReactNode;
+}) {
+  const level = revLevel(score);
+  const next = checks
+    .filter((c) => !c.done)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 2);
   return (
-    <div className="rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center justify-between text-sm">
-        <span className="flex items-center gap-1.5 font-semibold">
-          <ClipboardCheck className="size-4 text-primary" /> Advert quality
-        </span>
-        <span className="font-bold">
-          {score}/100 · <span className="font-medium text-muted-foreground">{verdict}</span>
-        </span>
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
+      <RevMeter score={score} size={60} label={title} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">
+          {title}: <span className={level.tone}>{level.word}</span>
+        </p>
+        {next.length > 0 ? (
+          <ul className="mt-0.5 space-y-0.5 text-xs text-muted-foreground">
+            {next.map((c) => (
+              <li key={c.label}>
+                Add {c.label.charAt(0).toLowerCase() + c.label.slice(1)}{" "}
+                <span className="font-semibold text-foreground">+{c.points}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-0.5 text-xs text-muted-foreground">Everything buyers look for. 🏁</p>
+        )}
+        {children}
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full transition-all ${tone}`}
-          style={{ width: `${score}%` }}
-        />
-      </div>
-      <ul className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
-        {checks.map((c) => (
-          <li
-            key={c.label}
-            className={`flex items-center gap-1.5 ${c.done ? "text-muted-foreground line-through" : ""}`}
-          >
-            {c.done ? (
-              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
-            ) : (
-              <Circle className="size-3.5 shrink-0 text-muted-foreground" />
-            )}
-            {c.label}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
