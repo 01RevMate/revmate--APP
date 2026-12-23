@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution, skipLandingInInstalledApp } from "@/lib/attribution";
 import {
@@ -13,6 +14,7 @@ import {
 import { seo } from "@/lib/seo";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { EmojiIcon } from "@/components/EmojiIcon";
+import { InviteIcon, InviteShell, INVITE_BUTTON } from "@/components/InviteShell";
 
 // TikTok / ad landing pages: revmate.co.uk/go/fuel, /go/ev, /go/sell…
 // /go/tiktok (or any unknown name) is a link-in-bio page with everything.
@@ -67,7 +69,7 @@ function CampaignPage() {
 
   const others = CAMPAIGNS.filter((x) => x.slug !== c?.slug);
   const menu = (
-    <ul className="mt-2 space-y-2">
+    <ul className="mt-6 space-y-2">
       {others.map((x) => (
         <li key={x.slug}>
           <Link
@@ -88,79 +90,48 @@ function CampaignPage() {
     </ul>
   );
 
-  return (
-    <main className="mx-auto max-w-md px-4 pb-10 pt-4">
-      <div className="mt-3 rounded-3xl bg-gradient-to-br from-neutral-900 to-neutral-700 p-6 text-white">
-        {/* White logo: the hero is dark in both themes. */}
-        <img
-          src="/brand/revmate-logo-dark.png"
-          alt="RevMate"
-          className="h-7 w-auto object-contain"
-        />
-        {c ? (
-          <>
-            <span className="mt-5 flex size-14 items-center justify-center rounded-2xl bg-muted">
-              <EmojiIcon emoji={c.emoji} className="size-7" />
-            </span>
-            <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight">
-              {c.headline}
-            </h1>
-            <p className="mt-2 text-white/85">{c.sub}</p>
-            {/* The one thing this link promises. */}
-            <Link
-              {...(ctaLink(c, !!user) as { to: "/" })}
-              className="mt-6 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-lg font-bold text-neutral-900"
-            >
-              {c.cta} <ArrowRight className="size-5" />
-            </Link>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight">
-              The UK car app
-            </h1>
-            <p className="mt-2 text-white/85">
-              Fuel prices, EV chargers, meets, free adverts and a community of real owners.
-            </p>
-          </>
-        )}
-      </div>
+  // A known link: just the invite, like a Facebook group link. One button.
+  if (c) {
+    return (
+      <InviteShell
+        cover={
+          <InviteIcon className="bg-muted">
+            <EmojiIcon emoji={c.emoji} className="size-12" />
+          </InviteIcon>
+        }
+        title={c.headline}
+        line={c.sub}
+        loginRedirect={campaignHref(c)}
+        action={
+          <Link {...(ctaLink(c, !!user) as { to: "/" })} className={INVITE_BUTTON}>
+            {c.cta} <ArrowRight className="size-5" />
+          </Link>
+        }
+        note={user ? undefined : "Takes a minute to join."}
+      />
+    );
+  }
 
-      {c ? (
-        <>
-          <ul className="mt-4 space-y-1.5 px-1 text-sm text-muted-foreground">
-            {c.points.map((p) => (
-              <li key={p} className="flex items-center gap-2">
-                <Check className="size-4 shrink-0 text-emerald-500" aria-hidden /> {p}
-              </li>
-            ))}
-          </ul>
-          <details className="group mt-8">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl px-1 text-sm font-semibold text-muted-foreground">
-              More on RevMate
-              <ChevronDown
-                className="size-4 transition-transform group-open:rotate-180"
-                aria-hidden
-              />
-            </summary>
-            {menu}
-          </details>
-        </>
-      ) : (
-        <>
-          <h2 className="mt-6 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Pick what you need
-          </h2>
-          {menu}
-          {!user && (
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              New here?{" "}
-              <Link to="/signup" className="font-medium underline">
-                Join RevMate free
-              </Link>
-            </p>
-          )}
-        </>
+  // /go/tiktok and other bio links: everything, as a short list.
+  return (
+    <main className="mx-auto max-w-md px-4 pb-10 pt-[max(env(safe-area-inset-top),1rem)]">
+      <div className="flex justify-center">
+        <BrandLogo className="h-7 w-auto" />
+      </div>
+      <h1 className="mt-6 text-center text-[1.75rem] font-extrabold leading-tight tracking-tight">
+        The UK car app
+      </h1>
+      <p className="mt-2 text-center text-muted-foreground">
+        Free adverts, car swaps, fuel prices, EV chargers and real owners.
+      </p>
+      {menu}
+      {!user && (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          New here?{" "}
+          <Link to="/signup" className="font-semibold text-foreground underline">
+            Join RevMate free
+          </Link>
+        </p>
       )}
     </main>
   );

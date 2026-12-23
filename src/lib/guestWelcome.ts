@@ -1,3 +1,4 @@
+import { isInvitePath } from "@/lib/invitePages";
 // People without an account get a friendly welcome on Home instead of being
 // dropped into the tools, and a slim "you're a guest" banner on shared links.
 // The rules live here, free of React, so they can be tested on their own.
@@ -37,7 +38,7 @@ export function shouldShowGuestBanner({
   bannerClosed: boolean;
 }): boolean {
   if (signedIn || authLoading || bannerClosed) return false;
-  if (NO_BANNER.test(pathname)) return false;
+  if (NO_BANNER.test(pathname) || isInvitePath(pathname)) return false;
   // On Home the welcome itself does the inviting until it's been dismissed.
   if (pathname === "/" && !welcomeDismissed) return false;
   return true;

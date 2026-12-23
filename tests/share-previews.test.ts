@@ -58,3 +58,12 @@ describe("challenge links", () => {
     expect(cleanChallengeTag("#Night Shots")).toBe(null);
   });
 });
+
+import { isInvitePath } from "@/lib/invitePages";
+
+test("invite links hide the app menus for guests; normal pages keep them", () => {
+  for (const p of ["/c/stancesunday", "/go/parts", "/i/someone", "/swap-free", "/sell-free/"])
+    expect(isInvitePath(p)).toBe(true);
+  for (const p of ["/", "/marketplace", "/go", "/c/a/b", "/swaps"])
+    expect(isInvitePath(p)).toBe(false);
+});

@@ -1,3 +1,4 @@
+import { isInvitePath } from "@/lib/invitePages";
 import { useEffect } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { safeRedirect } from "@/lib/authRedirect";
@@ -53,6 +54,8 @@ export function TopNav() {
   // The auth pages already show their own logo and their own login/signup
   // links — a full bar here would just duplicate both, so swap it for a
   // plain back button instead of the logo/menu/sign-in row.
+  // Guests on an invite link see just the invite (src/lib/invitePages.ts).
+  if (!user && isInvitePath(pathname)) return null;
   if (AUTH_PATHS.has(pathname)) {
     return (
       <header className="border-b border-border" style={{ paddingTop: "env(safe-area-inset-top)" }}>

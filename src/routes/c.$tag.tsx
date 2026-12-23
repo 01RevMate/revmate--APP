@@ -1,20 +1,18 @@
 import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Camera, Share2, Trophy } from "lucide-react";
-import { toast } from "sonner";
+import { Camera, Trophy } from "lucide-react";
+import { InviteIcon, InviteShell, INVITE_BUTTON } from "@/components/InviteShell";
 import { useAuth } from "@/hooks/useAuth";
 import { skipLandingInInstalledApp } from "@/lib/attribution";
 import {
   challengeComposeHref,
   challengeImage,
-  challengePath,
   cleanChallengeTag,
   findChallengeIdea,
 } from "@/lib/challengeLinks";
 import { fetchChallengeByTag } from "@/lib/engagement";
 import { seo } from "@/lib/seo";
-import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
 import { fetchPostsByTag } from "@/lib/social";
 
 // revmate.co.uk/c/stancesunday: a challenge people can share. Shows the
@@ -107,112 +105,76 @@ function ChallengePage() {
   const count = posts?.length ?? 0;
   const compose = challengeComposeHref(tag);
 
-  async function share() {
-    const url = `${PRIMARY_ORIGIN}${challengePath(tag)}?via=sh`;
-    const text = `${title} #${tag}: post your car on RevMate`;
-    try {
-      if (typeof navigator.share === "function") await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(`${text} ${url}`);
-        toast.success("Link copied");
-      }
-    } catch {
-      // Cancelled.
-    }
-  }
+  const faces = entries.slice(0, 4);
+  const proofWords = [
+    count > 0 ? `${count} ${count === 1 ? "car" : "cars"} in` : "Be the first in",
+    ends,
+    prize ? `Prize: ${prize}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <main className="mx-auto max-w-md px-4 pb-28 pt-4">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-amber-900/80 p-6 text-white">
-        <img
-          src="/brand/revmate-logo-dark.png"
-          alt="RevMate"
-          className="h-7 w-auto object-contain"
-        />
-        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-300">
-          <Trophy className="size-3.5" aria-hidden />
-          {ends ?? (live ? "Challenge" : "Car challenge")}
-        </p>
-        <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight">{title}</h1>
-        <p className="mt-1 text-lg font-semibold text-amber-300">#{tag}</p>
-        <p className="mt-2 text-white/85">{description}</p>
-        {prize && <p className="mt-2 text-sm font-semibold text-amber-200">Prize: {prize}</p>}
+    <InviteShell
+      cover={
+        faces.length >= 4 ? (
+          <span className="grid w-full grid-cols-2 gap-1 overflow-hidden rounded-2xl shadow-lg">
+            {faces.map((e) => (
+              <img key={e.id} src={e.photo!} alt="" className="aspect-square w-full object-cover" />
+            ))}
+          </span>
+        ) : (
+          <InviteIcon className="bg-gradient-to-br from-amber-400 to-orange-600 text-white">
+            <Trophy className="size-11" aria-hidden />
+          </InviteIcon>
+        )
+      }
+      title={title}
+      tag={`#${tag}`}
+      line={description}
+      loginRedirect={compose}
+      proof={
+        <Link
+          to="/tags/$tag"
+          params={{ tag }}
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          {faces.length > 0 && (
+            <span className="flex -space-x-2">
+              {faces.map((e) => (
+                <img
+                  key={e.id}
+                  src={e.photo!}
+                  alt=""
+                  className="size-8 rounded-full border-2 border-background object-cover"
+                />
+              ))}
+            </span>
+          )}
+          {winner ? (
+            <span className="inline-flex items-center gap-1">
+              <Trophy className="size-4 text-amber-500" aria-hidden /> Winner picked
+            </span>
+          ) : (
+            proofWords
+          )}
+        </Link>
+      }
+      action={
         <Link
           {...((user ? { to: compose } : { to: "/signup", search: { redirect: compose } }) as {
             to: "/";
           })}
-          className="mt-6 flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-lg font-bold text-neutral-900"
+          className={INVITE_BUTTON}
         >
-          <Camera className="size-5" aria-hidden /> Post your car <ArrowRight className="size-5" />
+          <Camera className="size-5" aria-hidden /> Post your car
         </Link>
-        <p className="mt-2 text-center text-xs text-white/70">
-          {user
-            ? (idea?.prompt ?? "Add a photo or two. The hashtag's already in.")
-            : "Free. Join in a minute and the hashtag's already in your post."}
-        </p>
-      </div>
-
-      <div className="mt-6 flex items-center justify-between px-1">
-        <h2 className="font-semibold">
-          {count > 0 ? `${count} ${count === 1 ? "entry" : "entries"} so far` : "Be the first in"}
-        </h2>
-        <button
-          type="button"
-          onClick={() => void share()}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-sm font-semibold"
-        >
-          <Share2 className="size-4" aria-hidden /> Share
-        </button>
-      </div>
-
-      {entries.length > 0 ? (
-        <ul className="mt-3 grid grid-cols-2 gap-2">
-          {entries.slice(0, 8).map((e) => (
-            <li key={e.id}>
-              <Link
-                to="/posts/$postId"
-                params={{ postId: e.id }}
-                className="relative block overflow-hidden rounded-2xl bg-muted"
-              >
-                <img
-                  src={e.photo!}
-                  alt={e.car || "Challenge entry"}
-                  loading="lazy"
-                  className="aspect-square w-full object-cover"
-                />
-                {winner === e.id && (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-neutral-900">
-                    <Trophy className="size-3" aria-hidden /> Winner
-                  </span>
-                )}
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6 text-xs text-white">
-                  <span className="block truncate font-semibold">{e.car || `@${e.who}`}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-3 rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
-          No photos in yet. Post yours and it shows here first.
-        </p>
-      )}
-
-      {count > 8 && (
-        <Link
-          to="/tags/$tag"
-          params={{ tag }}
-          className="mt-3 block text-center text-sm font-semibold text-primary"
-        >
-          See every entry
-        </Link>
-      )}
-
-      <ol className="mt-8 space-y-2 px-1 text-sm text-muted-foreground">
-        <li>1. Tap Post your car{user ? "" : " and join free"}.</li>
-        <li>2. Add a photo. #{tag} is already in your post.</li>
-        <li>3. Share it. The best one gets picked and shouted out.</li>
-      </ol>
-    </main>
+      }
+      note={
+        user
+          ? (idea?.prompt ?? "The hashtag's already in your post.")
+          : "Free. The hashtag's already in your post."
+      }
+    />
   );
 }
