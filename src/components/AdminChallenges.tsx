@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format, parseISO } from "date-fns";
-import { Crown, Trash2 } from "lucide-react";
+import { Check, Copy, Crown, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createChallenge,
@@ -12,27 +12,12 @@ import {
   type Challenge,
 } from "@/lib/engagement";
 import { fetchPostsByTag } from "@/lib/social";
+import { CHALLENGE_IDEAS, challengePath } from "@/lib/challengeLinks";
+import { promoUrl } from "@/lib/promoKit";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 
-// Ready-made ideas so a new challenge is two taps away.
-const IDEAS = [
-  {
-    tag: "stancesunday",
-    title: "Stance Sunday",
-    description: "Show us your lowest, best-fitted stance.",
-  },
-  {
-    tag: "cleancarfriday",
-    title: "Clean Car Friday",
-    description: "Fresh wash, fresh wax — post the shine.",
-  },
-  {
-    tag: "throwbackthursday",
-    title: "Throwback Thursday",
-    description: "Your old cars and first builds.",
-  },
-  { tag: "nightshots", title: "Night Shots", description: "Best photo of your car after dark." },
-];
+// Ready-made ideas so a new challenge is two taps away (each has its own share card).
+const IDEAS = CHALLENGE_IDEAS;
 
 /** Admin: run weekly challenges and pick winners (the winner is notified). */
 export function AdminChallenges({ userId }: { userId: string }) {
@@ -46,6 +31,18 @@ export function AdminChallenges({ userId }: { userId: string }) {
   const [endsOn, setEndsOn] = useState(inAWeek);
   const [saving, setSaving] = useState(false);
   const [judging, setJudging] = useState<Challenge | null>(null);
+  const [copied, setCopied] = useState("");
+
+  async function copyLink(t: string) {
+    try {
+      await navigator.clipboard.writeText(promoUrl(challengePath(t), "facebook"));
+      setCopied(t);
+      toast.success("Challenge link copied");
+      window.setTimeout(() => setCopied((c) => (c === t ? "" : c)), 2000);
+    } catch {
+      toast.error("Couldn't copy");
+    }
+  }
 
   const { data: challenges } = useQuery({
     queryKey: ["admin", "challenges"],
@@ -79,8 +76,9 @@ export function AdminChallenges({ userId }: { userId: string }) {
     <section className="mt-6 max-w-2xl">
       <h2 className="text-lg font-semibold">Weekly challenges</h2>
       <p className="text-sm text-muted-foreground">
-        The current challenge shows as a banner on everyone's feed. People enter by posting with the
-        hashtag.
+        The current challenge shows as a banner on everyone's feed. Share its link
+        (revmate.co.uk/c/hashtag): it opens the challenge, and "Post your car" starts a post with
+        the hashtag already in. More channels in Promote.
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -171,6 +169,18 @@ export function AdminChallenges({ userId }: { userId: string }) {
                 {challenge.winner_post_id && " · winner picked"}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => void copyLink(challenge.tag)}
+              className="flex items-center gap-1 rounded-md border border-input px-3 py-1.5 text-xs font-medium hover:bg-accent"
+            >
+              {copied === challenge.tag ? (
+                <Check className="size-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="size-3.5" />
+              )}
+              Copy link
+            </button>
             <button
               type="button"
               onClick={() => setJudging(challenge)}

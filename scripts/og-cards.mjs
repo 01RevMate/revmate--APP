@@ -19,6 +19,24 @@ const CARDS = [
   ["og-app", "The UK car app", "Buy, sell and swap cars. Show off your build.", ["Buy & sell", "Swaps", "Free"], "revmate.co.uk", "#8b5cf6"],
 ];
 
+// Challenge cards (/c/<tag>). Keep in step with CHALLENGE_IDEAS in src/lib/challengeLinks.ts.
+const CHALLENGES = [
+  ["stancesunday", "Stance Sunday", "Show us your lowest, best-fitted stance.", "#f59e0b"],
+  ["cleancarfriday", "Clean Car Friday", "Fresh wash, fresh wax. Post the shine.", "#06b6d4"],
+  ["throwbackthursday", "Throwback Thursday", "Your old cars and first builds.", "#a855f7"],
+  ["nightshots", "Night Shots", "Best photo of your car after dark.", "#6366f1"],
+  ["firstcar", "First Car", "What was your first car? Show us.", "#22c55e"],
+  ["dailydriver", "Daily Driver", "The car that does the miles. No shame.", "#3b82f6"],
+  ["projectcar", "Project Car", "Half-finished, on axle stands, in bits? Post it.", "#f97316"],
+  ["beforeandafter", "Before & After", "Show what you've done to it.", "#ec4899"],
+  ["enginebay", "Engine Bay", "Pop the bonnet. Clean or crusty, let's see it.", "#ef4444"],
+  ["sleeper", "Sleepers", "Looks standard, goes like stink.", "#64748b"],
+];
+for (const [tag, title, sub, glow] of CHALLENGES) {
+  CARDS.push([`og-ch-${tag}`, title, sub, [`#${tag}`, "Post your car", "Free"], `revmate.co.uk/c/${tag}`, glow]);
+}
+CARDS.push(["og-challenge", "This week's car challenge", "Post your car with the hashtag. Best one gets shouted out.", ["Post a photo", "Win", "Free"], "revmate.co.uk", "#f59e0b"]);
+
 const html = ([, title, sub, chips, link, glow]) => `<!doctype html><html><head><style>
   * { margin: 0; box-sizing: border-box; }
   body { width: 1200px; height: 630px; font-family: Inter, sans-serif; color: #fff; overflow: hidden;

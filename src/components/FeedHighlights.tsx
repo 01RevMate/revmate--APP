@@ -56,7 +56,7 @@ export function FeedHighlights() {
 
       {challenge && (
         <Link
-          to="/tags/$tag"
+          to="/c/$tag"
           params={{ tag: challenge.tag }}
           className="flex items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 hover:bg-amber-500/15"
         >

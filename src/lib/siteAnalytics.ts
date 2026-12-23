@@ -45,6 +45,9 @@ export function pageArea(pathname: string): string {
       return "ev";
     case "go":
       return "landing";
+    case "c":
+    case "tags":
+      return "challenge";
     case "i":
     case "invite":
       return "invite";

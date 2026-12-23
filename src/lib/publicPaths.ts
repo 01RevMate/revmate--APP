@@ -15,6 +15,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/ev-chargers(\/(home|community))?\/?$/,
   /^\/fuel-prices\/?$/,
   /^\/go\/[^/]+\/?$/,
+  /^\/c\/[^/]+\/?$/,
   /^\/i\/[^/]+\/?$/,
   /^\/plus\/?$/,
   /^\/sell-free\/?$/,

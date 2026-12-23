@@ -26,6 +26,8 @@ export function linkCampaign(pathname: string, search: URLSearchParams): string 
       if (yes("sale")) return "browse-sale";
     }
   }
+  // Challenge links: /c/stancesunday → ch-stancesunday
+  if (parts[0] === "c" && parts.length === 2) return clean(`ch-${parts[1]}`.slice(0, 40)) ?? "c";
   return pathCampaign(pathname);
 }
 

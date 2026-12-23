@@ -100,7 +100,7 @@ function HomeContent() {
   const queryClient = useQueryClient();
   const engagement = useEngagementFeatures();
   const { open: openAuthModal } = useAuthModal();
-  const { view, compose } = Route.useSearch();
+  const { view, compose, tag: composeTag } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [savedHomeMode, setHomeMode] = useHomeMode();
   const homeMode = view ?? savedHomeMode;
@@ -364,6 +364,7 @@ function HomeContent() {
                         </DialogHeader>
                         <PostComposer
                           bare
+                          {...(composeTag ? { initialBody: `#${composeTag} ` } : {})}
                           onPosted={() => {
                             refreshFeed();
                             setComposerOpen(false);

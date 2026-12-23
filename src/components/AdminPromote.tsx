@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Trophy } from "lucide-react";
+import { CHALLENGE_IDEAS, challengeImage, challengePath } from "@/lib/challengeLinks";
+import { fetchActiveChallenge } from "@/lib/engagement";
 import { AdminTopInviters } from "@/components/AdminTopInviters";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -182,6 +186,8 @@ export function AdminPromote() {
         </p>
       </div>
 
+      <ChallengeLinks channel={channel} copied={copied} onCopy={copyAndMark} />
+
       <AdminShareAdverts channel={channel} />
 
       <AdminAdLinks />
@@ -238,5 +244,101 @@ export function AdminPromote() {
         everywhere, and check each group's rules about links first.
       </p>
     </section>
+  );
+}
+
+/** Challenge links (/c/<tag>): the live one first, then the ready-made ones. */
+function ChallengeLinks({
+  channel,
+  copied,
+  onCopy,
+}: {
+  channel: PromoChannel;
+  copied: string;
+  onCopy: (id: string, text: string, what: string) => Promise<void>;
+}) {
+  const { data: live } = useQuery({
+    queryKey: ["active-challenge"],
+    queryFn: fetchActiveChallenge,
+    staleTime: 10 * 60_000,
+  });
+  const list = [
+    ...(live ? [{ tag: live.tag, title: live.title, description: live.description }] : []),
+    ...CHALLENGE_IDEAS.filter((c) => c.tag !== live?.tag),
+  ];
+  const bio = channel === "instagram" || channel === "tiktok";
+
+  return (
+    <div>
+      <h3 className="flex items-center gap-2 font-semibold">
+        <Trophy className="size-4 text-amber-500" aria-hidden /> Challenge links
+      </h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Fun to share in car groups. The link shows the challenge and the entries, and "Post your
+        car" opens a post with the hashtag in. Start one in Admin → Challenges so it's on everyone's
+        feed too.
+      </p>
+      <ul className="filter-scroll -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-3">
+        {list.map((c) => {
+          const url = promoUrl(challengePath(c.tag), channel);
+          const post = `${c.title} 🏁 ${c.description || ""} Post your car with #${c.tag}${
+            bio ? " (link in bio)" : `: ${url}`
+          }`;
+          const isLive = live?.tag === c.tag;
+          return (
+            <li
+              key={c.tag}
+              className="w-64 shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card"
+            >
+              <div className="relative">
+                <img
+                  src={challengeImage(c.tag)}
+                  alt=""
+                  loading="lazy"
+                  width={1200}
+                  height={630}
+                  className="aspect-[1200/630] w-full object-cover"
+                />
+                {isLive && (
+                  <span className="absolute left-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-neutral-900">
+                    Live now
+                  </span>
+                )}
+              </div>
+              <div className="p-3">
+                <p className="font-semibold leading-snug">{c.title}</p>
+                <p className="text-xs font-medium text-amber-600">#{c.tag}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void onCopy(`ch-${c.tag}`, url, "Link")}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                  >
+                    {copied === `ch-${c.tag}` ? (
+                      <Check className="size-4" />
+                    ) : (
+                      <Copy className="size-4" />
+                    )}
+                    Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onCopy(`chp-${c.tag}`, post, "Post")}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-muted px-3 text-sm font-semibold"
+                  >
+                    {copied === `chp-${c.tag}` ? (
+                      <Check className="size-4" />
+                    ) : (
+                      <Copy className="size-4" />
+                    )}
+                    Post
+                  </button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

@@ -50,6 +50,7 @@ import { Route as ApiFuelPricesRouteImport } from './routes/api.fuel-prices'
 import { Route as BusinessesIndexRouteImport } from './routes/businesses/index'
 import { Route as BusinessesBusinessIdRouteImport } from './routes/businesses/$businessId'
 import { Route as BusinessesManageRouteImport } from './routes/businesses/manage'
+import { Route as CTagRouteImport } from './routes/c.$tag'
 import { Route as CarsIndexRouteImport } from './routes/cars/index'
 import { Route as DealsDealIdRouteImport } from './routes/deals.$dealId'
 import { Route as EvChargersCommunityRouteImport } from './routes/ev-chargers_.community'
@@ -292,6 +293,11 @@ const BusinessesManageRoute = BusinessesManageRouteImport.update({
   path: '/businesses/manage',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CTagRoute = CTagRouteImport.update({
+  id: '/c/$tag',
+  path: '/c/$tag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CarsIndexRoute = CarsIndexRouteImport.update({
   id: '/cars/',
   path: '/cars/',
@@ -511,6 +517,7 @@ export interface FileRoutesByFullPath {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/c/$tag': typeof CTagRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers/community': typeof EvChargersCommunityRoute
   '/ev-chargers/home': typeof EvChargersHomeRoute
@@ -589,6 +596,7 @@ export interface FileRoutesByTo {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/c/$tag': typeof CTagRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers/community': typeof EvChargersCommunityRoute
   '/ev-chargers/home': typeof EvChargersHomeRoute
@@ -668,6 +676,7 @@ export interface FileRoutesById {
   '/api/fuel-prices': typeof ApiFuelPricesRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
   '/businesses/manage': typeof BusinessesManageRoute
+  '/c/$tag': typeof CTagRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/ev-chargers_/community': typeof EvChargersCommunityRoute
   '/ev-chargers_/home': typeof EvChargersHomeRoute
@@ -748,6 +757,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/c/$tag'
     | '/deals/$dealId'
     | '/ev-chargers/community'
     | '/ev-chargers/home'
@@ -826,6 +836,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/c/$tag'
     | '/deals/$dealId'
     | '/ev-chargers/community'
     | '/ev-chargers/home'
@@ -904,6 +915,7 @@ export interface FileRouteTypes {
     | '/api/fuel-prices'
     | '/businesses/$businessId'
     | '/businesses/manage'
+    | '/c/$tag'
     | '/deals/$dealId'
     | '/ev-chargers_/community'
     | '/ev-chargers_/home'
@@ -983,6 +995,7 @@ export interface RootRouteChildren {
   ApiFuelPricesRoute: typeof ApiFuelPricesRoute
   BusinessesBusinessIdRoute: typeof BusinessesBusinessIdRoute
   BusinessesManageRoute: typeof BusinessesManageRoute
+  CTagRoute: typeof CTagRoute
   EvChargersCommunityRoute: typeof EvChargersCommunityRoute
   EvChargersHomeRoute: typeof EvChargersHomeRoute
   GoCampaignRoute: typeof GoCampaignRoute
@@ -1307,6 +1320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesManageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/c/$tag': {
+      id: '/c/$tag'
+      path: '/c/$tag'
+      fullPath: '/c/$tag'
+      preLoaderRoute: typeof CTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cars/': {
       id: '/cars/'
       path: '/cars'
@@ -1620,6 +1640,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFuelPricesRoute: ApiFuelPricesRoute,
   BusinessesBusinessIdRoute: BusinessesBusinessIdRoute,
   BusinessesManageRoute: BusinessesManageRoute,
+  CTagRoute: CTagRoute,
   EvChargersCommunityRoute: EvChargersCommunityRoute,
   EvChargersHomeRoute: EvChargersHomeRoute,
   GoCampaignRoute: GoCampaignRoute,

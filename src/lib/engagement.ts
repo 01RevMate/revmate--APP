@@ -211,6 +211,19 @@ export async function fetchActiveChallenge(): Promise<Challenge | null> {
   return data;
 }
 
+/** The newest challenge with this hashtag (live, coming up or finished), if any. */
+export async function fetchChallengeByTag(tag: string): Promise<Challenge | null> {
+  const { data, error } = await supabase
+    .from("challenges")
+    .select("*")
+    .eq("tag", tag)
+    .order("starts_on", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function fetchChallenges(): Promise<Challenge[]> {
   const { data, error } = await supabase
     .from("challenges")

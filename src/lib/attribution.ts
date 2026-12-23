@@ -84,7 +84,15 @@ export function captureAttribution() {
   }
   const url = new URL(window.location.href);
   const p = url.searchParams;
-  const goCampaign = /^\/go\/([a-z0-9_-]{1,40})\/?$/.exec(url.pathname)?.[1] ?? null;
+  const goCampaign =
+    /^\/go\/([a-z0-9_-]{1,40})\/?$/.exec(url.pathname)?.[1] ??
+    // Challenge links (/c/stancesunday) count like /go pages, as ch-<tag>.
+    (/^\/c\/[a-z][a-z0-9_]{1,39}\/?$/.test(url.pathname)
+      ? linkCampaign(url.pathname.replace(/\/$/, ""), p)
+      : null);
+  // /go/swap and /go/sell hand straight over to /swap-free and /sell-free,
+  // which count the visit themselves: counting here too would double it.
+  const handsOver = goCampaign === "swap" || goCampaign === "sell";
   // Short share links from Admin → Promote: /sell-free?via=fb
   const via = VIA_SOURCES[p.get("via") ?? ""] ?? null;
   // Browse links and single adverts get their own names (src/lib/campaignLabel.ts).
@@ -102,7 +110,7 @@ export function captureAttribution() {
   // ?cont=1: the same visitor carrying on in another browser (copied from the
   // TikTok/Instagram browser into Safari). Keep the campaign, don't count again.
   const carriedOn = p.get("cont") === "1";
-  if (fromUrl.campaign && !carriedOn) countVisit(fromUrl.campaign, fromUrl.source);
+  if (fromUrl.campaign && !carriedOn && !handsOver) countVisit(fromUrl.campaign, fromUrl.source);
   if (current.campaign || current.source) rememberIfAllowed(current);
   // A shared post or advert link: count it for that member's own stats.
   const shared = via && !carriedOn ? sharedLinkTarget(url.pathname) : null;
