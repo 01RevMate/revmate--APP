@@ -66,10 +66,6 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
         <span>
           Get likes, comments, messages and meet reminders on this device, even when RevMate is
           closed.
-          <span className="mt-1 block text-xs text-muted-foreground">
-            Quiet 10pm–8am: only messages, offers and swaps buzz then. Tips and reminders are
-            kept to a couple a day.
-          </span>
         </span>
       </p>
       <button

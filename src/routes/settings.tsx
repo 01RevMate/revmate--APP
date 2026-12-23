@@ -1,4 +1,5 @@
 import { BusinessAccountSettings } from "@/components/BusinessAccountSettings";
+import { PushLimits } from "@/components/PushLimits";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,7 +171,14 @@ function SettingsPage() {
   }
 
   const sections: SettingsItem[] = [
-    { id: "business", group: "Account", title: "Business account", blurb: "Switch on business tools: profile, reviews, promotion", icon: Store, content: <BusinessAccountSettings /> },
+    {
+      id: "business",
+      group: "Account",
+      title: "Business account",
+      blurb: "Switch on business tools: profile, reviews, promotion",
+      icon: Store,
+      content: <BusinessAccountSettings />,
+    },
     {
       id: "account",
       group: "Account",
@@ -270,6 +278,7 @@ function SettingsPage() {
                 {pushAvailable && (
                   <Section title="Phone notifications">
                     <PushNotificationToggle userId={user.id} />
+                    <PushLimits userId={user.id} />
                   </Section>
                 )}
                 {engagement && (
@@ -398,19 +407,26 @@ function SettingsPage() {
         </Section>
       ),
     },
-    ...(engagement ? [{
-      id: "welcome",
-      group: "Help & about",
-      title: "Welcome tour",
-      blurb: "Choose your starting point",
-      icon: Play,
-      content: (
-        <Section>
-          <Button onClick={() => setWelcomeOpen(true)}><Play />Open welcome tour</Button>
-          {welcomeOpen && <OnboardingDialog replay onClose={() => setWelcomeOpen(false)} />}
-        </Section>
-      ),
-    }] : []),
+    ...(engagement
+      ? [
+          {
+            id: "welcome",
+            group: "Help & about",
+            title: "Welcome tour",
+            blurb: "Choose your starting point",
+            icon: Play,
+            content: (
+              <Section>
+                <Button onClick={() => setWelcomeOpen(true)}>
+                  <Play />
+                  Open welcome tour
+                </Button>
+                {welcomeOpen && <OnboardingDialog replay onClose={() => setWelcomeOpen(false)} />}
+              </Section>
+            ),
+          },
+        ]
+      : []),
     ...(feedbackOn
       ? [
           {

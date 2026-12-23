@@ -19,6 +19,15 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 - Saves the seller's "How does it run?" choice. Before it runs, adverts still
   post (the choice is skipped) and the badge is read from the advert wording.
 
+### 66. Phone buzz limits opt-in (step 66)
+
+- File: `drizzle/migrations/0112_push_prefs.sql` (`sql-to-run/66_push_prefs.sql`).
+  Rollback: `drizzle/migrations/0112_push_prefs_down.sql`.
+- Added: 2026-12-23
+- Turns the step 64 limits off for everyone unless they switch them on in
+  Settings → Notifications ("Calm my phone"). Adds `public.push_prefs`
+  (own row only) and replaces `private.push_allowed`.
+
 ## Applied
 
 ### 64. Phone push limits — applied 2026-12-23

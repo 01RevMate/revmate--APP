@@ -244,3 +244,7 @@ Run `sql-to-run/64_push_limits.sql` in the SQL editor exactly as written. It add
 ## Step 65: Car condition badge
 
 Run `sql-to-run/65_car_condition.sql` in the SQL editor exactly as written. It only adds the nullable `listings.car_condition` column. Do not change any other code.
+
+## Step 66: Phone buzz limits opt-in
+
+Run `sql-to-run/66_push_prefs.sql` in the SQL editor exactly as written. It adds `public.push_prefs` (members read and write their own row only) and replaces `private.push_allowed`. Do not change any other code.

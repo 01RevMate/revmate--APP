@@ -11,74 +11,21 @@ import {
   type DamageView,
 } from "@/lib/carDamage";
 
-/** Generic inspection outlines, not a model-specific or verified inspection. */
+/**
+ * Car line drawings for each view (public/damage/*.svg, traced from a free
+ * line-art set the owner supplied). Black lines, flipped to white in dark
+ * mode. The top view is turned so the front points up, like the old drawing,
+ * so pins already on adverts still land in roughly the right place.
+ */
 function CarOutline({ view }: { view: DamageView }) {
   return (
-    <svg
-      viewBox="0 0 400 240"
-      className="h-full w-full text-muted-foreground"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
+    <img
+      src={`/damage/${view}.svg`}
+      alt=""
       aria-hidden="true"
-    >
-      {view === "top" ? (
-        <>
-          <path
-            d="M118 30 Q200 12 282 30 L292 58 L292 190 Q286 218 270 220 L130 220 Q114 218 108 190 L108 58 Z"
-            className="fill-background"
-          />
-          <path
-            d="M120 70 Q200 45 280 70 L270 108 L130 108 Z M130 165 L270 165 L280 192 Q200 209 120 192 Z M130 112 L270 112 L270 161 L130 161 Z"
-            className="fill-muted"
-          />
-          <path d="M115 42 Q200 30 285 42 M110 82 L92 85 L92 95 L108 95 M290 82 L308 85 L308 95 L292 95 M117 112 L117 161 M283 112 L283 161" />
-          <path
-            d="M108 50 L102 50 L102 75 L108 75 M292 50 L298 50 L298 75 L292 75 M108 177 L102 177 L102 200 L108 200 M292 177 L298 177 L298 200 L292 200"
-            strokeWidth="5"
-          />
-        </>
-      ) : view === "left" || view === "right" ? (
-        <g transform={view === "right" ? "translate(400 0) scale(-1 1)" : undefined}>
-          <path
-            d="M32 157 L42 126 L90 117 L133 77 Q140 70 157 70 L242 70 Q257 73 291 116 L350 127 Q365 134 369 160 L366 183 L328 183 Q324 145 301 145 Q275 145 274 183 L122 183 Q120 145 96 145 Q70 145 69 183 L33 179 Z"
-            className="fill-background"
-          />
-          <path
-            d="M104 117 L141 82 L183 82 L183 117 Z M194 82 L239 82 L274 117 L194 117 Z"
-            className="fill-muted"
-          />
-          <circle cx="96" cy="178" r="25" className="fill-muted" />
-          <circle cx="301" cy="178" r="25" className="fill-muted" />
-          <circle cx="96" cy="178" r="13" />
-          <circle cx="301" cy="178" r="13" />
-          <path d="M183 123 L183 176 M267 123 L267 168 M154 131 L169 131 M244 131 L255 131 M43 142 L69 142 M342 145 L364 145" />
-        </g>
-      ) : (
-        <>
-          <path
-            d="M88 185 L82 130 L106 98 L130 52 Q200 40 270 52 L294 98 L318 130 L312 185 Z"
-            className="fill-background"
-          />
-          <path d="M121 94 L139 62 Q200 53 261 62 L279 94 Z" className="fill-muted" />
-          <path d="M82 114 L65 114 L65 124 L85 126 M318 114 L335 114 L335 124 L315 126 M90 166 L310 166" />
-          <path
-            d="M96 120 L141 120 L141 137 L96 137 Z M259 120 L304 120 L304 137 L259 137 Z"
-            className="fill-muted"
-          />
-          <rect x="172" y="144" width="56" height="18" rx="3" />
-          {view === "front" ? (
-            <path d="M153 119 L247 119 L241 135 L159 135 Z M134 174 L266 174" />
-          ) : (
-            <path d="M96 102 Q200 112 304 102 M112 152 L288 152" />
-          )}
-          <path
-            d="M90 185 L90 201 L113 201 L113 185 M287 185 L287 201 L310 201 L310 185"
-            strokeWidth="5"
-          />
-        </>
-      )}
-    </svg>
+      draggable={false}
+      className="size-full select-none object-contain opacity-80 dark:invert"
+    />
   );
 }
 
