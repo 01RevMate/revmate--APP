@@ -46,6 +46,7 @@ export function AdminPromote() {
   const [channel, setChannel] = useState<PromoChannel>("facebook");
   const [copied, setCopied] = useState("");
   const groups = [...new Set(PROMO_POSTS.map((p) => p.group))];
+  const channelName = PROMO_CHANNELS.find((c) => c.id === channel)?.label ?? "Facebook";
 
   async function copyAndMark(id: string, text: string, what: string) {
     if (await copyText(text, what)) {
@@ -64,9 +65,7 @@ export function AdminPromote() {
         </p>
       </div>
 
-      <AdminAdLinks />
-
-      <div>
+      <div className="sticky top-0 z-10 -mx-4 bg-background/95 px-4 py-2 backdrop-blur">
         <p className="text-sm font-semibold">Where are you posting?</p>
         <div className="filter-scroll -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 py-1">
           {PROMO_CHANNELS.map((c) => (
@@ -114,60 +113,78 @@ export function AdminPromote() {
         </div>
       )}
 
-      <AdminShareAdverts channel={channel} />
-
       <div>
-        <h3 className="font-semibold">Quick links</h3>
-        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+        <h3 className="font-semibold">Links to post</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The picture is what people see when you post the link on {channelName}. Copy, then paste
+          it with a line of your own.
+        </p>
+        <ul className="mt-3 space-y-3">
           {PROMO_LINKS.map((link) => {
             const url = promoUrl(link.path, channel);
             const id = `link-${link.id}`;
             return (
-              <li key={link.id} className="flex items-center gap-2 p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{link.label}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {cleanUrl(link.path).replace(/^https:\/\//, "")} · {link.hint}
-                  </p>
+              <li
+                key={link.id}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+              >
+                <div className="flex gap-3 p-3">
+                  <img
+                    src={link.image}
+                    alt=""
+                    loading="lazy"
+                    width={1200}
+                    height={630}
+                    className="aspect-[1200/630] w-32 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold leading-snug">{link.label}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{link.hint}</p>
+                    <p className="mt-1 truncate text-xs font-medium text-primary">
+                      {cleanUrl(link.path).replace(/^https:\/\//, "")}
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Copy ${link.label} link`}
-                  onClick={() => void copyAndMark(id, url, "Link")}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
-                >
-                  {copied === id ? (
-                    <Check className="size-4 text-emerald-500" />
-                  ) : (
-                    <Copy className="size-4" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Share ${link.label}`}
-                  onClick={() => void shareText(link.label, url)}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
-                >
-                  <Share2 className="size-4" />
-                </button>
-                <a
-                  href={link.path}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Open ${link.label}`}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted"
-                >
-                  <ExternalLink className="size-4" />
-                </a>
+                <div className="grid grid-cols-[1fr_auto_auto] gap-2 border-t border-border p-2">
+                  <button
+                    type="button"
+                    onClick={() => void copyAndMark(id, url, "Link")}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
+                  >
+                    {copied === id ? <Check className="size-4" /> : <Copy className="size-4" />}
+                    {copied === id ? "Copied" : "Copy link"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Share ${link.label}`}
+                    onClick={() => void shareText(link.label, url)}
+                    className="flex size-10 items-center justify-center rounded-full bg-muted"
+                  >
+                    <Share2 className="size-4" />
+                  </button>
+                  <a
+                    href={link.path}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Open ${link.label}`}
+                    className="flex size-10 items-center justify-center rounded-full bg-muted"
+                  >
+                    <ExternalLink className="size-4" />
+                  </a>
+                </div>
               </li>
             );
           })}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">
-          For a car meet, open a link in Chrome and use Share, then QR code, to make a code people
-          can scan.
+          Selling one car? Share that advert instead (below): its preview shows the car's own photo.
+          For a car meet, open a link in Chrome and use Share, then QR code.
         </p>
       </div>
+
+      <AdminShareAdverts channel={channel} />
+
+      <AdminAdLinks />
 
       <div>
         <h3 className="font-semibold">Ready-made posts</h3>

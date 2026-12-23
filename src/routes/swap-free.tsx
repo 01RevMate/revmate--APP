@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftRight, ArrowRight, ChevronDown, Handshake, Search, Share2 } from "lucide-react";
-import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution } from "@/lib/attribution";
 import { isLinkOnly } from "@/lib/advertPaste";
@@ -98,8 +97,6 @@ function SwapFreePage() {
 
   return (
     <main className="mx-auto max-w-md px-4 pb-12 pt-4">
-      <InAppBrowserTip />
-
       <section className="relative mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-violet-950 p-6 text-white">
         <div
           aria-hidden

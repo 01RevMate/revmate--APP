@@ -112,14 +112,27 @@ export const Route = createFileRoute("/marketplace/")({
   validateSearch: (search: Record<string, unknown>): MarketUrlSearch => parseMarketSearch(search),
   // Server only: the newest live adverts go into the HTML for Google.
   loader: () => fetchListingLinksSeo(),
-  head: ({ loaderData }) =>
-    seo({
+  head: ({ loaderData, match }) => {
+    // Shared filter links get a preview that matches what they open.
+    const q = (match.search ?? {}) as MarketUrlSearch;
+    const swaps = q.swaps === true;
+    const sale = q.sale === true;
+    return seo({
       jsonLd: listingItemList(loaderData ?? null, "Cars and parts for sale on RevMate"),
-      title: "Used Cars & Car Parts for Sale in the UK — RevMate Buy & Sell",
-      description:
-        "Browse used cars and car parts for sale from UK enthusiasts on RevMate. See prices, mileage, photos and price drops, and message sellers directly.",
+      title: swaps
+        ? "Cars up for swap in the UK — RevMate"
+        : sale
+          ? "Used cars for sale from private UK owners — RevMate"
+          : "Used Cars & Car Parts for Sale in the UK — RevMate Buy & Sell",
+      description: swaps
+        ? "UK cars their owners would swap, with photos and what they'd swap for. Free to browse."
+        : sale
+          ? "Private UK owners selling their cars: photos, price and mileage. Message the seller free."
+          : "Browse used cars and car parts for sale from UK enthusiasts on RevMate. See prices, mileage, photos and price drops, and message sellers directly.",
       path: "/marketplace",
-    }),
+      image: swaps ? "/og-swaps.png" : sale ? "/og-cars-sale.png" : "/og-marketplace.png",
+    });
+  },
   component: MarketplacePage,
 });
 

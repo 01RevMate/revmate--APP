@@ -11,7 +11,7 @@ export const SITE_TAGLINE = "UK Car Community, Garage & Marketplace";
 export const DEFAULT_DESCRIPTION =
   "The all-in-one car app for the UK: show off your garage, join car groups and meets, get help with faults, and buy or sell cars and parts.";
 /** 1200×630 share card used when a page has no photo of its own. */
-export const DEFAULT_SHARE_IMAGE = "/og-default.png";
+export const DEFAULT_SHARE_IMAGE = "/og-app.png";
 
 export { PRIMARY_HOST, PRIMARY_ORIGIN } from "@/lib/siteDomains";
 
@@ -75,7 +75,9 @@ export function seo({
   extraMeta?: MetaTag[];
 }): Seo {
   const desc = summarise(description);
-  const usingDefaultImage = !image;
+  // Our own 1200×630 cards (public/og-*.png) can say their size, so Facebook
+  // shows the big picture on the very first share.
+  const usingDefaultImage = !image || /^\/og-[a-z-]+\.png$/.test(image);
   const imageUrl = absoluteUrl(image || DEFAULT_SHARE_IMAGE);
   const url = path ? absoluteUrl(path) : null;
 

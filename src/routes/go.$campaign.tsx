@@ -1,12 +1,17 @@
 import { useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
-import { InAppBrowserTip } from "@/components/InAppBrowserTip";
 import { useAuth } from "@/hooks/useAuth";
 import { countVisit, getAttribution, skipLandingInInstalledApp } from "@/lib/attribution";
-import { CAMPAIGNS, campaignHref, findCampaign, type Campaign } from "@/lib/campaigns";
+import {
+  CAMPAIGNS,
+  campaignHref,
+  campaignImage,
+  findCampaign,
+  type Campaign,
+} from "@/lib/campaigns";
+import { seo } from "@/lib/seo";
 import { trackAdEvent } from "@/lib/tiktokPixel";
-import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
 import { EmojiIcon } from "@/components/EmojiIcon";
 
 // TikTok / ad landing pages: revmate.co.uk/go/fuel, /go/ev, /go/sell…
@@ -14,28 +19,16 @@ import { EmojiIcon } from "@/components/EmojiIcon";
 export const Route = createFileRoute("/go/$campaign")({
   head: ({ params }) => {
     const c = findCampaign(params.campaign);
-    const title = c ? `${c.headline} — RevMate` : "RevMate — the UK car app";
-    return {
-      meta: [
-        { title },
-        {
-          name: "description",
-          content: c?.sub ?? "Fuel prices, EV chargers, car meets and free adverts.",
-        },
-        { name: "robots", content: "noindex, follow" },
-        { property: "og:title", content: title },
-        ...(params.campaign === "sell" || params.campaign === "swap"
-          ? [
-              {
-                property: "og:image",
-                content: `${PRIMARY_ORIGIN}/${params.campaign === "swap" ? "og-swaps" : "og-sell-free"}.png`,
-              },
-              { property: "og:image:width", content: "1200" },
-              { property: "og:image:height", content: "630" },
-            ]
-          : []),
-      ],
-    };
+    const share = seo({
+      title: c ? `${c.headline} — RevMate` : "RevMate — the UK car app",
+      description:
+        c?.sub ??
+        "Buy, sell and swap cars, show off your build, and find fuel and EV chargers. Free.",
+      image: campaignImage(params.campaign),
+      imageAlt: c?.headline ?? "RevMate, the UK car app",
+      noindex: true,
+    });
+    return { meta: share.meta };
   },
   component: CampaignPage,
 });
@@ -60,11 +53,17 @@ function CampaignPage() {
       void navigate({ to: "/", replace: true });
       return;
     }
+    // /go/swap and /go/sell only point at the free swap/sell pages: go straight
+    // there. That page counts the visit, so it's counted once, not twice.
+    if (c && (c.to === "/swap-free" || c.to === "/sell-free") && !c.search && !c.signUpFirst) {
+      void navigate({ to: c.to, replace: true });
+      return;
+    }
     const a = getAttribution();
     // Arrived on another page first and tapped through here: still count it.
     if (/^[a-z0-9_-]{1,40}$/.test(slug)) countVisit(slug, a?.source ?? "direct");
     trackAdEvent("ViewContent", { content_id: slug, content_type: "product" });
-  }, [slug, navigate]);
+  }, [slug, navigate, c]);
 
   const others = CAMPAIGNS.filter((x) => x.slug !== c?.slug);
   const menu = (
@@ -91,7 +90,6 @@ function CampaignPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 pb-10 pt-4">
-      <InAppBrowserTip />
       <div className="mt-3 rounded-3xl bg-gradient-to-br from-neutral-900 to-neutral-700 p-6 text-white">
         {/* White logo: the hero is dark in both themes. */}
         <img

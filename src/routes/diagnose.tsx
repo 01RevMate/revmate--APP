@@ -213,6 +213,7 @@ export const Route = createFileRoute("/diagnose")({
       description:
         "Leaks, warning lights, noises, smoke or won't start: answer a few quick questions to find the likely cause, how urgent it is and a rough UK price.",
       path: "/diagnose",
+      image: "/og-diagnose.png",
     }),
   component: DiagnosePage,
 });

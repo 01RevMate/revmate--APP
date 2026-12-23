@@ -76,6 +76,10 @@ export const Route = createFileRoute("/ev-chargers_/community")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: URL },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: "https://revmate.co.uk/og-ev.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:image", content: "https://revmate.co.uk/og-ev.png" },
     ],
     links: [{ rel: "canonical", href: URL }],
     scripts: [{

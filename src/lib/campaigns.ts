@@ -31,6 +31,25 @@ export type Campaign = {
   signUpFirst?: boolean;
 };
 
+/** The preview picture shown when a /go link is posted (made by scripts/og-cards.mjs). */
+const CAMPAIGN_IMAGES: Record<string, string> = {
+  fuel: "/og-fuel.png",
+  ev: "/og-ev.png",
+  sell: "/og-sell-free.png",
+  swap: "/og-swap-free.png",
+  parts: "/og-parts.png",
+  showcase: "/og-showcase.png",
+  groups: "/og-groups.png",
+  meets: "/og-groups.png",
+  buy: "/og-marketplace.png",
+  faults: "/og-diagnose.png",
+};
+
+/** Share picture for a /go link: its own card, or the app card for /go/tiktok and others. */
+export function campaignImage(slug: string): string {
+  return CAMPAIGN_IMAGES[slug] ?? "/og-app.png";
+}
+
 /** The full in-app address of a campaign's button, e.g. "/groups?create=true". */
 export function campaignHref(c: Pick<Campaign, "to" | "search">): string {
   const q = new URLSearchParams(

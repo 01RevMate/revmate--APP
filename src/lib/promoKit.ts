@@ -14,7 +14,14 @@ export const PROMO_CHANNELS: { id: PromoChannel; label: string }[] = [
   { id: "other", label: "Other" },
 ];
 
-export type PromoLink = { id: string; label: string; hint: string; path: string };
+export type PromoLink = {
+  id: string;
+  label: string;
+  hint: string;
+  path: string;
+  /** The preview card Facebook and WhatsApp show for this link (public/og-*.png). */
+  image: string;
+};
 
 export const PROMO_LINKS: PromoLink[] = [
   {
@@ -22,33 +29,79 @@ export const PROMO_LINKS: PromoLink[] = [
     label: "Sell your car free",
     hint: "Paste a Facebook advert, ready in seconds",
     path: "/sell-free",
+    image: "/og-sell-free.png",
   },
-  { id: "parts", label: "Sell car parts free", hint: "Wheels, seats, spares", path: "/go/parts" },
-  { id: "swap-free", label: "Swap your car", hint: "Post a car for swaps", path: "/swap-free" },
+  {
+    id: "parts",
+    label: "Sell car parts free",
+    hint: "Wheels, seats, spares",
+    path: "/go/parts",
+    image: "/og-parts.png",
+  },
+  {
+    id: "swap-free",
+    label: "Swap your car",
+    hint: "Post a car for swaps",
+    path: "/swap-free",
+    image: "/og-swap-free.png",
+  },
   {
     id: "showcase",
     label: "Show off your car",
     hint: "Post your car with photos",
     path: "/go/showcase",
+    image: "/og-showcase.png",
   },
-  { id: "groups", label: "Start a car group", hint: "Club, make or meet crew", path: "/go/groups" },
-  { id: "marketplace", label: "Cars for sale", hint: "Buy & Sell", path: "/marketplace" },
-  { id: "swaps", label: "Cars up for swaps", hint: "The swap feed", path: "/swaps" },
+  {
+    id: "groups",
+    label: "Start a car group",
+    hint: "Club, make or meet crew",
+    path: "/go/groups",
+    image: "/og-groups.png",
+  },
+  {
+    id: "marketplace",
+    label: "Cars for sale",
+    hint: "Buy & Sell",
+    path: "/marketplace",
+    image: "/og-marketplace.png",
+  },
+  {
+    id: "swaps",
+    label: "Cars up for swaps",
+    hint: "The swap feed",
+    path: "/swaps",
+    image: "/og-swaps.png",
+  },
   {
     id: "lendawatt",
     label: "Lendawatt",
     hint: "Borrow or share a home EV charger",
     path: "/ev-chargers/community",
+    image: "/og-ev.png",
   },
-  { id: "fuel", label: "Cheapest fuel near you", hint: "Fuel prices", path: "/fuel-prices" },
+  {
+    id: "fuel",
+    label: "Cheapest fuel near you",
+    hint: "Fuel prices",
+    path: "/fuel-prices",
+    image: "/og-fuel.png",
+  },
   {
     id: "diagnose",
     label: "Car fault help",
     hint: "Describe a problem, get likely causes",
     path: "/diagnose",
+    image: "/og-diagnose.png",
   },
-  { id: "join", label: "Join RevMate", hint: "Sign-up page", path: "/signup" },
-  { id: "home", label: "RevMate home", hint: "The app", path: "/" },
+  {
+    id: "join",
+    label: "Join RevMate",
+    hint: "Sign-up page",
+    path: "/signup",
+    image: "/og-app.png",
+  },
+  { id: "home", label: "RevMate home", hint: "The app", path: "/", image: "/og-app.png" },
 ];
 
 const VIA_CODES: Record<PromoChannel, string> = {
