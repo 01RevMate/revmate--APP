@@ -42,6 +42,8 @@ import {
 } from "@/lib/swapAdvert";
 import { FUEL_LABELS, TRANSMISSION_LABELS } from "@/lib/vehicleSpecs";
 import { CarDamageEditor, CarDamageDisplay } from "@/components/CarDamageMap";
+import { CarConditionPicker } from "@/components/CarCondition";
+import type { CarCondition } from "@/lib/carCondition";
 import type { DamageMark } from "@/lib/carDamage";
 import { parsePastedAdvert } from "@/lib/advertPaste";
 import { clearPendingAdvert, readPendingAdvertDetails } from "@/lib/pendingAdvert";
@@ -101,6 +103,7 @@ export function SwapAdvertWizard({
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
   const [damage, setDamage] = useState<DamageMark[]>([]);
+  const [condition, setCondition] = useState<CarCondition | null>(null);
   const [share, setShare] = useState(true);
   const [busy, setBusy] = useState(false);
   const [posted, setPosted] = useState<Posted | null>(null);
@@ -256,6 +259,7 @@ export function SwapAdvertWizard({
         mileage: Number(mileage),
         photos,
         damageMarks: damage,
+        carCondition: condition,
         specs: {
           make: make.trim(),
           model: model.trim(),
@@ -633,6 +637,7 @@ export function SwapAdvertWizard({
                   placeholder="MOT, service history, modifications and any faults…"
                 />
               </Field>
+              <CarConditionPicker value={condition} onChange={setCondition} />
               <CarDamageEditor value={damage} onChange={setDamage} />
               <Field label="Tags (optional)">
                 <Input

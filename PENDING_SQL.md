@@ -11,16 +11,17 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 64. Phone push limits (step 64)
+### 65. Car condition badge (step 65)
 
-- File: `drizzle/migrations/0110_push_limits.sql` (`sql-to-run/64_push_limits.sql`).
-  Rollback: `drizzle/migrations/0110_push_limits_down.sql` (restores the 0096 trigger).
+- File: `drizzle/migrations/0111_car_condition.sql` (`sql-to-run/65_car_condition.sql`).
+  Rollback: `drizzle/migrations/0111_car_condition_down.sql`.
 - Added: 2026-12-23
-- Quiet hours 10pm–8am UK (only messages, offers, swaps, auctions, charger
-  requests and orders buzz), nudges max 2 buzzes a day and none while the last
-  3 are unread, likes max 3 buzzes an hour. Notifications still reach the bell.
+- Saves the seller's "How does it run?" choice. Before it runs, adverts still
+  post (the choice is skipped) and the badge is read from the advert wording.
 
 ## Applied
+
+### 64. Phone push limits — applied 2026-12-23
 
 ### 63. Growth batch — applied 2026-12-23
 

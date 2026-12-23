@@ -15,6 +15,8 @@ import { SkeletonImage } from "@/components/SkeletonImage";
 import { roughMiles } from "@/lib/myArea";
 import { auctionEnded, isAuction, timeLeft } from "@/lib/auctions";
 import { dealIntent, intentPriceLabel, wantsLine } from "@/lib/dealIntent";
+import { listingCondition } from "@/lib/carCondition";
+import { CarConditionBadge } from "@/components/CarCondition";
 import { IntentBadge } from "@/components/DealIntentBits";
 
 /**
@@ -137,6 +139,13 @@ export function MarketListingCard({
             ].filter(Boolean);
             return badges.length > 0 ? (
               <div className="absolute left-1.5 top-1.5">{badges[0]}</div>
+            ) : null;
+          })()}
+          {/* How it runs is too important to lose to the one-badge rule. */}
+          {(() => {
+            const condition = listingCondition(listing);
+            return condition ? (
+              <CarConditionBadge condition={condition} className="absolute bottom-1.5 left-1.5" />
             ) : null;
           })()}
           {canWatch && !isMine && (

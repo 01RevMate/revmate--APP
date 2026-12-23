@@ -240,3 +240,7 @@ Run `sql-to-run/63_growth_batch.sql` in the SQL editor exactly as written. It is
 ## Step 64: Phone push limits
 
 Run `sql-to-run/64_push_limits.sql` in the SQL editor exactly as written. It adds `private.push_allowed` and replaces `private.dispatch_push_notification` with the same function plus one check. Do not change any other code.
+
+## Step 65: Car condition badge
+
+Run `sql-to-run/65_car_condition.sql` in the SQL editor exactly as written. It only adds the nullable `listings.car_condition` column. Do not change any other code.

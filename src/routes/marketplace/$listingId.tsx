@@ -67,6 +67,8 @@ import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { ShareListingButton } from "@/components/ShareListingButton";
 import { AdvertStrengthCard } from "@/components/AdvertStrengthCard";
 import { CarCv } from "@/components/CarCv";
+import { CarConditionBadge } from "@/components/CarCondition";
+import { listingCondition } from "@/lib/carCondition";
 import { AdminDailyFindButton } from "@/components/AdminDailyFind";
 import { BuySafely } from "@/components/BuySafely";
 import {
@@ -575,6 +577,13 @@ function ListingDetailPage() {
         watched={watched}
         onWatch={market && !isOwner ? () => void toggleWatch() : undefined}
       />
+
+      {(() => {
+        const condition = listingCondition(listing);
+        return condition ? (
+          <CarConditionBadge condition={condition} size="lg" className="mt-3" />
+        ) : null;
+      })()}
 
       <ListingSummary
         listing={listing}

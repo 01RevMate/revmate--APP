@@ -25,6 +25,8 @@ import { AutoFilledNote } from "@/components/AutoFilledNote";
 import { fetchGarageFill, mergeEmpty } from "@/lib/garageAutofill";
 import { ListingPhotosEditor } from "@/components/ListingPhotosEditor";
 import { CarDamageEditor } from "@/components/CarDamageMap";
+import { CarConditionPicker } from "@/components/CarCondition";
+import { listingCondition, type CarCondition } from "@/lib/carCondition";
 import { readDamageMarks, type DamageMark } from "@/lib/carDamage";
 import { Button } from "@/components/ui/button";
 import { swapAdvertValue } from "@/lib/swapAdvert";
@@ -36,9 +38,22 @@ import {
 } from "@/components/SellExtras";
 
 export const Route = createFileRoute("/marketplace/$listingId_/edit")({
-  validateSearch: (search: Record<string, unknown>) => ({ ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}) }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...(search["swap"] === true || search["swap"] === "true" ? { swap: true as const } : {}),
+  }),
   head: () => ({
-    meta: [{ title: "Edit your car or part advert — RevMate" }, { name: "description", content: "Update your existing advert, swap wishes, photos and reported bodywork damage." }, { property: "og:title", content: "Edit your car or part advert — RevMate" }, { property: "og:description", content: "Manage your existing advert and car swap details." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: "Edit your car or part advert — RevMate" },
+      {
+        name: "description",
+        content: "Update your existing advert, swap wishes, photos and reported bodywork damage.",
+      },
+      { property: "og:title", content: "Edit your car or part advert — RevMate" },
+      { property: "og:description", content: "Manage your existing advert and car swap details." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: EditListingPage,
 });
@@ -85,6 +100,8 @@ function EditListingPage() {
   const [swap, setSwap] = useState<SwapDetails>(EMPTY_SWAP);
   const [tags, setTags] = useState("");
   const [damage, setDamage] = useState<DamageMark[]>([]);
+  const [condition, setCondition] = useState<CarCondition | null>(null);
+  const [conditionTouched, setConditionTouched] = useState(false);
   const [intent, setIntentState] = useState<DealIntent>("sale");
   function setIntent(next: DealIntent) {
     setIntentState(next);
@@ -107,7 +124,10 @@ function EditListingPage() {
     setCosts(pick(row, EMPTY_RUNNING_COSTS));
     setDetails(pick(row, EMPTY_PART_DETAILS));
     setOpenToOffers(listing.open_to_offers ?? true);
-    setSwap({ open_to_swaps: listing.type === "car" && (Boolean(startAsSwap) || listing.open_to_swaps), swap_wanted: listing.swap_wanted ?? "" });
+    setSwap({
+      open_to_swaps: listing.type === "car" && (Boolean(startAsSwap) || listing.open_to_swaps),
+      swap_wanted: listing.swap_wanted ?? "",
+    });
     setIntentState(
       listing.type !== "car"
         ? "sale"
@@ -116,6 +136,7 @@ function EditListingPage() {
           : dealIntent(listing),
     );
     setDamage(readDamageMarks(listing.damage_marks));
+    setCondition(listingCondition(listing));
     if (listing.location_district && listing.location_lat != null && listing.location_lng != null) {
       setPlace({
         district: listing.location_district,
@@ -157,11 +178,15 @@ function EditListingPage() {
       toast.error("Give your advert a title.");
       return;
     }
-    let priceValue =
-      price.trim() === "" ? null : Math.round(Number(price.replace(/[£,\s]/g, "")));
+    let priceValue = price.trim() === "" ? null : Math.round(Number(price.replace(/[£,\s]/g, "")));
     if (isCar && swap.open_to_swaps) {
-      try { priceValue = intent === "looking" ? null : swapAdvertValue(price.trim() ? "guide" : "open", price); }
-      catch (err) { toast.error(err instanceof Error ? err.message : "Check your guide value."); return; }
+      try {
+        priceValue =
+          intent === "looking" ? null : swapAdvertValue(price.trim() ? "guide" : "open", price);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Check your guide value.");
+        return;
+      }
       if (intent === "sale_or_swap" && priceValue == null) {
         toast.error("Add your asking price, or pick Just looking.");
         return;
@@ -183,28 +208,33 @@ function EditListingPage() {
     }
     setSaving(true);
     try {
-      await updateListing(listing.id, user.id, {
-        title: title.trim().slice(0, 120),
-        headline: headline.trim() || null,
-        price: priceValue,
-        mileage:
-          isCar && mileage.trim() ? Math.round(Number(mileage)) : isCar ? null : listing.mileage,
-        photos,
-        ...(isCar ? { damage_marks: damage } : {}),
-        ...swapResult.fields,
-        ...(market ? { location_area: area.trim() || null } : {}),
-        ...(isCar && detailsOn ? specs : {}),
-        ...(upgrade
-          ? {
-              ...(isCar ? costs : details),
-              open_to_offers: openToOffers,
-              location_district: place?.district ?? null,
-              location_lat: place?.lat ?? null,
-              location_lng: place?.lng ?? null,
-            }
-          : {}),
-        ...(offersFromIntent !== undefined ? { open_to_offers: offersFromIntent } : {}),
-      });
+      await updateListing(
+        listing.id,
+        user.id,
+        {
+          title: title.trim().slice(0, 120),
+          headline: headline.trim() || null,
+          price: priceValue,
+          mileage:
+            isCar && mileage.trim() ? Math.round(Number(mileage)) : isCar ? null : listing.mileage,
+          photos,
+          ...(isCar ? { damage_marks: damage } : {}),
+          ...swapResult.fields,
+          ...(market ? { location_area: area.trim() || null } : {}),
+          ...(isCar && detailsOn ? specs : {}),
+          ...(upgrade
+            ? {
+                ...(isCar ? costs : details),
+                open_to_offers: openToOffers,
+                location_district: place?.district ?? null,
+                location_lat: place?.lat ?? null,
+                location_lng: place?.lng ?? null,
+              }
+            : {}),
+          ...(offersFromIntent !== undefined ? { open_to_offers: offersFromIntent } : {}),
+        },
+        isCar && conditionTouched ? condition : undefined,
+      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["listing", listing.id] }),
         queryClient.invalidateQueries({ queryKey: ["listings"] }),
@@ -246,10 +276,27 @@ function EditListingPage() {
 
       <form onSubmit={save} className="mt-6 space-y-5">
         <ListingQualityMeter {...quality} />
-        {isCar && listing.sale_format !== "auction" && <div className="space-y-3 rounded-lg bg-muted/50 p-3">
-          <IntentPicker value={intent} onChange={setIntent} />
-          {swap.open_to_swaps && <><SwapFields value={swap} onChange={setSwap} hideToggle /><label className="block space-y-1.5"><span className="text-sm font-medium">Swap tags (optional)</span><input aria-label="Swap tags" value={tags} onChange={(e) => setTags(e.target.value)} maxLength={160} className={input} placeholder="#manual #drift" /></label></>}
-        </div>}
+        {isCar && listing.sale_format !== "auction" && (
+          <div className="space-y-3 rounded-lg bg-muted/50 p-3">
+            <IntentPicker value={intent} onChange={setIntent} />
+            {swap.open_to_swaps && (
+              <>
+                <SwapFields value={swap} onChange={setSwap} hideToggle />
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium">Swap tags (optional)</span>
+                  <input
+                    aria-label="Swap tags"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    maxLength={160}
+                    className={input}
+                    placeholder="#manual #drift"
+                  />
+                </label>
+              </>
+            )}
+          </div>
+        )}
 
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Title</span>
@@ -272,16 +319,24 @@ function EditListingPage() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          {(!isCar || intent !== "looking") && <label className="block space-y-1.5">
-            <span className="text-sm font-medium">{isCar && intent === "swap" ? "Guide value (£, optional)" : isCar && intent === "sale_or_swap" ? "Asking price (£)" : "Price (£)"}</span>
-            <input
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              inputMode="numeric"
-              placeholder={isCar && intent === "swap" ? "Blank = open to ideas" : "Blank = POA"}
-              className={input}
-            />
-          </label>}
+          {(!isCar || intent !== "looking") && (
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">
+                {isCar && intent === "swap"
+                  ? "Guide value (£, optional)"
+                  : isCar && intent === "sale_or_swap"
+                    ? "Asking price (£)"
+                    : "Price (£)"}
+              </span>
+              <input
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                inputMode="numeric"
+                placeholder={isCar && intent === "swap" ? "Blank = open to ideas" : "Blank = POA"}
+                className={input}
+              />
+            </label>
+          )}
           {isCar && (
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Mileage</span>
@@ -294,9 +349,11 @@ function EditListingPage() {
             </label>
           )}
         </div>
-        {!swap.open_to_swaps && <p className="-mt-3 text-xs text-muted-foreground">
-          Lowering the price shows it as a price drop, and watchers get an alert.
-        </p>}
+        {!swap.open_to_swaps && (
+          <p className="-mt-3 text-xs text-muted-foreground">
+            Lowering the price shows it as a price drop, and watchers get an alert.
+          </p>
+        )}
 
         <ListingPhotosEditor
           userId={user.id}
@@ -316,6 +373,15 @@ function EditListingPage() {
         </label>
 
         {!isCar && upgrade && <PartDetailsFields value={details} onChange={setDetails} />}
+        {isCar && (
+          <CarConditionPicker
+            value={condition}
+            onChange={(v) => {
+              setCondition(v);
+              setConditionTouched(true);
+            }}
+          />
+        )}
         {isCar && <CarDamageEditor value={damage} onChange={setDamage} />}
         {isCar && detailsOn && autoFilled > 0 && <AutoFilledNote count={autoFilled} />}
         {isCar && detailsOn && <VehicleSpecsFields value={specs} onChange={setSpecs} />}

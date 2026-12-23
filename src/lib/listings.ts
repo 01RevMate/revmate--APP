@@ -1,3 +1,4 @@
+import type { CarCondition } from "@/lib/carCondition";
 import { supabase } from "@/integrations/supabase/client";
 import type { ListingSpecs } from "@/lib/vehicleSpecs";
 import { isMissingEndReasonColumn } from "@/lib/garage";
@@ -163,33 +164,45 @@ export async function createListing(input: {
   /** Auction columns (0068), from auctionInsert(); only once that SQL has run. */
   auction?: Record<string, unknown> | undefined;
   damageMarks?: DamageMark[];
+  /** Spares or repairs / Non-runner (0111). Omitted when the car drives fine. */
+  carCondition?: CarCondition | null | undefined;
 }): Promise<string> {
-  const { data, error } = await supabase
+  const row = {
+    user_id: input.userId,
+    car_id: input.carId || null,
+    garage_car_id: input.garageCarId || null,
+    show_car_stats: input.garageCarId ? input.showCarStats : false,
+    type: input.type,
+    title: input.title,
+    description: input.description,
+    price: input.price,
+    mileage: input.mileage ?? null,
+    photos: input.photos ?? [],
+    headline: input.headline || null,
+    // Only sent when filled in, so listing still works before the
+    // marketplace SQL has run.
+    ...(input.locationArea?.trim() ? { location_area: input.locationArea.trim() } : {}),
+    ...(input.specs ?? {}),
+    ...(input.extras ?? {}),
+    ...((input.auction ?? {}) as object),
+    ...(input.type === "car" && input.damageMarks
+      ? { damage_marks: readDamageMarks(input.damageMarks) }
+      : {}),
+  };
+  const condition =
+    input.type === "car" && input.carCondition ? { car_condition: input.carCondition } : {};
+  let { data, error } = await supabase
     .from("listings")
-    .insert({
-      user_id: input.userId,
-      car_id: input.carId || null,
-      garage_car_id: input.garageCarId || null,
-      show_car_stats: input.garageCarId ? input.showCarStats : false,
-      type: input.type,
-      title: input.title,
-      description: input.description,
-      price: input.price,
-      mileage: input.mileage ?? null,
-      photos: input.photos ?? [],
-      headline: input.headline || null,
-      // Only sent when filled in, so listing still works before the
-      // marketplace SQL has run.
-      ...(input.locationArea?.trim() ? { location_area: input.locationArea.trim() } : {}),
-      ...(input.specs ?? {}),
-      ...(input.extras ?? {}),
-      ...((input.auction ?? {}) as object),
-      ...(input.type === "car" && input.damageMarks ? { damage_marks: readDamageMarks(input.damageMarks) } : {}),
-    })
+    .insert({ ...row, ...condition } as typeof row)
     .select("id")
     .single();
+  // Before the 0111 SQL runs there's no car_condition column: post without it
+  // (the badge still shows from the advert's wording).
+  if (error && "car_condition" in condition && /car_condition/.test(error.message)) {
+    ({ data, error } = await supabase.from("listings").insert(row).select("id").single());
+  }
   if (error) throw error;
-  return data.id;
+  return data!.id;
 }
 
 /** The seller edits their own advert (RLS: only the owner can update it). */
@@ -199,26 +212,51 @@ export async function updateListing(
   patch: Partial<
     Pick<
       Listing,
-      "title" | "headline" | "description" | "price" | "mileage" | "photos" | "location_area" | "damage_marks"
+      | "title"
+      | "headline"
+      | "description"
+      | "price"
+      | "mileage"
+      | "photos"
+      | "location_area"
+      | "damage_marks"
     >
   > &
     Partial<ListingSpecs> &
     ListingExtras,
+  /** Spares or repairs / Non-runner (0111); undefined leaves it alone. */
+  carCondition?: CarCondition | null,
 ) {
-  const { data, error } = await supabase
+  const withCondition =
+    carCondition === undefined ? patch : { ...patch, car_condition: carCondition };
+  let { data, error } = await supabase
     .from("listings")
-    .update(patch)
+    .update(withCondition as typeof patch)
     .eq("id", listingId)
     .eq("user_id", userId)
     .select("id")
     .maybeSingle();
+  // Before 0111 there's no car_condition column: save everything else.
+  if (error && carCondition !== undefined && /car_condition/.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("listings")
+      .update(patch)
+      .eq("id", listingId)
+      .eq("user_id", userId)
+      .select("id")
+      .maybeSingle());
+  }
   if (error) throw error;
   if (!data) throw new Error("This advert could not be updated.");
 }
 
 /** Links an advert to a garage car the seller just added, so it moves to
  *  Previously owned when the advert ends as sold or swapped. */
-export async function linkListingToGarageCar(listingId: string, userId: string, garageCarId: string) {
+export async function linkListingToGarageCar(
+  listingId: string,
+  userId: string,
+  garageCarId: string,
+) {
   const { data, error } = await supabase
     .from("listings")
     .update({ garage_car_id: garageCarId, show_car_stats: true })

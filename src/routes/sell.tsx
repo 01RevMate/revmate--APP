@@ -50,6 +50,8 @@ import { SwapAdvertWizard } from "@/components/SwapAdvertWizard";
 import { PasteAdvertBox } from "@/components/PasteAdvertBox";
 import type { PastedAdvert } from "@/lib/advertPaste";
 import { CarDamageEditor } from "@/components/CarDamageMap";
+import { CarConditionPicker } from "@/components/CarCondition";
+import type { CarCondition } from "@/lib/carCondition";
 import type { DamageMark } from "@/lib/carDamage";
 import { appendSwapTags, EMPTY_SWAP, swapFields, type SwapDetails } from "@/lib/swaps";
 
@@ -313,6 +315,7 @@ function SellCarForm({
     if (next !== "sale") setAuctionChoice((a) => ({ ...a, format: "fixed" }));
   }
   const [damage, setDamage] = useState<DamageMark[]>([]);
+  const [condition, setCondition] = useState<CarCondition | null>(null);
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -486,6 +489,7 @@ function SellCarForm({
         mileage: mileage ? Number(mileage) : null,
         photos: allPhotos,
         damageMarks: damage,
+        carCondition: condition,
         auction: asAuction ? auctionInsert(auctionChoice, Number(price)) : undefined,
         headline: headline.trim() || null,
         locationArea: market ? area : null,
@@ -802,6 +806,7 @@ function SellCarForm({
               Let buyers make offers
             </label>
           )}
+          <CarConditionPicker value={condition} onChange={setCondition} />
           <CarDamageEditor value={damage} onChange={setDamage} />
           {swap.open_to_swaps && (
             <Field label="Swap tags (optional)">
