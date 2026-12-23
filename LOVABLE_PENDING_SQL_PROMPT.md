@@ -236,3 +236,7 @@ Claude/Lovable to do it).
 ## Step 63: Growth batch
 
 Run `sql-to-run/63_growth_batch.sql` in the SQL editor exactly as written. It is additive and safe to re-run. It adds `daily_finds`, `private.message_nudges`, `listings.known_issues` and `listings.recent_work`, and the functions `daily_find`, `admin_set_daily_find`, `admin_waiting_first_posts`, `nudge_my_waiting_chats`, `set_listing_cv` and `model_owner_count`. Do not change any other code.
+
+## Step 64: Phone push limits
+
+Run `sql-to-run/64_push_limits.sql` in the SQL editor exactly as written. It adds `private.push_allowed` and replaces `private.dispatch_push_notification` with the same function plus one check. Do not change any other code.

@@ -11,16 +11,18 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 63. Growth batch (step 63)
+### 64. Phone push limits (step 64)
 
-- File: `drizzle/migrations/0109_growth_batch.sql` (`sql-to-run/63_growth_batch.sql`).
-  Rollback: `drizzle/migrations/0109_growth_batch_down.sql`.
+- File: `drizzle/migrations/0110_push_limits.sql` (`sql-to-run/64_push_limits.sql`).
+  Rollback: `drizzle/migrations/0110_push_limits_down.sql` (restores the 0096 trigger).
 - Added: 2026-12-23
-- Needed by: Find of the day, Admin → People "Say hi to new people", the
-  one-off "someone is waiting for your reply" reminder, Car CV on adverts and
-  "N Golf owners on RevMate" in the garage. Before it runs these just don't show.
+- Quiet hours 10pm–8am UK (only messages, offers, swaps, auctions, charger
+  requests and orders buzz), nudges max 2 buzzes a day and none while the last
+  3 are unread, likes max 3 buzzes an hour. Notifications still reach the bell.
 
 ## Applied
+
+### 63. Growth batch — applied 2026-12-23
 
 ### 61. Advert to offer counts — applied 2026-12-23
 
