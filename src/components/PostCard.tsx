@@ -68,6 +68,8 @@ import {
   type CommentWithAuthor,
   type PostWithAuthor,
 } from "@/lib/posts";
+import { parseSwitchPost } from "@/lib/carSwitch";
+import { SwitchBanner } from "@/components/SwitchBanner";
 import { blockProfile, removePostAsAdmin, reportPost, type ReportReason } from "@/lib/moderation";
 
 export function PostCard({
@@ -105,6 +107,10 @@ export function PostCard({
   const [editBody, setEditBody] = useState(post.body);
   const [editSaving, setEditSaving] = useState(false);
   const bodyIsLong = displayBody.length > BODY_TRUNCATE_LENGTH;
+  // "Switched" posts show old → new badges, and the rest of the text below.
+  const switchInfo = parseSwitchPost(displayBody);
+  const shownBody = switchInfo ? switchInfo.rest : displayBody;
+  const shownIsLong = shownBody.length > BODY_TRUNCATE_LENGTH;
   const isCarLike = post.category === "showcase" && !!post.posted_as_garage_car;
   const isForSale = post.category === "for_sale";
   const { data: carRank } = useQuery({
@@ -751,18 +757,24 @@ export function PostCard({
         </div>
       )}
 
-      {displayBody && !editing && (
+      {switchInfo && !editing && (
+        <div className="mt-3">
+          <SwitchBanner data={switchInfo} />
+        </div>
+      )}
+
+      {shownBody && !editing && (
         <div className="mt-3 text-[15px]">
           <p className="whitespace-pre-wrap">
             <RichText
               text={
-                bodyExpanded || !bodyIsLong
-                  ? displayBody
-                  : `${displayBody.slice(0, BODY_TRUNCATE_LENGTH)}…`
+                bodyExpanded || !shownIsLong
+                  ? shownBody
+                  : `${shownBody.slice(0, BODY_TRUNCATE_LENGTH)}…`
               }
             />
           </p>
-          {bodyIsLong && (
+          {shownIsLong && (
             <button
               type="button"
               onClick={() => setBodyExpanded((v) => !v)}

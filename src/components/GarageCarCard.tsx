@@ -15,6 +15,7 @@ import {
   Tag,
   Loader2,
   Undo2,
+  Repeat,
   Image,
   BadgePoundSterling,
   Recycle,
@@ -52,6 +53,7 @@ import {
 } from "@/lib/garage";
 import { fetchListingsForGarageCar } from "@/lib/listings";
 import { createPost } from "@/lib/posts";
+import { SwitchPostDialog } from "@/components/SwitchPostDialog";
 import { uploadImage, validateImageFile } from "@/lib/uploads";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -88,6 +90,7 @@ export function GarageCarCard({
   const [mainPhotoBusy, setMainPhotoBusy] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
   const navigate = useNavigate();
   const photoInputRef = useRef<HTMLInputElement>(null);
   const isPrevious = car.ownership_status === "previous";
@@ -315,6 +318,10 @@ export function GarageCarCard({
     try {
       await setGarageCarOwnershipStatus(car.id, status, endReason);
       setRemoveDialogOpen(false);
+      // Sold or swapped (not scrapped/written off): offer to share old → new.
+      if (status === "previous" && (endReason === "sold" || endReason === "other")) {
+        setSwitchOpen(true);
+      }
       queryClient.invalidateQueries({ queryKey: ["garage"] });
       queryClient.invalidateQueries({ queryKey: ["garage-car", car.id] });
     } catch (err) {
@@ -437,6 +444,16 @@ export function GarageCarCard({
           {!isPrevious && <ShareCarCardButton car={car} rank={rank} />}
           {isOwner && (
             <div className="ml-auto flex items-center gap-1">
+              {isPrevious && user && (
+                <button
+                  onClick={() => setSwitchOpen(true)}
+                  className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+                  title="Share what you switched to"
+                  aria-label="Share what you switched to"
+                >
+                  <Repeat className="size-4" />
+                </button>
+              )}
               {isPrevious && (
                 <button
                   onClick={() => updateOwnershipStatus("current")}
@@ -678,6 +695,14 @@ export function GarageCarCard({
         )}
       </div>
 
+      {isOwner && user && switchOpen && (
+        <SwitchPostDialog
+          open={switchOpen}
+          onOpenChange={setSwitchOpen}
+          oldCar={car}
+          userId={user.id}
+        />
+      )}
       {isOwner && (
         <Dialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
           <DialogContent className="sm:max-w-sm">
@@ -721,7 +746,7 @@ export function GarageCarCard({
               />
               <RemoveReasonButton
                 icon={HelpCircle}
-                label="Other"
+                label="Swapped / other"
                 description="No longer mine"
                 selected={isPrevious && car.ownership_end_reason === "other"}
                 onClick={() => updateOwnershipStatus("previous", "other")}
