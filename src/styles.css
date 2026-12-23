@@ -1097,3 +1097,28 @@ html[data-rm-known] [data-guest-welcome] {
   --viz-good: #3cc95f;
   --viz-bad: #f07272;
 }
+
+/* Side menu: items slide in one after another when it opens. */
+@keyframes rm-menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.menu-stagger > * {
+  animation: rm-menu-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.menu-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.menu-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.menu-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.menu-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.menu-stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-stagger > * {
+    animation: none;
+  }
+}

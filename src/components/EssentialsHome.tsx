@@ -10,16 +10,13 @@ import {
   BadgePoundSterling,
   BookOpen,
   CalendarDays,
-  Car,
   ChevronRight,
   Fuel,
   MessageCircleQuestion,
   Plus,
   PlugZap,
-  Puzzle,
   Stethoscope,
   Store,
-  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -221,67 +218,12 @@ function ToolTile({
       {...link}
       aria-label={`${title}: ${hint}`}
       title={hint}
-      className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl bg-card px-2 py-3 text-center shadow-sm transition-transform active:scale-[0.97]"
+      className="flex min-h-[5.5rem] flex-col items-center justify-start gap-1.5 rounded-2xl bg-card px-1 py-2.5 text-center shadow-sm transition-transform active:scale-[0.97]"
     >
-      <AppIcon icon={icon} colour={colour} size="lg" />
+      <AppIcon icon={icon} colour={colour} />
       {/* Keep the full shortcut label readable on narrow screens. */}
-      <span className="min-w-0 text-[13px] font-semibold leading-tight">{title}</span>
+      <span className="min-w-0 text-[11.5px] font-semibold leading-tight">{title}</span>
     </Link>
-  );
-}
-
-type Row = {
-  title: string;
-  hint?: string;
-  icon: LucideIcon;
-  colour: string;
-  link?: LinkTarget;
-  soon?: boolean;
-};
-
-/** An iOS Settings-style inset grouped list. */
-function Group({ title, rows }: { title: string; rows: Row[] }) {
-  return (
-    <section>
-      <h2 className={`mb-2 ${HEADING}`}>{title}</h2>
-      <ul className="overflow-hidden rounded-2xl bg-card shadow-sm">
-        {rows.map((row, i) => {
-          const body = (
-            <>
-              <AppIcon icon={row.icon} colour={row.colour} />
-              <span
-                className={`flex min-h-[52px] flex-1 items-center gap-2 py-2 pr-3 ${i > 0 ? "border-t border-border/70" : ""}`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium">{row.title}</span>
-                  {row.hint && (
-                    <span className="block text-xs text-muted-foreground">{row.hint}</span>
-                  )}
-                </span>
-                {row.soon ? (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                    Soon
-                  </span>
-                ) : (
-                  <ChevronRight className="size-4 text-muted-foreground/60" />
-                )}
-              </span>
-            </>
-          );
-          return (
-            <li key={row.title}>
-              {row.link && !row.soon ? (
-                <Link {...row.link} className="flex items-center gap-3 pl-3 active:bg-accent">
-                  {body}
-                </Link>
-              ) : (
-                <div className="flex items-center gap-3 pl-3 opacity-70">{body}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 
@@ -296,7 +238,9 @@ export function EssentialsHome() {
   const latest = useMemo(() => {
     const all = listings ?? [];
     const viewed = all.filter((x) => viewedIds.includes(x.id));
-    return rankListings(all, buildSignals({ ...interests, viewed })).slice(0, 8);
+    return rankListings(all, buildSignals({ ...interests, viewed }))
+      .filter((l) => !/\bQA\b|TEST ONLY|DO NOT APPROVE/i.test(l.title))
+      .slice(0, 8);
   }, [listings, interests, viewedIds]);
   const tools: Record<
     string,
@@ -332,6 +276,22 @@ export function EssentialsHome() {
       colour: "bg-primary",
       link: { to: "/sell" },
     },
+    research: {
+      hint: "Specs and common faults",
+      icon: BookOpen,
+      colour: "bg-[#5856d6]",
+      link: { to: "/cars" },
+    },
+    ...(social
+      ? {
+          meets: {
+            hint: "Events near you",
+            icon: CalendarDays,
+            colour: "bg-[#30b0c7]",
+            link: { to: "/meets" } as LinkTarget,
+          },
+        }
+      : {}),
     ask: {
       hint: "Get advice from owners",
       icon: MessageCircleQuestion,
@@ -349,8 +309,8 @@ export function EssentialsHome() {
     ),
     tools: (
       <section className="space-y-2">
-        <h2 className={HEADING}>Quick buttons</h2>
-        <div className="grid grid-cols-3 gap-2.5">
+        <h2 className={HEADING}>Tools</h2>
+        <div className="grid grid-cols-4 gap-2">
           {preferences.tools
             .filter((id) => !preferences.hiddenTools.includes(id))
             .map((id) => {
@@ -361,68 +321,6 @@ export function EssentialsHome() {
             })}
         </div>
       </section>
-    ),
-    buy: (
-      <Group
-        title="Buy"
-        rows={[
-          {
-            title: "Cars for sale",
-            icon: Car,
-            colour: "bg-[#007aff]",
-            link: { to: "/marketplace", search: { type: "car" } },
-          },
-          {
-            title: "Parts & accessories",
-            icon: Puzzle,
-            colour: "bg-[#ff9500]",
-            link: { to: "/marketplace", search: { type: "part" } },
-          },
-        ]}
-      />
-    ),
-    "your-car": (
-      <Group
-        title="Your car"
-        rows={[
-          {
-            title: "My garage",
-            hint: "Your cars, MOT & tax dates",
-            icon: Warehouse,
-            colour: "bg-[#af52de]",
-            link: { to: "/garage" },
-          },
-          {
-            title: "Research a car",
-            hint: "Specs and common faults",
-            icon: BookOpen,
-            colour: "bg-[#5856d6]",
-            link: { to: "/cars" },
-          },
-          ...(ownsEv
-            ? [
-                {
-                  title: "EV help",
-                  hint: "Charger problems, EV faults, recovery",
-                  icon: PlugZap,
-                  colour: "bg-[#34c759]",
-                  link: { to: "/ev-help" } as LinkTarget,
-                },
-              ]
-            : []),
-          ...(social
-            ? [
-                {
-                  title: "Car meets",
-                  hint: "Events near you",
-                  icon: CalendarDays,
-                  colour: "bg-[#30b0c7]",
-                  link: { to: "/meets" } as LinkTarget,
-                },
-              ]
-            : []),
-        ]}
-      />
     ),
     shops: <ShopsSection />,
     deals: <DealsStrip placement="essentials" />,
@@ -487,8 +385,14 @@ export function EssentialsHome() {
   };
   return (
     <div className="space-y-7">
+      {/* The tab above already says "Essentials": one plain line on what's here. */}
       <div className="flex items-center justify-between gap-3 px-1">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Essentials</h1>
+        <div>
+          <h1 className="sr-only">Essentials</h1>
+          <p className="text-sm text-muted-foreground">
+            Running your car, sorted: MOT and tax dates, fuel, faults and help.
+          </p>
+        </div>
         <PersonaliseEssentials preferences={preferences} onSave={save} />
       </div>
       <FoundingSpotsBanner />

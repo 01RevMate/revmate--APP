@@ -1,4 +1,6 @@
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronRight } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
+import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BATTLES_ENABLED } from "@/lib/features";
@@ -14,8 +16,6 @@ import {
   Stethoscope,
   Car,
   Users,
-  Warehouse,
-  MessageCircle,
   Settings,
   UserPlus,
   ShieldCheck,
@@ -26,7 +26,6 @@ import {
   Download,
   MessageSquareHeart,
   Gem,
-  Store,
   Building,
   Building2,
   ShoppingCart,
@@ -38,7 +37,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useProfile } from "@/hooks/useProfile";
 import { useBusinessAccount } from "@/hooks/useBusinessAccount";
-import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 import { CountBadge } from "@/components/CountBadge";
 import { CommunityChargerMark } from "@/components/CommunityChargerMark";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -85,6 +83,17 @@ function MenuLink({
   );
 }
 
+function MenuSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </p>
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
 // Everything the desktop Sidebar links to, but for mobile — the bottom nav
 // only has room for Home/Garage/Messages plus the compose button, so the
 // rest lives behind this hamburger next to the logo.
@@ -99,9 +108,9 @@ export function MobileMenu() {
   useEffect(() => {
     setShowInstall(!isAppInstalled());
   }, [open]);
-  const { isAdmin } = useProfile();
+  const { isAdmin, data: profile } = useProfile();
+  const { user } = useAuth();
   const businessAccount = useBusinessAccount();
-  const unread = useUnreadMessages();
 
   function close() {
     setOpen(false);
@@ -111,133 +120,183 @@ export function MobileMenu() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
-          aria-label={unread > 0 ? `Open menu, ${unread} unread messages` : "Open menu"}
+          aria-label="Open menu"
           className="relative flex size-9 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent md:hidden"
         >
           <Menu className="size-5" />
-          <CountBadge count={unread} className="absolute -right-1 -top-1" />
         </button>
       </SheetTrigger>
       <SheetContent side="left" className="w-72 overflow-y-auto">
-        <SheetHeader>
+        <SheetHeader className="sr-only">
           <SheetTitle>Menu</SheetTitle>
         </SheetHeader>
-        <nav className="mt-4 space-y-1">
-          <MenuLink to="/" icon={Home} label="Home" onNavigate={close} />
-          <MenuLink to="/cars" icon={Car} label="Browse Cars" onNavigate={close} />
-          <MenuLink to="/essentials" icon={Wrench} label="Essentials" onNavigate={close} />
-          <MenuLink to="/marketplace" icon={Store} label="Buy & Sell" onNavigate={close} />
-          <MenuLink to="/swaps" icon={ArrowLeftRight} label="Car swaps" onNavigate={close} />
-          <MenuLink to="/businesses" icon={Building2} label="Find a business" onNavigate={close} />
-          <ShopNavLink
-            className={item}
-            activeClassName={`${item} bg-accent text-foreground`}
-            showExternalIcon
-            onNavigate={close}
-          />
-          <MenuLink
-            to="/deals"
-            icon={ArrowLeftRight}
-            label="My swaps"
-            requireAuth
-            onNavigate={close}
-          />
-          {storeOpen && (
-            <MenuLink to="/store" icon={ShoppingCart} label="RevMate Store" onNavigate={close} />
+        {/* Home, Buy & Sell, Garage and Messages are in the bottom bar, so
+            they're not repeated here. Grouped so it reads at a glance. */}
+        <div className="menu-stagger mt-2 space-y-5">
+          {user && profile?.username ? (
+            <Link
+              to="/u/$username"
+              params={{ username: profile.username }}
+              onClick={close}
+              className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3 active:scale-[0.99]"
+            >
+              <Avatar
+                photoUrl={profile.avatar_url}
+                fallback={profile.username}
+                className="size-12"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">
+                  @{displayUsernameWithoutAt(profile.username)}
+                </span>
+                <span className="block text-xs text-muted-foreground">See your profile</span>
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            </Link>
+          ) : (
+            <Link
+              to="/signup"
+              onClick={close}
+              className="flex min-h-12 items-center justify-center rounded-2xl bg-primary font-bold text-primary-foreground"
+            >
+              Join RevMate free
+            </Link>
           )}
-          {storeOpen && (
+
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["/swaps", ArrowLeftRight, "Car swaps", "bg-violet-500"],
+                ["/meets", CalendarDays, "Meets", "bg-emerald-500"],
+                ["/essentials", Wrench, "Essentials", "bg-sky-500"],
+                ["/groups", Users, "Groups", "bg-orange-500"],
+              ] as const
+            ).map(([to, Icon, label, tone]) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={close}
+                className="flex flex-col gap-2 rounded-2xl border border-border p-3 transition-transform active:scale-95"
+              >
+                <span
+                  className={`flex size-9 items-center justify-center rounded-xl text-white ${tone}`}
+                >
+                  <Icon className="size-5" />
+                </span>
+                <span className="text-sm font-semibold">{label}</span>
+              </Link>
+            ))}
+          </div>
+
+          <MenuSection title="Explore">
+            <MenuLink to="/revs" icon={Clapperboard} label="Revs" onNavigate={close} />
+            <MenuLink to="/ask" icon={Stethoscope} label="Ask for help" onNavigate={close} />
+            <MenuLink to="/cars" icon={Car} label="Car specs & faults" onNavigate={close} />
             <MenuLink
-              to="/orders"
-              icon={Package}
-              label="My orders"
+              to="/businesses"
+              icon={Building2}
+              label="Find a business"
+              onNavigate={close}
+            />
+            <MenuLink
+              to="/ev-chargers/community"
+              icon={CommunityChargerMark as unknown as typeof Home}
+              label="Lendawatt"
+              onNavigate={close}
+            />
+            {BATTLES_ENABLED && (
+              <MenuLink to="/battles" icon={Trophy} label="Top cars" onNavigate={close} />
+            )}
+            <ShopNavLink
+              className={item}
+              activeClassName={`${item} bg-accent text-foreground`}
+              showExternalIcon
+              onNavigate={close}
+            />
+            {storeOpen && (
+              <MenuLink to="/store" icon={ShoppingCart} label="RevMate Store" onNavigate={close} />
+            )}
+            {(shopCount ?? 0) > 0 && (
+              <MenuLink to="/shops" icon={Building2} label="Shops" onNavigate={close} />
+            )}
+          </MenuSection>
+
+          <MenuSection title="You">
+            <MenuLink
+              to="/deals"
+              icon={ArrowLeftRight}
+              label="My swaps"
               requireAuth
               onNavigate={close}
             />
-          )}
-          {(shopCount ?? 0) > 0 && (
-            <MenuLink to="/shops" icon={Building2} label="Shops" onNavigate={close} />
-          )}
-          <MenuLink
-            to="/ev-chargers/community"
-            icon={CommunityChargerMark as unknown as typeof Home}
-            label="Lendawatt"
-            onNavigate={close}
-          />
-          <MenuLink to="/meets" icon={CalendarDays} label="Meets & Events" onNavigate={close} />
-          {BATTLES_ENABLED && (
-            <MenuLink to="/battles" icon={Trophy} label="Top cars" onNavigate={close} />
-          )}
-          {<MenuLink to="/revs" icon={Clapperboard} label="Revs" onNavigate={close} />}
-          <MenuLink to="/groups" icon={Users} label="Groups" requireAuth onNavigate={close} />
-          <MenuLink to="/ask" icon={Stethoscope} label="Ask for help" onNavigate={close} />
-          <MenuLink
-            to="/garage"
-            icon={Warehouse}
-            label="My Garage"
-            requireAuth
-            onNavigate={close}
-          />
-          <MenuLink
-            to="/messages"
-            icon={MessageCircle}
-            label="Messages"
-            requireAuth
-            onNavigate={close}
-            badge={unread}
-          />
-          <MenuLink
-            to="/invite"
-            icon={UserPlus}
-            label="Invite friends"
-            requireAuth
-            onNavigate={close}
-          />
-          <MenuLink
-            to="/settings"
-            icon={Settings}
-            label="Settings"
-            requireAuth
-            onNavigate={close}
-          />
-          {businessAccount.enabled && (
+            {storeOpen && (
+              <MenuLink
+                to="/orders"
+                icon={Package}
+                label="My orders"
+                requireAuth
+                onNavigate={close}
+              />
+            )}
+            {businessAccount.enabled && (
+              <MenuLink
+                to="/businesses/manage"
+                icon={Building}
+                label="My business"
+                onNavigate={close}
+              />
+            )}
             <MenuLink
-              to="/businesses/manage"
-              icon={Building}
-              label="My business"
+              to="/invite"
+              icon={UserPlus}
+              label="Invite friends"
+              requireAuth
               onNavigate={close}
             />
-          )}
-          {showInstall && (
-            <button
-              type="button"
-              className={`${item} w-full`}
-              onClick={() => {
-                close();
-                openInstallPrompt();
-              }}
-            >
-              <Download className="size-5 shrink-0" />
-              Install the app
-            </button>
-          )}
-          {money?.payments_enabled && (
-            <MenuLink to="/plus" icon={Gem} label="RevMate Plus" onNavigate={close} />
-          )}
-          {feedbackOn && (
-            <button
-              type="button"
-              className={`${item} w-full`}
-              onClick={() => {
-                close();
-                setFeedbackOpen(true);
-              }}
-            >
-              <MessageSquareHeart className="size-5 shrink-0" />
-              Send feedback
-            </button>
-          )}
-          {isAdmin && <MenuLink to="/admin" icon={ShieldCheck} label="Admin" onNavigate={close} />}
-        </nav>
+            {money?.payments_enabled && (
+              <MenuLink to="/plus" icon={Gem} label="RevMate Plus" onNavigate={close} />
+            )}
+            <MenuLink
+              to="/settings"
+              icon={Settings}
+              label="Settings"
+              requireAuth
+              onNavigate={close}
+            />
+          </MenuSection>
+
+          <div className="space-y-0.5 border-t border-border pt-3">
+            {showInstall && (
+              <button
+                type="button"
+                className={`${item} w-full`}
+                onClick={() => {
+                  close();
+                  openInstallPrompt();
+                }}
+              >
+                <Download className="size-5 shrink-0" />
+                Install the app
+              </button>
+            )}
+            {feedbackOn && (
+              <button
+                type="button"
+                className={`${item} w-full`}
+                onClick={() => {
+                  close();
+                  setFeedbackOpen(true);
+                }}
+              >
+                <MessageSquareHeart className="size-5 shrink-0" />
+                Send feedback
+              </button>
+            )}
+            {isAdmin && (
+              <MenuLink to="/admin" icon={ShieldCheck} label="Admin" onNavigate={close} />
+            )}
+          </div>
+        </div>
       </SheetContent>
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </Sheet>

@@ -14,6 +14,7 @@ import {
 import { seo } from "@/lib/seo";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { EmojiIcon } from "@/components/EmojiIcon";
+import { LiveCarStrip } from "@/components/LiveCarStrip";
 import { InviteIcon, InviteShell, INVITE_BUTTON } from "@/components/InviteShell";
 
 // TikTok / ad landing pages: revmate.co.uk/go/fuel, /go/ev, /go/sell…
@@ -108,6 +109,8 @@ function CampaignPage() {
           </Link>
         }
         note={user ? undefined : "Takes a minute to join."}
+        // Buying links show real cars straight away, before any sign-up.
+        extra={c.slug === "buy" ? <LiveCarStrip /> : undefined}
       />
     );
   }
@@ -124,6 +127,7 @@ function CampaignPage() {
       <p className="mt-2 text-center text-muted-foreground">
         Free adverts, car swaps, fuel prices, EV chargers and real owners.
       </p>
+      <LiveCarStrip title="Cars on RevMate now" />
       {menu}
       {!user && (
         <p className="mt-6 text-center text-sm text-muted-foreground">

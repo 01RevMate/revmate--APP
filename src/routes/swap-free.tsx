@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LiveCarStrip } from "@/components/LiveCarStrip";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftRight, ArrowRight, ChevronDown, Handshake, Search, Share2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -214,6 +215,7 @@ function SwapFreePage() {
           See cars up for swaps
         </Link>
       </p>
+      <LiveCarStrip swaps />
     </main>
   );
 }

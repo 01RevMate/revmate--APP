@@ -66,6 +66,7 @@ import {
 import { PriceGuideBadge } from "@/components/PriceGuideBadge";
 import { ShareListingButton } from "@/components/ShareListingButton";
 import { AdvertStrengthCard } from "@/components/AdvertStrengthCard";
+import { BuySafely } from "@/components/BuySafely";
 import {
   fetchMyCurrentCars,
   fitsMyCar,
@@ -759,6 +760,8 @@ function ListingDetailPage() {
         </Link>
       )}
 
+      {!isOwner && listing.status === "active" && <BuySafely isCar={listing.type === "car"} />}
+
       {listing.profiles && (
         <div className="mt-6 rounded-2xl border border-border p-3">
           {upgrade && <SellerTrust sellerId={listing.user_id} />}
@@ -807,7 +810,7 @@ function ListingDetailPage() {
               className="mt-2 flex w-full items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-destructive"
             >
               <Flag className="size-3.5" />
-              Report this seller
+              Report this advert or seller
             </button>
           )}
         </div>

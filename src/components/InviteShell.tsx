@@ -16,6 +16,7 @@ export function InviteShell({
   action,
   note,
   loginRedirect,
+  extra,
 }: {
   /** Picture at the top: an icon tile or real photos (never the share card, it repeats the words). */
   cover: ReactNode;
@@ -29,6 +30,8 @@ export function InviteShell({
   /** Tiny line under the button. */
   note?: string | undefined;
   loginRedirect: string;
+  /** Below the button, e.g. a strip of real cars. */
+  extra?: ReactNode;
 }) {
   const { user } = useAuth();
   return (
@@ -46,6 +49,7 @@ export function InviteShell({
         {proof && <div className="mt-4 flex justify-center">{proof}</div>}
         <div className="mt-7">{action}</div>
         {note && <p className="mt-2 text-center text-xs text-muted-foreground">{note}</p>}
+        {extra}
       </div>
       {!user && (
         <p className="text-center text-sm text-muted-foreground">
