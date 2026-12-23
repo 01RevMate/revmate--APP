@@ -1,6 +1,7 @@
 /** A red circle with a number, e.g. unread messages. Hidden at 0; 99+ caps it. */
 export function CountBadge({ count, className = "" }: { count: number; className?: string }) {
-  if (count <= 0) return null;
+  // A bad or missing count never shows "NaN": it just hides.
+  if (!Number.isFinite(count) || count <= 0) return null;
   return (
     <span
       aria-label={`${count} unread`}

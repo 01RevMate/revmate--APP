@@ -96,7 +96,8 @@ export function TopNav() {
           </button>
         )}
         <MobileMenu />
-        {pathname !== "/search" && <TopSearch />}
+        {/* Buy & Sell has its own search box, so one is enough there. */}
+        {pathname !== "/search" && pathname !== "/marketplace" && <TopSearch />}
         {user && profile && (
           <div className="ml-auto flex items-center gap-3">
             <NotificationCenter />

@@ -23,58 +23,30 @@ export function FeedHighlights() {
   const car = champion?.garage_cars;
   // Sponsor columns arrive with the money SQL (0064); older rows have none.
   const sponsor = (challenge ?? {}) as { sponsor_name?: string | null; prize?: string | null };
-  const quickLinks = 1 + (BATTLES_ENABLED ? 1 : 0) + 1;
 
   return (
     <div className="space-y-3">
-      <div
-        className={`grid gap-2 ${quickLinks === 3 ? "grid-cols-3" : quickLinks === 2 ? "grid-cols-2" : "grid-cols-1"}`}
-      >
-        {BATTLES_ENABLED && (
-          <QuickLink
-            to="/battles"
-            icon={Swords}
-            label="Battles"
-            className="text-orange-500"
-          />
-        )}
-        {(
-          <QuickLink
-            to="/revs"
-            icon={Clapperboard}
-            label="Revs"
-            className="text-fuchsia-500"
-          />
-        )}
-        <QuickLink
-          to="/meets"
-          icon={CalendarDays}
-          label="Meets"
-          className="text-emerald-500"
-        />
-      </div>
-
       {challenge && (
+        // One slim line: the challenge page has the detail and the button.
         <Link
           to="/c/$tag"
           params={{ tag: challenge.tag }}
-          className="flex items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 hover:bg-amber-500/15"
+          className="flex min-h-11 items-center gap-2 rounded-full bg-amber-500/10 px-3 text-sm"
         >
-          <Trophy className="size-5 shrink-0 text-amber-600" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">
-              This week: {challenge.title} <span className="text-amber-700">#{challenge.tag}</span>
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {challenge.description || `Post with #${challenge.tag} to enter`}
-            </p>
-            {sponsor.sponsor_name && (
-              <p className="truncate text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                {sponsor.prize ? `Prize: ${sponsor.prize} · ` : ""}Sponsored by{" "}
-                {sponsor.sponsor_name}
-              </p>
-            )}
-          </div>
+          <Trophy className="size-4 shrink-0 text-amber-600" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{challenge.title}</span>{" "}
+            <span className="text-amber-700 dark:text-amber-400">#{challenge.tag}</span>
+            {sponsor.prize ? (
+              <span className="text-muted-foreground"> · win {sponsor.prize}</span>
+            ) : null}
+            {sponsor.sponsor_name ? (
+              <span className="text-muted-foreground"> · by {sponsor.sponsor_name}</span>
+            ) : null}
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-400">
+            Enter ›
+          </span>
         </Link>
       )}
 
@@ -101,27 +73,5 @@ export function FeedHighlights() {
         </Link>
       )}
     </div>
-  );
-}
-
-function QuickLink({
-  to,
-  icon: Icon,
-  label,
-  className,
-}: {
-  to: "/battles" | "/revs" | "/meets";
-  icon: typeof Swords;
-  label: string;
-  className: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-semibold transition-transform active:scale-95"
-    >
-      <Icon className={`size-4 ${className}`} />
-      {label}
-    </Link>
   );
 }

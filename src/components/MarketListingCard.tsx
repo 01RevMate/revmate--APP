@@ -99,36 +99,46 @@ export function MarketListingCard({
               No photo
             </div>
           )}
-          <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
-            {listing.type === "car" && listing.open_to_swaps && <IntentBadge intent={intent} />}
-            {isAuction(listing) && listing.auction_ends_at && (
-              <Badge className="bg-violet-600 text-white">
-                <Gavel className="size-2.5" />{" "}
-                {auctionEnded(listing)
-                  ? "Auction ended"
-                  : `${listing.bid_count ?? 0} bid${listing.bid_count === 1 ? "" : "s"} · ${timeLeft(listing.auction_ends_at)}`}
-              </Badge>
-            )}
-            {featured && (
-              <Badge className="bg-amber-400 text-amber-950">
-                <Star className="size-2.5" fill="currentColor" /> Featured
-              </Badge>
-            )}
-            {drop && (
-              <Badge className="bg-red-600 text-white">
-                <TrendingDown className="size-2.5" /> Price drop
-              </Badge>
-            )}
-            {(isNewSinceVisit || isNewToday(listing)) && (
-              <Badge className="bg-emerald-600 text-white">
-                {isNewToday(listing) ? "New today" : "New"}
-              </Badge>
-            )}
-            {isMine && <Badge className="bg-primary text-primary-foreground">Your ad</Badge>}
-            {fits && !isMine && (
-              <Badge className="bg-sky-600 text-white">Fits your {fits.nickname}</Badge>
-            )}
-          </div>
+          {/* One badge at most, the most useful one, so the photo stays clear.
+              "New" isn't a badge: the time ("2 hours ago") is under the title. */}
+          {(() => {
+            const badges = [
+              isAuction(listing) && listing.auction_ends_at && (
+                <Badge key="auction" className="bg-violet-600 text-white">
+                  <Gavel className="size-2.5" />{" "}
+                  {auctionEnded(listing)
+                    ? "Auction ended"
+                    : `${listing.bid_count ?? 0} bid${listing.bid_count === 1 ? "" : "s"} · ${timeLeft(listing.auction_ends_at)}`}
+                </Badge>
+              ),
+              isMine && (
+                <Badge key="mine" className="bg-primary text-primary-foreground">
+                  Your ad
+                </Badge>
+              ),
+              listing.type === "car" && listing.open_to_swaps && (
+                <IntentBadge key="intent" intent={intent} />
+              ),
+              featured && (
+                <Badge key="featured" className="bg-amber-400 text-amber-950">
+                  <Star className="size-2.5" fill="currentColor" /> Featured
+                </Badge>
+              ),
+              drop && (
+                <Badge key="drop" className="bg-red-600 text-white">
+                  <TrendingDown className="size-2.5" /> Price drop
+                </Badge>
+              ),
+              fits && !isMine && (
+                <Badge key="fits" className="bg-sky-600 text-white">
+                  Fits your {fits.nickname}
+                </Badge>
+              ),
+            ].filter(Boolean);
+            return badges.length > 0 ? (
+              <div className="absolute left-1.5 top-1.5">{badges[0]}</div>
+            ) : null;
+          })()}
           {canWatch && !isMine && (
             <button
               type="button"

@@ -24,14 +24,95 @@ const IMAGE_STORY_MS = 5000;
 
 type StoryGroup = { userId: string; username: string; avatarUrl: string | null; stories: Story[] };
 
+/** Picks a photo and adds it as a 24-hour Pit Stop. */
+function usePitStopUpload() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user) return;
+    // Pit Stops are photos; videos belong in Revs.
+    if (file.type.startsWith("video/")) {
+      toast.error("Pit Stops are for photos — post videos to the feed and they'll show in Revs.");
+      return;
+    }
+    const problem = validateImageFile(file, MAX_POST_IMAGE_BYTES);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    setUploading(true);
+    try {
+      const mediaUrl = await uploadPostImage(user.id, file);
+      const caption = window.prompt("Add a caption? (optional)") ?? "";
+      await createStory({
+        userId: user.id,
+        mediaUrl,
+        mediaType: "image",
+        caption,
+      });
+      toast.success("Added to your Pit Stop — it disappears in 24 hours");
+      queryClient.invalidateQueries({ queryKey: ["stories"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't add your story");
+    } finally {
+      setUploading(false);
+    }
+  }
+  const input = (
+    <input
+      ref={fileRef}
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/gif"
+      className="hidden"
+      onChange={handleFile}
+    />
+  );
+  return { fileRef, uploading, input };
+}
+
+/**
+ * Your picture in the post box, Instagram style: tap it to add a Pit Stop
+ * (a photo that disappears after 24 hours).
+ */
+export function PitStopAvatar() {
+  const { data: profile } = useProfile();
+  const { fileRef, uploading, input } = usePitStopUpload();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        disabled={uploading}
+        aria-label="Add a Pit Stop (a photo for 24 hours)"
+        title="Add a Pit Stop"
+        className="relative shrink-0"
+      >
+        <Avatar
+          photoUrl={profile?.avatar_url}
+          fallback={profile?.username ?? "You"}
+          className={`size-10 ${uploading ? "animate-pulse" : ""}`}
+        />
+        <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground">
+          <Plus className="size-2.5" strokeWidth={3} />
+        </span>
+      </button>
+      {input}
+    </>
+  );
+}
+
 /** Row of 24-hour "Pit Stops" at the top of the feed, yours first. */
 export function StoriesRow() {
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const { fileRef, uploading, input } = usePitStopUpload();
   const [viewing, setViewing] = useState<number | null>(null);
 
   const { data: stories } = useQuery({
@@ -70,46 +151,14 @@ export function StoriesRow() {
 
   const myGroupIndex = groups.findIndex((g) => g.userId === user?.id);
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    // Pit Stops are photos; videos belong in Revs.
-    if (file.type.startsWith("video/")) {
-      toast.error("Pit Stops are for photos — post videos to the feed and they'll show in Revs.");
-      return;
-    }
-    const problem = validateImageFile(file, MAX_POST_IMAGE_BYTES);
-    if (problem) {
-      toast.error(problem);
-      return;
-    }
-    setUploading(true);
-    try {
-      const mediaUrl = await uploadPostImage(user.id, file);
-      const caption = window.prompt("Add a caption? (optional)") ?? "";
-      await createStory({
-        userId: user.id,
-        mediaUrl,
-        mediaType: "image",
-        caption,
-      });
-      toast.success("Added to your Pit Stop — it disappears in 24 hours");
-      queryClient.invalidateQueries({ queryKey: ["stories"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't add your story");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  // A guest with no Pit Stops to watch would only see an empty strip.
-  if (!user && groups.length === 0) return null;
+  // No Pit Stops from anyone: an empty strip is just clutter, so it hides.
+  // Members add one by tapping their picture in the post box (PitStopAvatar).
+  if (groups.length === 0) return null;
 
   return (
     <>
       <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        {user && (
+        {user && myGroupIndex >= 0 && (
           <div className="flex w-16 shrink-0 flex-col items-center gap-1">
             <button
               type="button"
@@ -169,13 +218,7 @@ export function StoriesRow() {
             </button>
           ),
         )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          className="hidden"
-          onChange={handleFile}
-        />
+        {input}
       </div>
       {viewing !== null && groups[viewing] && (
         <StoryViewer

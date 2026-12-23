@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { isSaleCapable } from "@/lib/dealIntent";
 import { parseMarketSearch, type MarketUrlSearch } from "@/lib/marketSearch";
-import { ListYourCarCTA } from "@/components/ListYourCarCTA";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,6 +20,7 @@ import {
   Sparkles,
   Tag,
   X,
+  Plus,
 } from "lucide-react";
 import { CarFiltersSheet } from "@/components/CarFiltersSheet";
 import {
@@ -424,16 +424,19 @@ function MarketplacePage() {
             )}
           </p>
         </div>
+        {/* Selling is one small button, not a banner: the cars come first. */}
+        <button
+          type="button"
+          onClick={guardSell}
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm active:scale-95"
+        >
+          <Plus className="size-4" />{" "}
+          {swaps ? "Swap yours" : type === "part" ? "Sell a part" : "Sell"}
+        </button>
       </header>
 
-      <ListYourCarCTA
-        kind={swaps ? "swap" : type === "part" ? "part" : "sell"}
-        onClick={guardSell}
-        className="mt-4"
-      />
-
       {/* Sticky so the search is always one thumb away while scrolling. */}
-      <div className="sticky top-14 z-20 -mx-3 mt-4 space-y-4 border-b border-border bg-background px-3 pb-4 pt-3 transition-[top] duration-300 ease-out [html[data-nav-hidden]_&]:top-0 sm:-mx-4 sm:px-4 md:top-0">
+      <div className="sticky top-14 z-20 -mx-3 mt-3 space-y-3 bg-background px-3 pb-2 pt-2 transition-[top] duration-300 ease-out [html[data-nav-hidden]_&]:top-0 sm:-mx-4 sm:px-4 md:top-0">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -477,7 +480,11 @@ function MarketplacePage() {
             );
           })}
         </div>
-        <div className="filter-scroll -mx-3 -mt-3 mb-1 flex gap-2 overflow-x-auto px-3 py-4 [&::-webkit-scrollbar]:hidden">
+      </div>
+
+      {/* Filters scroll away with the page so more cars fit on screen. */}
+      <div className="space-y-4 border-b border-border pb-4">
+        <div className="filter-scroll -mx-3 -mt-1 mb-1 flex gap-2 overflow-x-auto px-3 py-3 [&::-webkit-scrollbar]:hidden">
           {type === "car" && !swaps && (
             // Cars you can buy: For sale, or Sale or swap (not swap-only).
             <Link

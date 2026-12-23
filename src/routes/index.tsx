@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { absoluteUrl, DEFAULT_DESCRIPTION, seo, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
 import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Car, Plus } from "lucide-react";
+import { Car, ImagePlus } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { COMMUNITY_WRITE_URL, parseHomeSearch } from "@/lib/communityHome";
@@ -12,7 +13,7 @@ import { fetchFeed, fetchMyLikedPostIds, type PostWithAuthor } from "@/lib/posts
 import { fetchForYouFeed } from "@/lib/engagement";
 import { brandChoices, brandSummary, carChoices, feedFilterCarId } from "@/lib/feedCarFilter";
 import { useEngagementFeatures } from "@/lib/features";
-import { StoriesRow } from "@/components/Stories";
+import { PitStopAvatar, StoriesRow } from "@/components/Stories";
 import { FeedHighlights } from "@/components/FeedHighlights";
 import { NewPostsPill } from "@/components/NewPostsPill";
 import { HomeModeSwitch } from "@/components/HomeModeSwitch";
@@ -282,6 +283,71 @@ function HomeContent() {
                 {/* Kept in the page for search engines and screen readers, but not shown: the app already says what it is. */}
                 <h1 className="sr-only">RevMate — the UK car community</h1>
                 <HomeModeSwitch mode={homeMode} onModeChange={changeHomeMode} />
+                {!user ? null : scope === "my_groups" ? (
+                  <Link
+                    to="/groups"
+                    className="block rounded-lg border bg-card p-4 text-sm text-primary"
+                  >
+                    Explore your groups or choose a group to post in →
+                  </Link>
+                ) : (
+                  <>
+                    {/* Returning from sign-in gets a visible way to resume on mobile too. */}
+                    <div className="flex items-center gap-3">
+                      {engagement && user ? (
+                        <PitStopAvatar />
+                      ) : (
+                        <Avatar
+                          photoUrl={profile?.avatar_url}
+                          fallback={profile?.username ?? "You"}
+                          className="size-10 shrink-0"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          user
+                            ? setComposerOpen(true)
+                            : openAuthModal(
+                                "Create a free account to post to the feed.",
+                                COMMUNITY_WRITE_URL,
+                              )
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      >
+                        <span className="flex min-h-11 flex-1 items-center rounded-full bg-muted px-4 text-sm text-muted-foreground">
+                          {compose && user ? "Carry on with your post…" : "What's your car up to?"}
+                        </span>
+                        <span
+                          aria-hidden
+                          className="flex size-10 shrink-0 items-center justify-center rounded-full text-emerald-600"
+                        >
+                          <ImagePlus className="size-6" />
+                        </span>
+                      </button>
+                    </div>
+                    <Dialog open={composerOpen} onOpenChange={setComposerOpen}>
+                      <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle>New post</DialogTitle>
+                        </DialogHeader>
+                        <PostComposer
+                          bare
+                          {...(composeTag ? { initialBody: `#${composeTag} ` } : {})}
+                          onPosted={() => {
+                            refreshFeed();
+                            setComposerOpen(false);
+                          }}
+                          requiredCarIdentity={scope === "my_car" || scope === "same_brand"}
+                          garageCars={currentCars}
+                          preferredGarageCarId={filterCarId ?? activeCar?.id ?? null}
+                          audience={scope === "friends" ? "friends" : "public"}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                )}
+
                 {engagement && <StoriesRow />}
                 {/* One row: who the feed is from, plus a Topic menu, so posts start higher up. */}
                 <div className="-mx-3 flex items-center gap-1 pr-3 sm:mx-0 sm:pr-0">
@@ -330,55 +396,6 @@ function HomeContent() {
                 )}
                 {engagement && <FeedHighlights />}
 
-                {!user ? null : scope === "my_groups" ? (
-                  <Link
-                    to="/groups"
-                    className="block rounded-lg border bg-card p-4 text-sm text-primary"
-                  >
-                    Explore your groups or choose a group to post in →
-                  </Link>
-                ) : (
-                  <>
-                    {/* Returning from sign-in gets a visible way to resume on mobile too. */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        user
-                          ? setComposerOpen(true)
-                          : openAuthModal(
-                              "Create a free account to post to the feed.",
-                              COMMUNITY_WRITE_URL,
-                            )
-                      }
-                      className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left text-sm text-muted-foreground hover:bg-accent"
-                    >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                        <Plus className="size-4" />
-                      </span>
-                      {compose && user ? "Continue writing your post" : "Write something…"}
-                    </button>
-                    <Dialog open={composerOpen} onOpenChange={setComposerOpen}>
-                      <DialogContent className="sm:max-w-lg">
-                        <DialogHeader>
-                          <DialogTitle>New post</DialogTitle>
-                        </DialogHeader>
-                        <PostComposer
-                          bare
-                          {...(composeTag ? { initialBody: `#${composeTag} ` } : {})}
-                          onPosted={() => {
-                            refreshFeed();
-                            setComposerOpen(false);
-                          }}
-                          requiredCarIdentity={scope === "my_car" || scope === "same_brand"}
-                          garageCars={currentCars}
-                          preferredGarageCarId={filterCarId ?? activeCar?.id ?? null}
-                          audience={scope === "friends" ? "friends" : "public"}
-                        />
-                      </DialogContent>
-                    </Dialog>
-                  </>
-                )}
-
                 {user && !hasGarageCars && (
                   <Link
                     to="/garage"
@@ -393,7 +410,9 @@ function HomeContent() {
                         Meet owners of the same car and get MOT and tax reminders.
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Add</span>
+                    <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                      Add
+                    </span>
                   </Link>
                 )}
 
@@ -438,19 +457,22 @@ function HomeContent() {
                 {!isLoading &&
                   !feedError &&
                   filteredPosts.length === 0 &&
-                  !((scope === "all" || scope === "for_you" || scope === "popular") && category === "all") && (
-                  <div className="mx-3 rounded-lg border border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground sm:mx-0">
-                    {scope === "my_car"
-                      ? "No posts about your car yet — be the first."
-                      : scope === "same_brand" && !filterCarId && currentCars.length > 0
-                        ? `No posts about ${brandSummary(currentCars)} here yet.`
-                      : scope === "friends" && following?.length === 0
-                        ? "You are not following anyone yet — visit a profile and tap Follow."
-                        : scope === "friends"
-                          ? "No posts from people you follow in this category yet."
-                          : "No posts here yet — try a different filter."}
-                  </div>
-                )}
+                  !(
+                    (scope === "all" || scope === "for_you" || scope === "popular") &&
+                    category === "all"
+                  ) && (
+                    <div className="mx-3 rounded-lg border border-dashed border-border bg-background p-8 text-center text-sm text-muted-foreground sm:mx-0">
+                      {scope === "my_car"
+                        ? "No posts about your car yet — be the first."
+                        : scope === "same_brand" && !filterCarId && currentCars.length > 0
+                          ? `No posts about ${brandSummary(currentCars)} here yet.`
+                          : scope === "friends" && following?.length === 0
+                            ? "You are not following anyone yet — visit a profile and tap Follow."
+                            : scope === "friends"
+                              ? "No posts from people you follow in this category yet."
+                              : "No posts here yet — try a different filter."}
+                    </div>
+                  )}
 
                 {!isLoading &&
                   feedWithAds.map((item) =>
