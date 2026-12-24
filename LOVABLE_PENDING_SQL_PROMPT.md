@@ -251,13 +251,8 @@ Run `sql-to-run/66_push_prefs.sql` in the SQL editor exactly as written. It adds
 
 ---
 
-## Prompt E10 — Breaking cars (step 67) — APPLIED 2026-12-24, do not rerun
+## Prompt E10 — Breaking cars (step 67) — applied 2026-12-24
 
-Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
-`sql-to-run/applied/67_breaking.sql`, press Run). Or ask Lovable:
-
-```
-Run sql-to-run/applied/67_breaking.sql on the connected database exactly as
-committed. Don't change any app code. Then confirm the column
-public.listings.breaking and the table public.breaker_parts exist.
-```
+Already run once and verified. Do not run it again. The file is kept for the
+record at `sql-to-run/applied/67_breaking.sql`; rollback is
+`drizzle/migrations/0113_breaking_down.sql`.

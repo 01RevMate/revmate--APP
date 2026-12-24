@@ -10,9 +10,11 @@
  *         is written back the same way).
  *   WebP  drops EXIF and XMP chunks (rotation kept for extended WebP).
  *   GIF   drops comments and XMP; keeps animation loops and colour profiles.
- *   MP4 / MOV  metadata boxes (udta/meta, where phones put location) are
- *         blanked to zeros and marked "free" in place, so the layout doesn't move.
- *   WebM  passed through unchanged (phones don't record location in WebM).
+ *   MP4 / MOV  metadata boxes (udta/meta, where phones put location) and
+ *         timed metadata tracks are blanked to zeros and marked "free" in place,
+ *         and the created/modified stamps are zeroed; the layout doesn't move.
+ *   WebM  Tags, Attachments and Chapters, plus the recording date and title,
+ *         are overwritten with Void elements of the same length.
  *
  * Anything that can't be read safely throws MetadataError, and the upload
  * stops (fail closed): nothing half-cleaned is ever uploaded.
@@ -70,7 +72,7 @@ export function stripBytes(b: Uint8Array, kind: MediaKind): Uint8Array {
     case "isobmff":
       return stripIsoBmff(b);
     case "webm":
-      return b;
+      return stripWebm(b);
   }
 }
 
@@ -82,6 +84,9 @@ export async function cleanMediaFile(
   file: Blob & { name?: string },
   allow: MediaKind[],
 ): Promise<File> {
+  // Already cleaned by us (e.g. checked before posting): no second pass.
+  const done = cleaned.get(file);
+  if (done && allow.includes(done)) return file as File;
   const name = file.name || "this file";
   let bytes: Uint8Array;
   try {
@@ -95,11 +100,15 @@ export async function cleanMediaFile(
     const out = stripBytes(bytes, kind);
     // A .mov stays a .mov (same container family, browsers play both).
     const type = kind === "isobmff" && file.type === "video/quicktime" ? file.type : MIME[kind];
-    return new File([out as BlobPart], name, { type });
+    const result = new File([out as BlobPart], name, { type });
+    cleaned.set(result, kind);
+    return result;
   } catch {
     throw new MetadataError(name);
   }
 }
+
+const cleaned = new WeakMap<Blob, MediaKind>();
 
 export const IMAGE_KINDS: MediaKind[] = ["jpeg", "png", "webp", "gif"];
 export const VIDEO_KINDS: MediaKind[] = ["isobmff", "webm"];
@@ -510,8 +519,17 @@ function removeMetadataTrack(b: Uint8Array, trak: Box): boolean | "fragmented" {
   return true; // the caller blanks the track itself
 }
 
-function stripIsoBmff(src: Uint8Array): Uint8Array {
-  const b = src.slice(); // never change the original
+/** Zeroes the created/modified stamps in mvhd, tkhd and mdhd (version 0 or 1). */
+function zeroDates(b: Uint8Array, box: Box) {
+  const at = box.at + box.header;
+  const v = b[at];
+  const n = v === 1 ? 16 : v === 0 ? 8 : fail("mp4: unknown header version");
+  if (at + 4 + n > box.at + box.size) fail("mp4: header too short");
+  b.fill(0, at + 4, at + 4 + n);
+}
+
+// Works in place: `b` is always our own copy from file.arrayBuffer().
+function stripIsoBmff(b: Uint8Array): Uint8Array {
   let sawMoov = false;
   let fragmentedMeta = false;
   let removed: boolean | "fragmented" = false;
@@ -522,6 +540,8 @@ function stripIsoBmff(src: Uint8Array): Uint8Array {
         box.type === "uuid" && XMP_UUID.every((v, k) => b[box.at + box.header + k] === v);
       if (box.type === "udta" || box.type === "meta" || box.type === "XMP_" || isXmp) {
         blank(b, box);
+      } else if (box.type === "mvhd" || box.type === "tkhd" || box.type === "mdhd") {
+        zeroDates(b, box);
       } else if (box.type === "trak" && (removed = removeMetadataTrack(b, box))) {
         if (removed === "fragmented") fragmentedMeta = true;
         blank(b, box);
@@ -535,5 +555,106 @@ function stripIsoBmff(src: Uint8Array): Uint8Array {
   // A metadata track whose samples live in fragments can't be cleaned here.
   if (fragmentedMeta && boxesIn(b, 0, b.length).some((x) => x.type === "moof"))
     fail("mp4: fragmented metadata track");
+  return b;
+}
+
+// ---------- WebM (Matroska) ----------
+
+// Segment-level elements removed: Tags (any user/app tags, which can hold a
+// location), Attachments and Chapters. Inside Info, the recording date
+// (DateUTC) and Title go. Each becomes a Void element of the same length, so
+// nothing else moves.
+const MKV_SEGMENT = 0x18538067;
+const MKV_CLUSTER = 0x1f43b675;
+const MKV_INFO = 0x1549a966;
+const MKV_DROP = new Set([0x1254c367, 0x1941a469, 0x1043a770]); // Tags, Attachments, Chapters
+const MKV_INFO_DROP = new Set([0x4461, 0x7ba9]); // DateUTC, Title
+const MKV_SEGMENT_KIDS = new Set([
+  0x114d9b74, 0x1549a966, 0x1654ae6b, 0x1f43b675, 0x1c53bb6b, 0x1254c367, 0x1941a469, 0x1043a770,
+  0xec, 0xbf,
+]);
+const MKV_CLUSTER_KIDS = new Set([0xe7, 0xa7, 0xab, 0xa3, 0xa0, 0xaf, 0x5854, 0xec, 0xbf]);
+
+type El = { id: number; at: number; data: number; end: number; unknown: boolean };
+
+function readEl(b: Uint8Array, i: number, limit: number): El {
+  const first = b[i];
+  if (first === undefined || first === 0) fail("webm: bad id");
+  const idLen = Math.clz32(first!) - 23;
+  if (idLen > 4 || i + idLen > limit) fail("webm: bad id");
+  let id = 0;
+  for (let k = 0; k < idLen; k++) id = id * 256 + b[i + k]!;
+  const s = i + idLen;
+  const sf = b[s];
+  if (sf === undefined || sf === 0) fail("webm: bad size");
+  const sLen = Math.clz32(sf!) - 23;
+  if (s + sLen > limit) fail("webm: bad size");
+  let size = sf! & (0xff >> sLen);
+  let allOnes = size === 0xff >> sLen;
+  for (let k = 1; k < sLen; k++) {
+    size = size * 256 + b[s + k]!;
+    if (b[s + k] !== 0xff) allOnes = false;
+  }
+  const data = s + sLen;
+  if (allOnes) return { id, at: i, data, end: limit, unknown: true };
+  if (data + size > limit) fail("webm: element runs past end");
+  return { id, at: i, data, end: data + size, unknown: false };
+}
+
+/** Overwrites an element with a Void element of exactly the same length. */
+function voidOut(b: Uint8Array, el: El) {
+  const total = el.end - el.at;
+  b.fill(0, el.at, el.end);
+  b[el.at] = 0xec;
+  if (total >= 2 && total - 2 < 127) {
+    b[el.at + 1] = 0x80 | (total - 2); // 1-byte size
+  } else if (total >= 9) {
+    // 8-byte size: marker byte 0x01, then the length in the next 7 bytes.
+    b[el.at + 1] = 0x01;
+    let n = total - 9;
+    for (let k = 7; k >= 1; k--) {
+      b[el.at + 1 + k] = n % 256;
+      n = Math.floor(n / 256);
+    }
+  } else {
+    fail("webm: element too small");
+  }
+}
+
+function stripWebm(b: Uint8Array): Uint8Array {
+  const header = readEl(b, 0, b.length);
+  if (header.id !== 0x1a45dfa3 || header.unknown) fail("webm: no header");
+  const seg = readEl(b, header.end, b.length);
+  if (seg.id !== MKV_SEGMENT) fail("webm: no segment");
+  let i = seg.data;
+  while (i < seg.end) {
+    const el = readEl(b, i, seg.end);
+    if (!MKV_SEGMENT_KIDS.has(el.id)) fail("webm: unknown element");
+    if (el.unknown) {
+      // Live recordings (e.g. a browser recorder) write clusters of unknown
+      // length: walk their blocks until the next segment-level element.
+      if (el.id !== MKV_CLUSTER) fail("webm: unknown-size element");
+      let j = el.data;
+      while (j < seg.end) {
+        const kid = readEl(b, j, seg.end);
+        if (!MKV_CLUSTER_KIDS.has(kid.id)) break;
+        if (kid.unknown) fail("webm: unknown-size block");
+        j = kid.end;
+      }
+      i = j;
+      continue;
+    }
+    if (MKV_DROP.has(el.id)) voidOut(b, el);
+    else if (el.id === MKV_INFO) {
+      let j = el.data;
+      while (j < el.end) {
+        const kid = readEl(b, j, el.end);
+        if (kid.unknown) fail("webm: unknown-size info");
+        if (MKV_INFO_DROP.has(kid.id)) voidOut(b, kid);
+        j = kid.end;
+      }
+    }
+    i = el.end;
+  }
   return b;
 }

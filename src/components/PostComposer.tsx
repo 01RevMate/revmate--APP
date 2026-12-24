@@ -323,10 +323,12 @@ export function PostComposer({
     try {
       // Check every photo/video can have its hidden details (like location)
       // removed before the post exists, so a refusal leaves nothing behind.
-      await Promise.all([
-        ...images.map((img) => cleanImage(img.file)),
-        ...(video && canAddVideo ? [cleanMediaFile(video.file, VIDEO_KINDS)] : []),
-      ]);
+      // One file at a time, so several big files never sit in memory at once;
+      // the cleaned copies are what gets uploaded (no second pass).
+      const cleanPhotos: File[] = [];
+      for (const img of images) cleanPhotos.push(await cleanImage(img.file));
+      const cleanVideo =
+        video && canAddVideo ? await cleanMediaFile(video.file, VIDEO_KINDS) : null;
       const postId = await createPost({
         userId: user.id,
         body: body.trim(),
@@ -342,13 +344,13 @@ export function PostComposer({
       if (images.length > 0 || video || pollOptions) {
         try {
           const urls = await Promise.all(
-            images.map((img) =>
+            cleanPhotos.map((file) =>
               lockedGroup || audience === "friends"
-                ? uploadProtectedPostImage(user.id, postId, img.file)
-                : uploadPostImage(user.id, img.file),
+                ? uploadProtectedPostImage(user.id, postId, file)
+                : uploadPostImage(user.id, file),
             ),
           );
-          if (video && canAddVideo) urls.unshift(await uploadPostVideo(user.id, video.file));
+          if (cleanVideo) urls.unshift(await uploadPostVideo(user.id, cleanVideo));
           if (urls.length > 0) await attachImagesToPost(postId, urls);
           if (pollOptions) {
             await createPollOptions(
