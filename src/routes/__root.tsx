@@ -38,6 +38,7 @@ import { AfterGoogleSignIn } from "@/components/AfterGoogleSignIn";
 import { ClaimInvite } from "@/components/ClaimInvite";
 import { AnnouncementPopup } from "@/components/AnnouncementPopup";
 import { supabase } from "@/integrations/supabase/client";
+import { retryPendingPushRemoval } from "@/lib/signOut";
 import { absoluteUrl, DEFAULT_DESCRIPTION, seo, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
 
 function NotFoundComponent() {
@@ -227,10 +228,25 @@ function RootComponent() {
   useEffect(() => trackPage(pathname), [pathname]);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
+    // Whoever was signed in before: a sign-out (here, another tab, an ended
+    // login) or a different account drops every cached page from memory, so
+    // nothing of theirs can show for the next person. Cancelling first means
+    // requests still in flight can't write their answers back afterwards.
+    let lastUser: string | null | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user?.id ?? null;
+      const changed = lastUser !== undefined && uid !== lastUser;
+      lastUser = uid;
+      if (event === "INITIAL_SESSION") {
+        void retryPendingPushRemoval(uid);
+        return;
+      }
+      if (changed) {
+        void queryClient.cancelQueries().then(() => queryClient.clear());
+      }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      if (event !== "SIGNED_OUT" && !changed) queryClient.invalidateQueries();
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);

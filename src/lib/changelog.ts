@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Signing out on a shared phone or computer is safer: that device stops getting your notifications, and your advert draft, basket, recently viewed cars and search area are removed, so the next person can't see them. Signing out still works with a weak signal, and if your login has really ended RevMate signs you out properly and asks you to log in again, instead of looking signed in.",
       "Fixed: in Fix a problem, an AI question that arrived late could appear under a different problem after Start again. Answers from RevMate AI now only ever show for the problem and account they were asked for, signing out clears what was typed and the car you picked, and an AI question too long to answer safely is skipped in favour of RevMate's own guide instead of causing an error.",
       "Activity (the bell) is easier to use: full screen on phones with a back button, grouped into Today, Yesterday and Earlier, with All, Unread, Messages, Marketplace, Community and Garage tabs, profile pictures, bigger buttons and a clear option on each item. Notification settings are grouped too, and only say \"Saved\" once your change really is saved.",
       "Fixed: reporting a Pit Stop now always reports the one you were watching. Typing in the report box, the timer or a video ending behind it no longer moves on to the next Pit Stop, Escape closes just the report, and each photo now shows for its full time.",

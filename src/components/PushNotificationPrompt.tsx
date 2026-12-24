@@ -72,7 +72,9 @@ export function PushNotificationPrompt() {
       } catch {
         /* Storage is optional. */
       }
-      const enabled = available ? await isPushEnabledOnThisDevice() : false;
+      const enabled = available
+        ? await isPushEnabledOnThisDevice(userId).catch(() => false)
+        : false;
       if (cancelled) return;
       const pushWanted = shouldOfferPush({
         signedIn: true,

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { useAuth } from "@/hooks/useAuth";
+import { signOutEverywhere } from "@/lib/signOut";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_AGE, recordConsents, TERMS_VERSION, useAccountConsents } from "@/lib/legal";
 
@@ -48,7 +49,7 @@ export function ConsentGate() {
     try {
       const result = await recordConsents({ birthDate: born, marketing });
       if (result === "under_age") {
-        await supabase.auth.signOut();
+        await signOutEverywhere(queryClient, { userId: user?.id });
         toast.error(`RevMate is for people ${MIN_AGE} and over, so your account has been deleted.`);
         return;
       }
@@ -140,7 +141,7 @@ export function ConsentGate() {
           </Button>
           <button
             type="button"
-            onClick={() => void supabase.auth.signOut()}
+            onClick={() => void signOutEverywhere(queryClient, { userId: user?.id })}
             className="w-full text-center text-xs text-muted-foreground underline"
           >
             Log out instead

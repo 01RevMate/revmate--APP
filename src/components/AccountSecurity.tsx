@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PasswordFields } from "@/components/PasswordFields";
+import { useAuth } from "@/hooks/useAuth";
+import { signOutEverywhere } from "@/lib/signOut";
 import { deleteMyAccount, useAccountConsents } from "@/lib/legal";
 import {
   BREACHED_MESSAGE,
@@ -201,6 +203,7 @@ export function ChangePasswordRow({ email }: { email: string | undefined }) {
 
 export function DeleteAccountRow({ email }: { email: string | undefined }) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { available } = useAccountConsents();
   const [open, setOpen] = useState(false);
@@ -229,8 +232,7 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
         return;
       }
       await deleteMyAccount();
-      await supabase.auth.signOut();
-      queryClient.clear();
+      await signOutEverywhere(queryClient, { userId: user?.id });
       toast.success("Your account and data have been deleted.");
       navigate({ to: "/" });
     } catch (err) {

@@ -36,10 +36,31 @@ async function getRegistration() {
   return navigator.serviceWorker.register("/sw.js");
 }
 
-export async function isPushEnabledOnThisDevice(): Promise<boolean> {
+/**
+ * Whether this device gets *this member's* phone notifications. On a shared
+ * device the browser subscription may belong to someone who used it before;
+ * the member's own rows are the only ones they can read (RLS), so a row for
+ * this address that they can see means it's theirs.
+ */
+export async function isPushEnabledOnThisDevice(userId?: string | null): Promise<boolean> {
   if (!isPushSupported() || Notification.permission !== "granted") return false;
   const registration = await navigator.serviceWorker.getRegistration("/sw.js");
-  return !!(await registration?.pushManager.getSubscription());
+  const sub = await registration?.pushManager.getSubscription();
+  if (!sub) return false;
+  if (userId === undefined) return true;
+  if (!userId) return false;
+  return ownsSubscription(userId, sub.endpoint);
+}
+
+async function ownsSubscription(userId: string, endpoint: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("push_subscriptions")
+    .select("id")
+    .eq("endpoint", endpoint)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
 }
 
 export async function enablePush(userId: string) {
@@ -56,8 +77,17 @@ export async function enablePush(userId: string) {
   }
   const registration = await getRegistration();
   await navigator.serviceWorker.ready;
+  // A subscription already on this device that isn't this member's (someone
+  // else used it before) is replaced, never taken over: unsubscribing kills
+  // the old address, so the push service rejects it and send-push deletes
+  // that member's row (404/410). Their row is never read or changed here.
+  let existing = await registration.pushManager.getSubscription();
+  if (existing && !(await ownsSubscription(userId, existing.endpoint))) {
+    await existing.unsubscribe();
+    existing = null;
+  }
   const subscription =
-    (await registration.pushManager.getSubscription()) ??
+    existing ??
     (await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: base64UrlToUint8Array(data.publicKey),

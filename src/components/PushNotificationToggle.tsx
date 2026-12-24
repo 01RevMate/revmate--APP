@@ -19,8 +19,10 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (!available) return;
-    void isPushEnabledOnThisDevice().then(setEnabled);
-  }, [available]);
+    void isPushEnabledOnThisDevice(userId)
+      .then(setEnabled)
+      .catch(() => setEnabled(false));
+  }, [available, userId]);
 
   if (!available) return null;
 

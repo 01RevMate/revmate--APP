@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   BadgeCheck,
@@ -95,6 +95,7 @@ import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
 import { ConsentGate } from "@/components/FeatureConsent";
 import { forgetOneOffConsent, hasConsent, mayCall, onConsentChange } from "@/lib/featureConsent";
+import { checkLoginAfterRejection } from "@/lib/signOut";
 
 const GEARBOX_CHOICES: Choice<Gearbox>[] = [
   { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
@@ -319,6 +320,7 @@ function Tile({ className, children }: { className: string; children: ReactNode 
 function DiagnosePage() {
   const { user } = useAuth();
   const { open: openAuthModal } = useAuthModal();
+  const queryClient = useQueryClient();
   const aiEnabled = useAiDiagnosisEnabled();
   const [area, setArea] = useState<Area | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
@@ -573,9 +575,19 @@ function DiagnosePage() {
     } catch (err) {
       if (!current()) return;
       if (err instanceof AiAuthError) {
-        // Login expired on the server: nothing private stays on screen.
+        // Refused as "not logged in": nothing private stays on screen, then
+        // ask the auth server. Only a login it says has ended signs out here;
+        // an old token that refreshes fine or a network problem doesn't.
         forgetPrivate();
-        toast.error("Your login has expired. Log in again to use RevMate AI.");
+        const login = await checkLoginAfterRejection(queryClient, uid);
+        if (login === "expired") {
+          toast.error("Your login has expired. Log in again to use RevMate AI.");
+          openAuthModal("Your login has expired. Log in again to use RevMate AI.");
+        } else if (login === "valid") {
+          toast("Please try RevMate AI again.");
+        } else {
+          toast.error("We couldn't check your login. Check your connection and try again.");
+        }
         return;
       }
       toast.error(err instanceof Error ? err.message : "AI diagnosis isn't available right now.");
