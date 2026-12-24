@@ -1,3 +1,4 @@
+import { clearGoogleState, GOOGLE_STATE_PARAM, startGoogleState } from "@/lib/authLinkGuard";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -66,10 +67,17 @@ export function GoogleSignInButton({
     rememberAfterGoogle(redirect);
     keepAttributionForSignIn();
     try {
+      // Single-use code for this tab; the return is only accepted if it matches.
+      const state = startGoogleState();
+      if (!state)
+        throw new Error(
+          "This browser blocked the sign-in check. Turn off private mode, or use your email.",
+        );
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/?${GOOGLE_STATE_PARAM}=${state}`,
       });
       if ("redirected" in result && result.redirected) return; // Off to Google.
+      clearGoogleState(); // Popup sign-in finished here (its state was checked by the library).
       if (result.error) {
         takeAfterGoogle();
         {

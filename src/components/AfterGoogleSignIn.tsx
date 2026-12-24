@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { takeRefusedReason } from "@/lib/authLinkGuard";
 import { supabase } from "@/integrations/supabase/client";
 import {
   googleErrorToast,
@@ -21,6 +22,7 @@ function cleanAddress() {
     "error_code",
     "state",
     "code",
+    "rm_g",
   ]) {
     url.searchParams.delete(k);
   }
@@ -37,6 +39,21 @@ export function AfterGoogleSignIn() {
   const router = useRouter();
 
   useEffect(() => {
+    // The <head> guard removed sign-in tokens from a link we didn't start.
+    const refused = takeRefusedReason();
+    if (refused) {
+      const pending = googleSignInPending();
+      takeAfterGoogle();
+      toast.error(
+        refused === "other-account"
+          ? "You're signed in to another account. Log out first, then open the email link again."
+          : pending
+            ? "That Google sign-in couldn't be confirmed. Please tap Continue with Google again."
+            : "That sign-in link couldn't be used, so nothing has changed. If you were signing in, please try again.",
+        { duration: 12000 },
+      );
+      return;
+    }
     if (!googleSignInPending()) return;
     const back = parseOAuthReturn(window.location.hash, window.location.search);
     if (!back) return;

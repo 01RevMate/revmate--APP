@@ -31,6 +31,7 @@ import { PushNotificationPrompt } from "@/components/PushNotificationPrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { AuthGate } from "@/components/AuthGate";
 import { GUEST_BOOT_SCRIPT } from "@/lib/guestWelcome";
+import { AUTH_LINK_GUARD_SCRIPT } from "@/lib/authLinkGuard.boot";
 import { EngagementPulse } from "@/components/EngagementPulse";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { ConsentGate } from "@/components/ConsentGate";
@@ -194,6 +195,8 @@ function RootShell({ children }: { children: ReactNode }) {
     // guest script likewise marks known members and returning guests.
     <html lang="en-GB" suppressHydrationWarning>
       <head>
+        {/* First: drops sign-in tokens from links we didn't start (src/lib/authLinkGuard.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: AUTH_LINK_GUARD_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: GUEST_BOOT_SCRIPT }} />
         {import.meta.env.DEV && <script dangerouslySetInnerHTML={{ __html: REFRESH_PREAMBLE }} />}
