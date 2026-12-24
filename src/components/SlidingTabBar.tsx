@@ -58,15 +58,34 @@ export function SlidingTabBar({
     return () => observer.disconnect();
   });
 
-  // Bring the chosen tab into the row when it's cut off or out of sight.
+  // Bring the chosen tab into the row when it's cut off or out of sight: on
+  // a tab change (gliding, unless Reduce Motion is on) and when the row
+  // changes width, e.g. turning the phone (instantly).
   useLayoutEffect(() => {
     const row = containerRef.current;
-    const el = itemRefs.current.get(activeId);
-    if (!row || !el) return;
-    const hidden =
-      el.offsetLeft < row.scrollLeft ||
-      el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth;
-    if (hidden) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    if (!row) return;
+    const reveal = (smooth: boolean) => {
+      const el = itemRefs.current.get(activeId);
+      if (!el) return;
+      const hidden =
+        el.offsetLeft < row.scrollLeft ||
+        el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth;
+      if (!hidden) return;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      row.scrollTo({
+        left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2,
+        behavior: smooth && !reduce ? "smooth" : "auto",
+      });
+    };
+    reveal(true);
+    let width = row.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (row.clientWidth === width) return;
+      width = row.clientWidth;
+      reveal(false);
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [activeId]);
 
   return (
