@@ -250,15 +250,32 @@ function StoryViewer({
   const { user } = useAuth();
   const [groupIndex, setGroupIndex] = useState(startGroup);
   const [storyIndex, setStoryIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState({ id: "", value: 0 });
   const [paused, setPaused] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  // What's being reported is fixed when the sheet opens, so the report and an
+  // optional block always go to the Pit Stop and member the reporter saw,
+  // whatever the viewer behind the sheet does.
+  const [reporting, setReporting] = useState<{ story: Story; username: string } | null>(null);
+  // Set only by openReport/closeReport, synchronously, so handlers queued
+  // around a render always see whether the sheet is open.
+  const reportingRef = useRef<typeof reporting>(null);
+  // The tap or key that closes the sheet must not also move the viewer.
+  const closedAtRef = useRef(0);
+  const frozen = () => !!reportingRef.current || Date.now() - closedAtRef.current < 250;
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const resumeVideoRef = useRef(false);
   const group = groups[groupIndex];
   const story = group?.stories[storyIndex];
   const isMine = story?.user_id === user?.id;
+  const halted = paused || reporting !== null;
+
+  // Event handlers (keys, timer, video end, taps) can be stale closures; they
+  // always call through this ref so they see the current position.
+  const nav = useRef({ next, previous });
+  nav.current = { next, previous };
 
   function next() {
-    if (!group) return;
+    if (frozen() || !group) return;
     if (storyIndex < group.stories.length - 1) setStoryIndex(storyIndex + 1);
     else if (groupIndex < groups.length - 1) {
       setGroupIndex(groupIndex + 1);
@@ -266,6 +283,7 @@ function StoryViewer({
     } else onClose();
   }
   function previous() {
+    if (frozen()) return;
     if (storyIndex > 0) setStoryIndex(storyIndex - 1);
     else if (groupIndex > 0) {
       setGroupIndex(groupIndex - 1);
@@ -274,34 +292,92 @@ function StoryViewer({
   }
 
   useEffect(() => {
-    setProgress(0);
     if (story && user) void markStoryViewed(story.id, user.id);
   }, [story, user]);
 
-  // Photos advance on a timer; videos advance when they end.
+  // Progress of the current photo, kept per Pit Stop: a new one always
+  // starts from 0 (it used to inherit the last one's progress and skip).
+  const progressRef = useRef({ id: "", value: 0 });
+  // The Pit Stop on screen now. Late events from an earlier photo/video
+  // (queued timeupdate/ended, old timers) compare against this and are ignored.
+  const activeIdRef = useRef("");
+  activeIdRef.current = story?.id ?? "";
+  const pendingEndRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pendingEndRef.current), []);
+  /** A video ended: move on, but only if it's still the one on screen; wait out the after-report pause. */
+  function videoEnded(id: string, el: HTMLVideoElement) {
+    window.clearTimeout(pendingEndRef.current);
+    if (reportingRef.current || activeIdRef.current !== id || videoRef.current !== el) return;
+    const wait = 250 - (Date.now() - closedAtRef.current);
+    if (wait > 0) {
+      pendingEndRef.current = window.setTimeout(() => videoEnded(id, el), wait + 10);
+      return;
+    }
+    nav.current.next();
+  }
+  if (story && progressRef.current.id !== story.id)
+    progressRef.current = { id: story.id, value: 0 };
+  const shownProgress = story && progress.id === story.id ? progress.value : 0;
+
+  // Photos advance on a timer; videos advance when they end. Paused while
+  // held or while the report sheet is open; resumes where it stopped.
   useEffect(() => {
-    if (!story || story.media_type === "video" || paused) return;
-    const started = Date.now() - progress * IMAGE_STORY_MS;
+    if (!story || story.media_type === "video" || halted) return;
+    const id = story.id;
+    const started = Date.now() - progressRef.current.value * IMAGE_STORY_MS;
     const timer = window.setInterval(() => {
+      if (reportingRef.current || activeIdRef.current !== id) return;
       const value = (Date.now() - started) / IMAGE_STORY_MS;
       if (value >= 1) {
+        // Wait out the short after-report pause instead of giving up, so a
+        // photo stopped near its end still moves on once the sheet closes.
+        if (frozen()) return;
         window.clearInterval(timer);
-        next();
-      } else setProgress(value);
+        nav.current.next();
+      } else {
+        progressRef.current.value = value;
+        setProgress({ id, value });
+      }
     }, 50);
     return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [story, paused]);
+  }, [story, halted]);
 
+  // While reporting, the viewer is frozen: keys go to the sheet only (Escape
+  // closes the sheet, never the viewer; arrows move the cursor in the note).
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (frozen() || e.defaultPrevented) return;
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") next();
-      if (e.key === "ArrowLeft") previous();
+      if (e.key === "ArrowRight") nav.current.next();
+      if (e.key === "ArrowLeft") nav.current.previous();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [onClose]);
+
+  function openReport() {
+    if (!story || !group) return;
+    const v = videoRef.current;
+    resumeVideoRef.current = !!v && !v.paused && !v.ended;
+    v?.pause();
+    const snap = { story, username: group.username };
+    // Set now, not on the next render, so nothing queued in between can move the viewer.
+    reportingRef.current = snap;
+    setReporting(snap);
+  }
+  function closeReport() {
+    const snap = reportingRef.current;
+    // The 250ms pause from closedAt stops this same key/tap moving the viewer.
+    closedAtRef.current = Date.now();
+    reportingRef.current = null;
+    setReporting(null);
+    setPaused(false);
+    const v = videoRef.current;
+    // Carry on only if it's still the same video and it was playing.
+    if (v && snap && activeIdRef.current === snap.story.id && resumeVideoRef.current && !v.ended)
+      void v.play().catch(() => {});
+    resumeVideoRef.current = false;
+  }
 
   if (!group || !story) return null;
 
@@ -326,14 +402,19 @@ function StoryViewer({
         {story.media_type === "video" ? (
           <video
             key={story.id}
+            ref={videoRef}
             src={story.media_url}
             autoPlay
             playsInline
             className="h-full w-full object-contain"
-            onTimeUpdate={(e) =>
-              setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))
-            }
-            onEnded={next}
+            onTimeUpdate={(e) => {
+              const el = e.currentTarget;
+              if (activeIdRef.current !== story.id || videoRef.current !== el) return;
+              const value = el.currentTime / (el.duration || 1);
+              progressRef.current = { id: story.id, value };
+              setProgress({ id: story.id, value });
+            }}
+            onEnded={(e) => videoEnded(story.id, e.currentTarget)}
           />
         ) : (
           <img
@@ -349,13 +430,13 @@ function StoryViewer({
           type="button"
           aria-label="Previous"
           className="absolute inset-y-0 left-0 w-1/3"
-          onClick={previous}
+          onClick={() => nav.current.previous()}
         />
         <button
           type="button"
           aria-label="Next"
           className="absolute inset-y-0 right-0 w-2/3"
-          onClick={next}
+          onClick={() => nav.current.next()}
           onPointerDown={() => setPaused(true)}
           onPointerUp={() => setPaused(false)}
           onPointerLeave={() => setPaused(false)}
@@ -371,7 +452,7 @@ function StoryViewer({
                 <div
                   className="h-full bg-white"
                   style={{
-                    width: `${i < storyIndex ? 100 : i === storyIndex ? Math.min(100, progress * 100) : 0}%`,
+                    width: `${i < storyIndex ? 100 : i === storyIndex ? Math.min(100, shownProgress * 100) : 0}%`,
                   }}
                 />
               </div>
@@ -395,10 +476,7 @@ function StoryViewer({
             {user && !isMine && (
               <button
                 type="button"
-                onClick={() => {
-                  setPaused(true);
-                  setReportOpen(true);
-                }}
+                onClick={openReport}
                 aria-label="Report this Pit Stop"
                 className="relative z-10 ml-auto flex size-11 items-center justify-center"
               >
@@ -436,18 +514,17 @@ function StoryViewer({
           </div>
         )}
       </div>
-      {user && !isMine && reportOpen && (
+      {user && reporting && reporting.story.user_id !== user.id && (
         <ReportSheet
-          open={reportOpen}
+          open
           onOpenChange={(o) => {
-            setReportOpen(o);
-            if (!o) setPaused(false);
+            if (!o) closeReport();
           }}
           type="story"
-          targetId={story.id}
+          targetId={reporting.story.id}
           me={user.id}
-          authorId={story.user_id}
-          authorName={displayUsernameWithoutAt(group.username) || "this member"}
+          authorId={reporting.story.user_id}
+          authorName={displayUsernameWithoutAt(reporting.username) || "this member"}
           className="z-[100]"
           onBlocked={() => {
             onDeleted();

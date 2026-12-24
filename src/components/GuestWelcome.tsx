@@ -10,6 +10,7 @@ import {
   Fuel,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { displayUsername } from "@/lib/usernames";
 import { dismissGuestWelcome } from "@/hooks/useGuestWelcome";
 import { setHomeMode } from "@/hooks/useHomeMode";
 import { fetchFeed } from "@/lib/posts";
@@ -160,7 +161,7 @@ export function GuestWelcome() {
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-muted-foreground">
-                      @{post.profiles?.username ?? "member"}
+                      {displayUsername(post.profiles?.username, "member")}
                     </span>
                     <span className="mt-0.5 line-clamp-2 text-sm">{post.body}</span>
                   </span>

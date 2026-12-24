@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Fixed: reporting a Pit Stop now always reports the one you were watching. Typing in the report box, the timer or a video ending behind it no longer moves on to the next Pit Stop, Escape closes just the report, and each photo now shows for its full time.",
       "Privacy: when you use your location for fuel prices or community chargers, only a point rounded to about 1 km now leaves your phone, as the privacy policy says. Each AI feature (Ask RevMate AI, reading your swap wording, the charger compatibility check) now asks before it sends anything the first time, and you can turn each one off in Settings → Privacy & your data.",
       "Posting a swap and sending a swap invitation are clearer: tap your car first, and the Make, Model, Year and Mileage boxes only appear once you've picked it or tapped My car isn't here, so nothing looks filled in before you've chosen.",
       "Tapping Swap with my car, Make an offer or Message on an advert before you've joined now brings you straight back to that advert after signing up, with the form already open (the welcome waits until you move on).",
