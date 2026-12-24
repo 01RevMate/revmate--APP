@@ -40,16 +40,21 @@ try {
       AS $$ SELECT nullif(current_setting('request.uid', true), '')::uuid $$;
     CREATE TYPE public.post_report_reason AS ENUM ('spam','scam','sexual_spam','harassment','hate','dangerous','off_topic','other');
     CREATE TYPE public.post_report_status AS ENUM ('open','dismissed','actioned');
-    CREATE TABLE public.profiles (user_id uuid PRIMARY KEY, username text, display_name text,
-      role text DEFAULT 'user', account_status text DEFAULT 'active');
+    -- Matches the live columns 0117 touches (checked read-only 2026-12-24):
+    -- no display_name and no role column; account_status is an enum.
+    CREATE TYPE public.account_status AS ENUM ('active','suspended','banned');
+    CREATE TABLE public.profiles (user_id uuid NOT NULL UNIQUE, username text NOT NULL,
+      account_status public.account_status NOT NULL DEFAULT 'active');
+    -- Admins come from the live private.is_revmate_admin helper; stubbed with its own list.
+    CREATE TABLE private.test_admins (user_id uuid PRIMARY KEY);
     CREATE TABLE public.user_blocks (blocker_id uuid, blocked_id uuid);
-    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid, group_id uuid,
-      audience text DEFAULT 'public', moderation_status text DEFAULT 'published');
+    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid NOT NULL, group_id uuid,
+      audience text NOT NULL DEFAULT 'public', moderation_status text NOT NULL DEFAULT 'published');
     CREATE TABLE public.post_comments (id uuid PRIMARY KEY, post_id uuid, user_id uuid, body text);
     CREATE TABLE public.stories (id uuid PRIMARY KEY, user_id uuid, caption text, media_url text,
-      media_type text DEFAULT 'image', expires_at timestamptz);
+      media_type text DEFAULT 'image', expires_at timestamptz NOT NULL);
     CREATE FUNCTION private.is_revmate_admin(u uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
-      $$ SELECT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u AND role = 'admin') $$;
+      $$ SELECT EXISTS (SELECT 1 FROM private.test_admins WHERE user_id = u) $$;
     CREATE FUNCTION private.is_active_account(u uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
       $$ SELECT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u AND account_status = 'active') $$;
     CREATE FUNCTION private.users_are_blocked(a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS

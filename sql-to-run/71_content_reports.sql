@@ -167,7 +167,11 @@ BEGIN
                 'media_url', s.media_url, 'media_type', s.media_type)
             END
             FROM public.stories s WHERE s.id = r.target_id)
-          ELSE (SELECT jsonb_build_object('text', coalesce(p.display_name, ''))
+          -- Profiles: only the existing username (there is no display name).
+          ELSE (SELECT CASE
+              WHEN p.account_status::text <> 'active' THEN jsonb_build_object('hidden', 'account')
+              ELSE jsonb_build_object('username', p.username)
+            END
             FROM public.profiles p WHERE p.user_id = r.target_id)
         END AS item
       FROM public.content_reports r
