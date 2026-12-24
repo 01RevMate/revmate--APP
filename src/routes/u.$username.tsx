@@ -1,3 +1,4 @@
+import { LoadProblem } from "@/components/LoadProblem";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ProfileProgress } from "@/components/ProfileProgress";
 import { profileSteps } from "@/lib/profileProgress";
@@ -81,7 +82,11 @@ function GarageProfilePage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const { data: profile, isLoading } = useQuery({
+  const {
+    data: profile,
+    isLoading,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ["profile-by-username", username],
     queryFn: () => fetchProfileByUsername(username),
   });
@@ -188,6 +193,10 @@ function GarageProfilePage() {
   const showSkeleton = useMinSkeleton(isLoading);
   if (showSkeleton) {
     return <ProfileSkeleton />;
+  }
+
+  if (profile === undefined) {
+    return <LoadProblem what="this profile" onRetry={refetchProfile} />;
   }
 
   if (!profile) {

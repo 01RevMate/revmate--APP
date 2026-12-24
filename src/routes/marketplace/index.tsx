@@ -1,3 +1,4 @@
+import { LoadProblem } from "@/components/LoadProblem";
 import { isBreaking, useBreakingFeature } from "@/lib/breaking";
 import { useEffect, useMemo, useState } from "react";
 import { isSaleCapable } from "@/lib/dealIntent";
@@ -205,7 +206,11 @@ function MarketplacePage() {
     staleTime: 5 * 60_000,
   });
 
-  const { data: listings, isLoading: listingsLoading } = useQuery({
+  const {
+    data: listings,
+    isLoading: listingsLoading,
+    refetch: refetchListings,
+  } = useQuery({
     queryKey: ["listings", "market"],
     queryFn: fetchMarketListings,
     refetchInterval: 120_000,
@@ -782,7 +787,9 @@ function MarketplacePage() {
         </div>
       )}
 
-      {!isLoading && visible.length === 0 && (
+      {!isLoading && !listings && <LoadProblem what="the adverts" onRetry={refetchListings} />}
+
+      {!isLoading && listings && visible.length === 0 && (
         <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           {maybe.length > 0
             ? "Nothing matches every detail yet. The adverts below might, they're just missing something you filtered by."
