@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { uploadImage } from "@/lib/uploads";
+import { cleanImage, uploadImage } from "@/lib/uploads";
 
 export type Post = Tables<"posts">;
 export type PostComment = Tables<"post_comments">;
@@ -264,10 +264,11 @@ export async function uploadProtectedPostImage(
   postId: string,
   file: File,
 ): Promise<string> {
+  const clean = await cleanImage(file); // no location or camera details
   const path = `${userId}/${postId}/${crypto.randomUUID()}`;
   const { error } = await supabase.storage
     .from("group-images")
-    .upload(path, file, { contentType: file.type });
+    .upload(path, clean, { contentType: clean.type });
   if (error) throw error;
   return `group-images:${path}`;
 }

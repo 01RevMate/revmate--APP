@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { validateImageFile } from "@/lib/uploads";
+import { cleanImage, validateImageFile } from "@/lib/uploads";
 import { isChatHidden, type ChatPreference } from "@/lib/chatPreferences";
 
 export type Conversation = Tables<"conversations">;
@@ -79,7 +79,8 @@ export async function fetchConversations(userId: string): Promise<ConversationWi
         lastMessage,
         unreadCount,
         muted: pref?.muted ?? false,
-        hidden: isChatHidden(lastMessage?.created_at ?? null, cleared) || (!!cleared && !lastMessage),
+        hidden:
+          isChatHidden(lastMessage?.created_at ?? null, cleared) || (!!cleared && !lastMessage),
       };
     })
     .filter((c) => !c.hidden)
@@ -165,11 +166,12 @@ export async function uploadMessageImage(
 ): Promise<string> {
   const problem = validateImageFile(file);
   if (problem) throw new Error(problem);
-  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const clean = await cleanImage(file); // no location or camera details
+  const ext = clean.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
   const path = `${userId}/${conversationId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage
     .from("message-images")
-    .upload(path, file, { contentType: file.type });
+    .upload(path, clean, { contentType: clean.type });
   if (error) throw error;
   return path;
 }
@@ -186,16 +188,21 @@ export async function fetchChatPreferences(userId: string): Promise<Map<string, 
     .select("conversation_id, muted, cleared_at")
     .eq("user_id", userId);
   if (error) return new Map();
-  return new Map(data.map((row) => [row.conversation_id, { muted: row.muted, cleared_at: row.cleared_at }]));
+  return new Map(
+    data.map((row) => [row.conversation_id, { muted: row.muted, cleared_at: row.cleared_at }]),
+  );
 }
 
 export async function setChatMuted(conversationId: string, userId: string, muted: boolean) {
-  const { error } = await supabase
-    .from("conversation_preferences")
-    .upsert(
-      { user_id: userId, conversation_id: conversationId, muted, updated_at: new Date().toISOString() },
-      { onConflict: "user_id,conversation_id" },
-    );
+  const { error } = await supabase.from("conversation_preferences").upsert(
+    {
+      user_id: userId,
+      conversation_id: conversationId,
+      muted,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,conversation_id" },
+  );
   if (error) throw error;
 }
 

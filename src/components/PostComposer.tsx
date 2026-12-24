@@ -1,3 +1,4 @@
+import { cleanMediaFile, VIDEO_KINDS } from "@/lib/stripMetadata";
 import { useEffect, useRef, useState } from "react";
 import { RevMeter } from "@/components/RevMeter";
 import { postStrength } from "@/lib/revLevel";
@@ -33,7 +34,7 @@ import {
   POST_CATEGORY_LABELS,
   type Post,
 } from "@/lib/posts";
-import { MAX_POST_IMAGE_BYTES, validateImageFile, warnAboutImage } from "@/lib/uploads";
+import { cleanImage, MAX_POST_IMAGE_BYTES, validateImageFile, warnAboutImage } from "@/lib/uploads";
 import { useEngagementFeatures, useSocialFeatures } from "@/lib/features";
 import {
   createPollOptions,
@@ -320,6 +321,12 @@ export function PostComposer({
     setPublishingCategory(category);
     setSaving(true);
     try {
+      // Check every photo/video can have its hidden details (like location)
+      // removed before the post exists, so a refusal leaves nothing behind.
+      await Promise.all([
+        ...images.map((img) => cleanImage(img.file)),
+        ...(video && canAddVideo ? [cleanMediaFile(video.file, VIDEO_KINDS)] : []),
+      ]);
       const postId = await createPost({
         userId: user.id,
         body: body.trim(),

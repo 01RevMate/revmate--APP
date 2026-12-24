@@ -251,13 +251,13 @@ Run `sql-to-run/66_push_prefs.sql` in the SQL editor exactly as written. It adds
 
 ---
 
-## Prompt E10 — Breaking cars (step 67)
+## Prompt E10 — Breaking cars (step 67) — APPLIED 2026-12-24, do not rerun
 
 Cheapest: run it yourself in Lovable Cloud → Database → SQL editor (paste
-`sql-to-run/67_breaking.sql`, press Run). Or ask Lovable:
+`sql-to-run/applied/67_breaking.sql`, press Run). Or ask Lovable:
 
 ```
-Run sql-to-run/67_breaking.sql on the connected database exactly as
+Run sql-to-run/applied/67_breaking.sql on the connected database exactly as
 committed. Don't change any app code. Then confirm the column
 public.listings.breaking and the table public.breaker_parts exist.
 ```

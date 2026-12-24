@@ -1,3 +1,4 @@
+import { cleanMediaFile, VIDEO_KINDS } from "@/lib/stripMetadata";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { POST_SELECT, resolvePostPhotos, type PostWithAuthor } from "@/lib/posts";
@@ -329,11 +330,13 @@ export function validateVideoFile(file: File): string | null {
 }
 
 export async function uploadPostVideo(userId: string, file: File): Promise<string> {
+  // Phones record where a video was filmed; that's removed before upload.
+  const clean = await cleanMediaFile(file, VIDEO_KINDS);
   const ext = (file.name.split(".").pop() || "mp4").toLowerCase();
   const path = `${userId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage
     .from("post-images")
-    .upload(path, file, { contentType: file.type });
+    .upload(path, clean, { contentType: clean.type });
   if (error) throw error;
   return supabase.storage.from("post-images").getPublicUrl(path).data.publicUrl;
 }

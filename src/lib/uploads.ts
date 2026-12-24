@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanMediaFile, IMAGE_KINDS } from "@/lib/stripMetadata";
 
 // Client-side guardrails matching the storage buckets' server-side
 // file_size_limit / allowed_mime_types (drizzle/migrations/0008, 0010, 0031) —
@@ -25,9 +26,14 @@ export async function uploadImage(
   userId: string,
   file: File,
 ): Promise<string> {
-  const ext = file.name.split(".").pop() || "jpg";
+  // Hidden details (GPS location, camera, dates) are removed first; if that
+  // can't be done safely the upload stops with a clear message.
+  const clean = await cleanImage(file);
+  const ext = EXT[clean.type] ?? "jpg";
   const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-  const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file);
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(path, clean, { contentType: clean.type });
   if (uploadError) throw uploadError;
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
@@ -40,13 +46,26 @@ export async function uploadImageBlob(
   userId: string,
   blob: Blob,
 ): Promise<string> {
-  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const clean = await cleanImage(blob);
+  const path = `${userId}/${crypto.randomUUID()}.${EXT[clean.type] ?? "jpg"}`;
   const { error: uploadError } = await supabase.storage
     .from(bucket)
-    .upload(path, blob, { contentType: "image/jpeg" });
+    .upload(path, clean, { contentType: clean.type });
   if (uploadError) throw uploadError;
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
+}
+
+const EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** Every photo upload goes through this: same picture, no location or camera details. */
+export function cleanImage(file: Blob & { name?: string }): Promise<File> {
+  return cleanMediaFile(file, IMAGE_KINDS);
 }
 
 /**

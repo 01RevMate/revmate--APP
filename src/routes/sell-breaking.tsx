@@ -126,8 +126,12 @@ function BreakingForm({ userId }: { userId: string }) {
         try {
           const url = await uploadImage("user-media", userId, file);
           setPhotos((p) => [...p, url]);
-        } catch {
-          toast.error(`Couldn't upload ${file.name}`);
+        } catch (err) {
+          toast.error(
+            err instanceof Error && err.name === "MetadataError"
+              ? err.message
+              : `Couldn't upload ${file.name}`,
+          );
         }
       }
     } finally {
