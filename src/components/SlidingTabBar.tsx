@@ -1,6 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 type GliderRect = { left: number; top: number; width: number; height: number };
+
+const sameRect = (a: GliderRect | null, b: GliderRect | null) =>
+  a === b ||
+  (!!a &&
+    !!b &&
+    a.left === b.left &&
+    a.top === b.top &&
+    a.width === b.width &&
+    a.height === b.height);
 
 // A pill-shaped tab row where the active background is one element that
 // slides to match the active tab, instead of every tab carrying its own
@@ -32,25 +41,43 @@ export function SlidingTabBar({
     };
   }
 
-  function measure() {
+  // Runs after every render, and again whenever the row or a tab changes size
+  // (a font arriving, larger text, a tab appearing), so the pill never drifts.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = itemRefs.current.get(activeId);
+      const next = el
+        ? { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }
+        : null;
+      setRect((prev) => (sameRect(prev, next) ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (containerRef.current) observer.observe(containerRef.current);
+    itemRefs.current.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  });
+
+  // Bring the chosen tab into the row when it's cut off or out of sight.
+  useLayoutEffect(() => {
+    const row = containerRef.current;
     const el = itemRefs.current.get(activeId);
-    setRect(el ? { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight } : null);
-  }
-
-  useLayoutEffect(measure, [activeId]);
-
-  useEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!row || !el) return;
+    const hidden =
+      el.offsetLeft < row.scrollLeft ||
+      el.offsetLeft + el.offsetWidth > row.scrollLeft + row.clientWidth;
+    if (hidden) row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+  }, [activeId]);
 
   return (
-    <div ref={containerRef} className={`filter-scroll no-scrollbar relative mb-0 flex gap-3 overflow-x-auto px-4 ${compact ? "py-2" : "-mt-2 py-5"} ${className}`}>
+    <div
+      ref={containerRef}
+      className={`filter-scroll no-scrollbar relative mb-0 flex gap-3 overflow-x-auto px-4 ${compact ? "py-2" : "-mt-2 py-5"} ${className}`}
+    >
       {rect && (
         <span
           aria-hidden
-          className={`absolute z-0 rounded-full transition-all duration-200 ease-out ${gliderClassName}`}
+          className={`absolute z-0 rounded-full transition-all duration-200 ease-out motion-reduce:transition-none ${gliderClassName}`}
           style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
         />
       )}
