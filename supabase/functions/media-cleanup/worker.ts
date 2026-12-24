@@ -7,20 +7,25 @@
 
 export const SUPPORTED_BUCKETS = ["post-images", "user-media", "group-images", "message-images"];
 
-export type Claimed = { item_id: number; bucket: string; path: string };
-export type Failure = { id: number; error: string };
+export type Claimed = { item_id: number; bucket: string; path: string; lease: string };
+/** Fixed codes only: raw storage messages can contain paths or ids and are never sent or stored. */
+export type ErrorCode = "not_removed" | "storage_error" | "unsupported_bucket" | "timeout";
+export type Done = { id: number; lease: string };
+export type Failure = { id: number; lease: string; code: ErrorCode };
 
 export interface CleanupDeps {
   claim(limit: number): Promise<Claimed[]>;
   /** Storage API remove; resolves with the paths it says it removed. */
   remove(bucket: string, paths: string[]): Promise<string[]>;
-  report(removed: number[], failed: Failure[]): Promise<void>;
+  report(removed: Done[], failed: Failure[]): Promise<void>;
 }
 
 export type CleanupSummary = { claimed: number; removed: number; failed: number; batches: number };
 
-const short = (e: unknown) =>
-  (e instanceof Error ? e.message : typeof e === "string" ? e : "Storage error").slice(0, 200);
+export const errorCode = (e: unknown): ErrorCode => {
+  const name = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+  return /timeout|timed out|aborted/i.test(name) ? "timeout" : "storage_error";
+};
 
 export async function runCleanup(
   deps: CleanupDeps,
@@ -32,12 +37,12 @@ export async function runCleanup(
     if (items.length === 0) break;
     sum.batches++;
     sum.claimed += items.length;
-    const removed: number[] = [];
+    const removed: Done[] = [];
     const failed: Failure[] = [];
     const byBucket = new Map<string, Claimed[]>();
     for (const it of items) {
       if (!SUPPORTED_BUCKETS.includes(it.bucket)) {
-        failed.push({ id: it.item_id, error: "Unsupported bucket" });
+        failed.push({ id: it.item_id, lease: it.lease, code: "unsupported_bucket" });
         continue;
       }
       byBucket.set(it.bucket, [...(byBucket.get(it.bucket) ?? []), it]);
@@ -51,11 +56,12 @@ export async function runCleanup(
           ),
         );
         for (const it of list) {
-          if (gone.has(it.path)) removed.push(it.item_id);
-          else failed.push({ id: it.item_id, error: "Storage didn't remove it" });
+          if (gone.has(it.path)) removed.push({ id: it.item_id, lease: it.lease });
+          else failed.push({ id: it.item_id, lease: it.lease, code: "not_removed" });
         }
       } catch (e) {
-        for (const it of list) failed.push({ id: it.item_id, error: short(e) });
+        const code = errorCode(e);
+        for (const it of list) failed.push({ id: it.item_id, lease: it.lease, code });
       }
     }
     // The database re-checks every "removed" one and records the real outcome.

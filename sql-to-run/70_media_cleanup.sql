@@ -48,7 +48,11 @@ CREATE TABLE IF NOT EXISTS private.media_cleanup_items (
   attempts integer NOT NULL DEFAULT 0,
   next_attempt_at timestamptz NOT NULL DEFAULT now(),
   lease_until timestamptz,
-  last_error text,
+  -- Changes on every claim: a worker can only report on files it still holds.
+  lease_token uuid,
+  -- A fixed code only (see media_cleanup_error_code), never raw storage text.
+  last_error text CHECK (last_error IS NULL OR last_error IN
+    ('not_removed', 'still_present', 'storage_error', 'unsupported_bucket', 'timeout')),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (bucket, path)
 );
@@ -176,11 +180,12 @@ REVOKE ALL ON FUNCTION private.queue_media_cleanup(uuid) FROM PUBLIC, anon, auth
 -- Worker: take up to 100 due files. Each is re-checked first; only files
 -- still owned and unused are handed out, leased for 10 minutes.
 CREATE OR REPLACE FUNCTION public.media_cleanup_claim(p_limit integer DEFAULT 50)
-RETURNS TABLE (item_id bigint, bucket text, path text)
+RETURNS TABLE (item_id bigint, bucket text, path text, lease uuid)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
 DECLARE
   r record;
   verdict text;
+  token uuid;
   jobs bigint[] := '{}';
 BEGIN
   FOR r IN
@@ -197,62 +202,85 @@ BEGIN
     verdict := private.media_owned_by(r.bucket, r.path, r.user_id);
     IF verdict = 'owned' AND private.media_in_use(r.path) THEN verdict := 'kept_shared'; END IF;
     IF verdict = 'owned' THEN
+      token := gen_random_uuid();
       UPDATE private.media_cleanup_items SET status = 'working', attempts = attempts + 1,
-        lease_until = now() + interval '10 minutes', updated_at = now()
+        lease_until = now() + interval '10 minutes', lease_token = token, updated_at = now()
       WHERE id = r.id;
-      item_id := r.id; bucket := r.bucket; path := r.path;
+      item_id := r.id; bucket := r.bucket; path := r.path; lease := token;
       RETURN NEXT;
     ELSE
-      UPDATE private.media_cleanup_items SET status = verdict, lease_until = NULL, updated_at = now()
+      UPDATE private.media_cleanup_items SET status = verdict, lease_until = NULL, lease_token = NULL,
+        updated_at = now()
       WHERE id = r.id;
     END IF;
   END LOOP;
   IF cardinality(jobs) > 0 THEN PERFORM private.media_cleanup_refresh(jobs); END IF;
 END; $fn$;
 
--- Worker: say which files the Storage API removed and which failed. "Removed"
--- only counts if the storage record is really gone; otherwise it's a failure.
-CREATE OR REPLACE FUNCTION public.media_cleanup_report(p_removed bigint[], p_failed jsonb DEFAULT '[]')
-RETURNS void
+-- Fixed error codes only: raw storage messages can contain paths or ids,
+-- so anything unrecognised is stored as 'storage_error'.
+CREATE OR REPLACE FUNCTION private.media_cleanup_error_code(p_code text) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = '' AS $fn$
+  SELECT CASE WHEN p_code IN ('not_removed', 'still_present', 'storage_error', 'unsupported_bucket', 'timeout')
+    THEN p_code ELSE 'storage_error' END;
+$fn$;
+
+-- Worker: say which files the Storage API removed and which failed, each with
+-- the lease it was handed. Reports for a lease that was since re-claimed (or
+-- already reported) are ignored. "Removed" only counts if the storage record
+-- is really gone; otherwise it's a failure.
+CREATE OR REPLACE FUNCTION public.media_cleanup_report(p_removed jsonb, p_failed jsonb DEFAULT '[]')
+RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $fn$
 DECLARE
   r record;
   err text;
+  n integer := 0;
   jobs bigint[] := '{}';
 BEGIN
   FOR r IN
-    SELECT i.id, i.job_id, i.bucket, i.path, i.attempts,
-      (i.id = ANY (coalesce(p_removed, '{}'))) AS said_removed,
-      (SELECT left(coalesce(f->>'error', 'Failed'), 200)
-         FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_failed) = 'array' THEN p_failed ELSE '[]' END) f
-        WHERE f->>'id' = i.id::text LIMIT 1) AS failed_error
-    FROM private.media_cleanup_items i
-    WHERE i.status = 'working'
-      AND (i.id = ANY (coalesce(p_removed, '{}'))
-        OR i.id::text IN (SELECT f->>'id' FROM jsonb_array_elements(
-             CASE WHEN jsonb_typeof(p_failed) = 'array' THEN p_failed ELSE '[]' END) f))
+    WITH said AS (
+      SELECT (e->>'id')::bigint AS id, (e->>'lease')::uuid AS lease, NULL::text AS code
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_removed) = 'array' THEN p_removed ELSE '[]' END) e
+      WHERE (e->>'id') ~ '^[0-9]{1,18}$'
+        AND (e->>'lease') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      UNION ALL
+      SELECT (e->>'id')::bigint, (e->>'lease')::uuid, private.media_cleanup_error_code(e->>'code')
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_failed) = 'array' THEN p_failed ELSE '[]' END) e
+      WHERE (e->>'id') ~ '^[0-9]{1,18}$'
+        AND (e->>'lease') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    ), one AS (
+      -- If an id is sent as both removed and failed, the failure wins.
+      SELECT DISTINCT ON (id) id, lease, code FROM said ORDER BY id, code NULLS LAST
+    )
+    SELECT i.id, i.job_id, i.bucket, i.path, i.attempts, one.code
+    FROM one JOIN private.media_cleanup_items i ON i.id = one.id
+    WHERE i.status = 'working' AND i.lease_token = one.lease
+    ORDER BY i.id
     FOR UPDATE OF i
   LOOP
+    n := n + 1;
     jobs := jobs || r.job_id;
-    err := r.failed_error;
-    IF err IS NULL AND r.said_removed THEN
+    err := r.code;
+    IF err IS NULL THEN
       IF NOT EXISTS (SELECT 1 FROM storage.objects o WHERE o.bucket_id = r.bucket AND o.name = r.path) THEN
-        UPDATE private.media_cleanup_items SET status = 'done', lease_until = NULL, last_error = NULL,
-          updated_at = now() WHERE id = r.id;
+        UPDATE private.media_cleanup_items SET status = 'done', lease_until = NULL, lease_token = NULL,
+          last_error = NULL, updated_at = now() WHERE id = r.id;
         CONTINUE;
       END IF;
-      err := 'Still in storage after removal';
+      err := 'still_present';
     END IF;
     UPDATE private.media_cleanup_items SET
       status = CASE WHEN r.attempts >= 6 THEN 'failed' ELSE 'pending' END,
       next_attempt_at = now() + least(interval '1 minute' * power(2, r.attempts), interval '6 hours'),
-      lease_until = NULL, last_error = coalesce(err, 'Failed'), updated_at = now()
+      lease_until = NULL, lease_token = NULL, last_error = err, updated_at = now()
     WHERE id = r.id;
   END LOOP;
   IF cardinality(jobs) > 0 THEN PERFORM private.media_cleanup_refresh(jobs); END IF;
+  RETURN n;
 END; $fn$;
 
--- Admins: counts and recent error text only (no paths, no account ids).
+-- Admins: counts and recent error codes only (no paths, no account ids).
 CREATE OR REPLACE FUNCTION public.admin_media_cleanup_status() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $fn$
 BEGIN
@@ -287,13 +315,14 @@ BEGIN
 END; $fn$;
 
 REVOKE ALL ON FUNCTION public.media_cleanup_claim(integer) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.media_cleanup_report(bigint[], jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.media_cleanup_report(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.media_cleanup_claim(integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.media_cleanup_report(bigint[], jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.media_cleanup_report(jsonb, jsonb) TO service_role;
 REVOKE ALL ON FUNCTION public.admin_media_cleanup_status() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_retry_media_cleanup() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_media_cleanup_status() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_retry_media_cleanup() TO authenticated;
+REVOKE ALL ON FUNCTION private.media_cleanup_error_code(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.media_cleanup_buckets(), private.media_reference_columns(),
   private.media_in_use(text), private.media_owned_by(text, text, uuid),
   private.media_cleanup_refresh(bigint[]) FROM PUBLIC, anon, authenticated;

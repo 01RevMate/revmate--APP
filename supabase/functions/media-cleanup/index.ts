@@ -57,6 +57,8 @@ Deno.serve(async (req) => {
     });
     return json({ ok: true, ...summary });
   } catch (e) {
-    return json({ ok: false, error: e instanceof Error ? e.message : "Cleanup failed" }, 500);
+    // Never echo raw errors (they can contain storage paths); log the kind only.
+    console.error("media-cleanup failed:", e instanceof Error ? e.name : "unknown");
+    return json({ ok: false, error: "Cleanup failed. It will be retried." }, 500);
   }
 });

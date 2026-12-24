@@ -15,6 +15,15 @@ type Status = {
   recent_errors: { error: string; files: number }[];
 };
 
+/** The server stores fixed codes only (never raw storage text). */
+const ERROR_LABELS: Record<string, string> = {
+  not_removed: "Storage didn't remove it",
+  still_present: "Still in storage after removal",
+  storage_error: "Storage error",
+  unsupported_bucket: "Unsupported storage folder",
+  timeout: "Storage timed out",
+};
+
 const rpc = supabase.rpc.bind(supabase) as unknown as (
   fn: string,
 ) => Promise<{ data: unknown; error: { message: string } | null }>;
@@ -81,7 +90,7 @@ export function AdminMediaCleanup() {
         <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
           {s.recent_errors.slice(0, 3).map((e) => (
             <li key={e.error}>
-              {e.files} × {e.error}
+              {e.files} × {ERROR_LABELS[e.error] ?? "Storage error"}
             </li>
           ))}
         </ul>

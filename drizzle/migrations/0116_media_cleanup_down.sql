@@ -49,7 +49,9 @@ REVOKE ALL ON FUNCTION private.delete_account(uuid) FROM PUBLIC, anon, authentic
 
 DROP FUNCTION IF EXISTS public.admin_retry_media_cleanup();
 DROP FUNCTION IF EXISTS public.admin_media_cleanup_status();
+DROP FUNCTION IF EXISTS public.media_cleanup_report(jsonb, jsonb);
 DROP FUNCTION IF EXISTS public.media_cleanup_report(bigint[], jsonb);
+DROP FUNCTION IF EXISTS private.media_cleanup_error_code(text);
 DROP FUNCTION IF EXISTS public.media_cleanup_claim(integer);
 DROP FUNCTION IF EXISTS private.queue_media_cleanup(uuid);
 DROP FUNCTION IF EXISTS private.media_cleanup_refresh(bigint[]);

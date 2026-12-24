@@ -83,7 +83,9 @@ async function freshDb() {
     const calls: string[][] = [];
     const deps: CleanupDeps = {
       claim: async (limit) =>
-        q("SELECT item_id::int, bucket, path FROM public.media_cleanup_claim($1)", [limit]),
+        q("SELECT item_id::int, bucket, path, lease::text FROM public.media_cleanup_claim($1)", [
+          limit,
+        ]),
       remove: async (bucket, paths) => {
         calls.push(paths);
         if (opts.throwAll) throw new Error("Storage unavailable");
@@ -100,8 +102,8 @@ async function freshDb() {
         return ok;
       },
       report: async (removed, failed) => {
-        await db.query("SELECT public.media_cleanup_report($1::bigint[], $2::jsonb)", [
-          removed,
+        await db.query("SELECT public.media_cleanup_report($1::jsonb, $2::jsonb)", [
+          JSON.stringify(removed),
           JSON.stringify(failed),
         ]);
       },
@@ -185,10 +187,10 @@ describe("deleted members' files (0116)", () => {
     const t = await seeded();
     await deleteAccount(t);
     // Someone swaps the file for one they own, or it's referenced again later.
-    await t.db.query("UPDATE storage.objects SET owner = $1::uuid, owner_id = $1::text WHERE name = $2", [
-      ALICE,
-      `${GONE}/avatar.webp`,
-    ]);
+    await t.db.query(
+      "UPDATE storage.objects SET owner = $1::uuid, owner_id = $1::text WHERE name = $2",
+      [ALICE, `${GONE}/avatar.webp`],
+    );
     await t.db.query("INSERT INTO public.stories (user_id, media_url) VALUES ($1, $2)", [
       ALICE,
       `x/${GONE}/chat/pic.jpg`,
@@ -217,7 +219,7 @@ describe("deleted members' files (0116)", () => {
     await runCleanup(deps);
     let row = (await t.items()).find((i) => i.path === bad)!;
     expect(row.status).toBe("pending");
-    expect(row.last_error).toBe("Storage didn't remove it");
+    expect(row.last_error).toBe("not_removed");
     expect((await t.job())!.status).toBe("pending");
     // Not due again until its wait is over.
     expect((await runCleanup(deps)).claimed).toBe(0);
@@ -238,7 +240,7 @@ describe("deleted members' files (0116)", () => {
     await runCleanup(t.storage({ lie: new Set([liar]) }).deps);
     const row = (await t.items()).find((i) => i.path === liar)!;
     expect(row.status).toBe("pending");
-    expect(row.last_error).toBe("Still in storage after removal");
+    expect(row.last_error).toBe("still_present");
     expect((await t.job())!.status).toBe("pending");
   });
 
@@ -248,7 +250,9 @@ describe("deleted members' files (0116)", () => {
     const sum = await runCleanup(t.storage({ throwAll: true }).deps);
     expect(sum.removed).toBe(0);
     expect((await t.items()).filter((i) => i.status === "done").length).toBe(0);
-    expect((await t.items()).some((i) => i.last_error === "Storage unavailable")).toBe(true);
+    expect((await t.items()).some((i) => i.last_error === "storage_error")).toBe(true);
+    // The raw storage message is never stored.
+    expect(JSON.stringify(await t.items())).not.toContain("Storage unavailable");
   });
 
   test("a crashed worker's files are picked up again after the 10-minute lease", async () => {
@@ -266,6 +270,110 @@ describe("deleted members' files (0116)", () => {
     expect((await t.job())!.status).toBe("done");
   });
 
+  test("a late report from a worker whose lease ran out and was re-claimed is ignored", async () => {
+    const t = await seeded();
+    await deleteAccount(t);
+    type C = { item_id: number; path: string; lease: string };
+    const slow = await t.q<C>(
+      "SELECT item_id::int, path, lease::text FROM public.media_cleanup_claim(50)",
+    );
+    expect(slow.length).toBe(3);
+    // Slow worker stalls past the lease; a second worker claims the same files.
+    await t.db.exec(
+      "UPDATE private.media_cleanup_items SET lease_until = now() - interval '1 second' WHERE status = 'working'",
+    );
+    const fresh = await t.q<C>(
+      "SELECT item_id::int, path, lease::text FROM public.media_cleanup_claim(50)",
+    );
+    expect(fresh.map((c) => c.item_id).sort()).toEqual(slow.map((c) => c.item_id).sort());
+    expect(
+      fresh.every((c, i) => c.lease !== slow.find((x) => x.item_id === fresh[i]!.item_id)!.lease),
+    ).toBe(true);
+    // The slow worker now reports failures with its old lease: ignored.
+    const ignored = await t.q<{ n: number }>(
+      "SELECT public.media_cleanup_report('[]'::jsonb, $1::jsonb) AS n",
+      [JSON.stringify(slow.map((c) => ({ id: c.item_id, lease: c.lease, code: "storage_error" })))],
+    );
+    expect(ignored[0]!.n).toBe(0);
+    expect((await t.items()).filter((i) => i.status === "working").length).toBe(3);
+    // The current holder's report counts, once.
+    for (const c of fresh)
+      await t.db.query("DELETE FROM storage.objects WHERE name = $1", [c.path]);
+    const counted = await t.q<{ n: number }>(
+      "SELECT public.media_cleanup_report($1::jsonb, '[]'::jsonb) AS n",
+      [JSON.stringify(fresh.map((c) => ({ id: c.item_id, lease: c.lease })))],
+    );
+    expect(counted[0]!.n).toBe(3);
+    const again = await t.q<{ n: number }>(
+      "SELECT public.media_cleanup_report($1::jsonb, '[]'::jsonb) AS n",
+      [JSON.stringify(fresh.map((c) => ({ id: c.item_id, lease: c.lease })))],
+    );
+    expect(again[0]!.n).toBe(0);
+    expect((await t.job())!.status).toBe("done");
+  });
+
+  test("error text is redacted: only fixed codes are stored or shown to admins", async () => {
+    const t = await seeded();
+    await deleteAccount(t);
+    const c = await t.q<{ item_id: number; lease: string }>(
+      "SELECT item_id::int, lease::text FROM public.media_cleanup_claim(50)",
+    );
+    await t.db.query("SELECT public.media_cleanup_report('[]'::jsonb, $1::jsonb)", [
+      JSON.stringify([
+        {
+          id: c[0]!.item_id,
+          lease: c[0]!.lease,
+          code: `denied for ${GONE}/car.jpg key=sk_live_123`,
+        },
+        { id: c[1]!.item_id, lease: c[1]!.lease, code: "timeout" },
+        { id: c[2]!.item_id, lease: c[2]!.lease },
+      ]),
+    ]);
+    const all = JSON.stringify(await t.items());
+    expect(all).not.toContain("sk_live");
+    expect(all).not.toContain("denied for");
+    expect(
+      (await t.items())
+        .map((i) => i.last_error)
+        .filter(Boolean)
+        .sort(),
+    ).toEqual(["storage_error", "storage_error", "timeout"]);
+    // Bad lease / id shapes are ignored, not errors.
+    await t.db.query(
+      `SELECT public.media_cleanup_report('[{"id":"1; drop","lease":"x"},{"id":1}]'::jsonb, '"nope"'::jsonb)`,
+    );
+  });
+
+  test("worker sends codes only, never the storage message", async () => {
+    const sent: unknown[] = [];
+    const { runCleanup: run, errorCode } =
+      await import("../supabase/functions/media-cleanup/worker");
+    let first = true;
+    await run({
+      claim: async () => {
+        if (!first) return [];
+        first = false;
+        return [
+          { item_id: 1, bucket: "post-images", path: "u/a.jpg", lease: "l1" },
+          { item_id: 2, bucket: "weird", path: "u/b.jpg", lease: "l2" },
+        ];
+      },
+      remove: async () => {
+        throw new Error("403 for u/a.jpg token=abc");
+      },
+      report: async (removed, failed) => {
+        sent.push(removed, failed);
+      },
+    });
+    expect(JSON.stringify(sent)).not.toContain("token=abc");
+    expect(JSON.stringify(sent)).not.toContain("u/a.jpg");
+    expect(sent[1]).toEqual([
+      { id: 2, lease: "l2", code: "unsupported_bucket" },
+      { id: 1, lease: "l1", code: "storage_error" },
+    ]);
+    expect(errorCode(new Error("Request timed out"))).toBe("timeout");
+  });
+
   test("idempotent: re-running delete, claim and report changes nothing twice", async () => {
     const t = await seeded();
     await deleteAccount(t);
@@ -273,9 +381,11 @@ describe("deleted members' files (0116)", () => {
     expect((await t.items()).length).toBe(4);
     await runCleanup(t.storage().deps);
     const before = JSON.stringify(await t.items());
-    await t.db.query(
-      'SELECT public.media_cleanup_report(ARRAY[1,2,3,4]::bigint[], \'[{"id":1,"error":"x"}]\')',
-    );
+    const fake = "00000000-0000-4000-8000-000000000000";
+    await t.db.query("SELECT public.media_cleanup_report($1::jsonb, $2::jsonb)", [
+      JSON.stringify([1, 2, 3, 4].map((id) => ({ id, lease: fake }))),
+      JSON.stringify([{ id: 1, lease: fake, code: "storage_error" }]),
+    ]);
     expect(JSON.stringify(await t.items())).toBe(before);
     expect((await runCleanup(t.storage().deps)).claimed).toBe(0);
   });
@@ -304,7 +414,7 @@ describe("deleted members' files (0116)", () => {
       )[0]!.ok;
     for (const role of ["anon", "authenticated"]) {
       expect(await can(role, "public.media_cleanup_claim(integer)")).toBe(false);
-      expect(await can(role, "public.media_cleanup_report(bigint[], jsonb)")).toBe(false);
+      expect(await can(role, "public.media_cleanup_report(jsonb, jsonb)")).toBe(false);
       expect(await can(role, "private.queue_media_cleanup(uuid)")).toBe(false);
       expect(await can(role, "private.media_in_use(text)")).toBe(false);
     }

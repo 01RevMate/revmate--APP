@@ -19,8 +19,12 @@ their folder, supported buckets only, max 5,000), plus service-key-only
 `media_cleanup_claim`/`media_cleanup_report` for the `media-cleanup` edge
 function and admin-only counts/retry. Files still used anywhere are kept;
 "done" only once the storage record is gone; failures retry 6 times then
-show as failed. Changes `private.delete_account` by one line (lists files
-first). Needs branch `claude/media-cleanup` (edge function + Admin → People
+show as failed. Each claim gets a lease token; reports for a lease that was
+re-claimed are ignored. Errors are stored as fixed codes only (no raw storage
+text, paths or ids). Changes `private.delete_account` by one line (lists files
+first). Parallel workers tested on a throwaway Postgres 16
+(`scripts/sql-tests/media_cleanup_concurrency.test.mjs`). Automatic
+scheduling is a plan only: `docs/MEDIA_CLEANUP_SERVICING.md`. Needs branch `claude/media-cleanup` (edge function + Admin → People
 panel). Tested in a disposable database with fake storage
 (`tests/media-cleanup.test.ts`). Independent of step 69 (separate branch).
 
