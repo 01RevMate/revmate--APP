@@ -1203,3 +1203,23 @@ html[data-rm-known] [data-guest-welcome] {
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+
+/* Success card tick (SuccessCard.tsx): drawn once; static with reduced motion. */
+.success-tick path,
+.success-tick polyline {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: success-tick-draw 360ms ease-out 80ms forwards;
+}
+@keyframes success-tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-tick path,
+  .success-tick polyline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { sendDueRelistReminders } from "@/lib/endReasons";
 import { nudgeMyWaitingChats } from "@/lib/growth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +28,11 @@ import {
   UserPlus,
   Users,
   X,
+  ChevronLeft,
+  ExternalLink,
+  Loader2,
+  Settings2,
+  CheckCheck,
   ClipboardCheck,
   Landmark,
   Stethoscope,
@@ -40,7 +47,6 @@ import {
   ShieldAlert,
   Repeat,
 } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { settleDueAuctions } from "@/lib/auctions";
@@ -48,39 +54,25 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { useSocialFeatures } from "@/lib/features";
 import type { Tables } from "@/integrations/supabase/types";
-import { notificationHref } from "@/lib/notificationLinks";
+import { externalUpdateLink, notificationHref } from "@/lib/notificationLinks";
+import {
+  CATEGORIES,
+  groupNotifications,
+  matchesFilter,
+  sectionGroups,
+  unreadBundles,
+  type Filter,
+  type NotificationGroup,
+} from "@/lib/notificationGroups";
+import { Avatar } from "@/components/Avatar";
+import { showSuccess } from "@/components/successToast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type NotificationWithContext = Tables<"notifications"> & {
-  actor: Pick<Tables<"profiles">, "username"> | null;
+  // Public profile fields only (the same name and picture shown on posts).
+  actor: Pick<Tables<"profiles">, "username" | "avatar_url"> | null;
   community_groups: Pick<Tables<"community_groups">, "slug" | "name"> | null;
 };
-
-// Kinds that pile up ("liked your post" ×12) and read better as one line.
-const BUNDLED_KINDS = new Set([
-  "like",
-  "comment_like",
-  "car_like",
-  "car_follow",
-  "profile_follow",
-  "repost",
-  "meet_rsvp",
-]);
-
-type NotificationGroup = { key: string; items: NotificationWithContext[] };
-
-/** Bundle same-kind notifications about the same thing into one entry. */
-function groupNotifications(list: NotificationWithContext[]): NotificationGroup[] {
-  const groups = new Map<string, NotificationGroup>();
-  for (const n of list) {
-    const key = BUNDLED_KINDS.has(n.kind)
-      ? `${n.kind}:${n.post_id ?? n.garage_car_id ?? n.action_url ?? ""}:${n.read_at ? "read" : "unread"}`
-      : n.id;
-    const group = groups.get(key);
-    if (group) group.items.push(n);
-    else groups.set(key, { key, items: [n] });
-  }
-  return [...groups.values()];
-}
 
 function actorSummary(items: NotificationWithContext[]) {
   const names = [
@@ -226,25 +218,57 @@ function notificationDetails(notification: NotificationWithContext, actorLabel?:
   }
 }
 
+// System notices (no person behind them) show an icon, not an avatar.
+const SYSTEM_KINDS = new Set([
+  "app_update",
+  "mot_reminder",
+  "tax_reminder",
+  "weekly_recap",
+  "rank_up",
+  "car_of_week",
+  "challenge",
+  "badge",
+  "price_drop",
+  "search_alert",
+  "meet_reminder",
+  "issue_resolved",
+  "resolve_prompt",
+  "review_request",
+  "order_update",
+  "auction_bid",
+  "auction_outbid",
+  "auction_ended",
+  "auction_won",
+  "business_update",
+  "business_admin",
+]);
+
+const shortTime = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : formatDistanceToNow(d, { addSuffix: true });
+};
+
 export function NotificationCenter() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const client = useQueryClient();
+  const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const bellRef = useRef<HTMLButtonElement>(null);
   const {
     data: notifications = [],
     error,
     isLoading,
     refetch,
   } = useQuery({
-    queryKey: ["notifications", user?.id],
-    enabled: !!user,
+    queryKey: ["notifications", userId],
+    enabled: !!userId,
     refetchInterval: 15000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("notifications")
         .select(
-          "*, actor:profiles!notifications_actor_id_fkey(username), community_groups(slug, name)",
+          "*, actor:profiles!notifications_actor_id_fkey(username, avatar_url), community_groups(slug, name)",
         )
         .order("created_at", { ascending: false })
         .limit(50);
@@ -291,112 +315,439 @@ export function NotificationCenter() {
       void supabase.removeChannel(channel);
     };
   }, [client, user]);
+  // Another account signing in on this device closes the panel.
+  useEffect(() => setOpen(false), [userId]);
+
+  const list = notifications as NotificationWithContext[];
   // Count bundles, not raw rows, so 12 likes on one post is one badge tick.
-  const unread = groupNotifications(notifications as NotificationWithContext[]).filter(
-    (group) => !group.items[0]!.read_at,
-  ).length;
-  async function markRead(ids?: string[]) {
-    let query = supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .eq("user_id", user!.id)
-      .is("read_at", null);
-    if (ids) query = query.in("id", ids);
-    const { error } = await query;
-    if (error) toast.error("Could not mark notifications as read.");
-    else await client.invalidateQueries({ queryKey: ["notifications"] });
-  }
-  async function remove(ids: string[]) {
-    setBusy(true);
-    const { error } = await supabase.from("notifications").delete().in("id", ids);
-    if (error) toast.error("Could not remove notification.");
-    else await client.invalidateQueries({ queryKey: ["notifications"] });
-    setBusy(false);
+  const unread = unreadBundles(list);
+
+  const trigger = (
+    <button
+      ref={bellRef}
+      type="button"
+      onClick={isMobile ? () => setOpen(true) : undefined}
+      aria-label={`Activity${unread ? `, ${unread} unread` : ""}`}
+      aria-haspopup="dialog"
+      className="tap-44 relative flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+    >
+      <Bell className="size-5" />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </button>
+  );
+
+  const panel = userId ? (
+    <ActivityPanel
+      key={userId}
+      userId={userId}
+      list={list}
+      loading={isLoading}
+      failed={!!error}
+      retry={() => void refetch()}
+      onClose={() => setOpen(false)}
+      fullScreen={isMobile}
+    />
+  ) : null;
+
+  if (isMobile) {
+    return (
+      <>
+        {trigger}
+        <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Content
+              aria-describedby={undefined}
+              // Back to the bell when it closes (it isn't a Radix trigger).
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                bellRef.current?.focus();
+              }}
+              className="fixed inset-0 z-[80] flex flex-col bg-background outline-none"
+              style={{
+                paddingTop: "env(safe-area-inset-top)",
+                paddingBottom: "env(safe-area-inset-bottom)",
+              }}
+            >
+              <DialogPrimitive.Title className="sr-only">Activity</DialogPrimitive.Title>
+              {panel}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      </>
+    );
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-          className="tap-44 relative flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
-        >
-          <Bell className="size-5" />
-          {unread > 0 && (
-            <span className="absolute -right-1 -top-1 rounded-full bg-primary px-1 text-[10px] text-primary-foreground">
-              {unread}
-            </span>
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(90vw,360px)] p-0">
-        <div className="flex items-center justify-between border-b p-3">
-          <h2 className="font-semibold">Notifications</h2>
-          <button
-            onClick={() => markRead()}
-            disabled={!unread}
-            className="text-xs text-primary disabled:opacity-50"
-          >
-            Mark all read
-          </button>
-        </div>
-        <div className="max-h-96 overflow-y-auto">
-          {isLoading && <p className="p-4 text-sm">Loading notifications…</p>}
-          {error && (
-            <p role="alert" className="p-4 text-sm">
-              Could not load notifications.{" "}
-              <button onClick={() => refetch()} className="text-primary">
-                Retry
-              </button>
-            </p>
-          )}
-          {!error && !isLoading && notifications.length === 0 && (
-            <p className="p-4 text-sm text-muted-foreground">
-              Messages, replies, likes and group updates will appear here.
-            </p>
-          )}
-          {groupNotifications(notifications as NotificationWithContext[]).map((group) => {
-            const n = group.items[0]!;
-            const ids = group.items.map((item) => item.id);
-            const { Icon, text } = notificationDetails(
-              n,
-              group.items.length > 1 ? actorSummary(group.items) : undefined,
-            );
-            return (
-              <div
-                key={group.key}
-                className={`flex items-center border-b p-3 ${n.read_at ? "" : "bg-primary/5"}`}
-              >
-                <a
-                  href={notificationHref(n)}
-                  onClick={() => {
-                    void markRead(ids);
-                    setOpen(false);
-                  }}
-                  className="flex min-w-0 flex-1 items-start gap-2.5 text-sm"
-                >
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block leading-snug">{text}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
-                    </span>
-                  </span>
-                </a>
-                <button
-                  onClick={() => remove(ids)}
-                  disabled={busy}
-                  aria-label="Dismiss notification"
-                  className="ml-2 rounded p-2 hover:bg-accent"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        aria-label="Activity"
+        className="flex max-h-[min(80vh,620px)] w-[400px] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl p-0 shadow-xl"
+      >
+        {panel}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function ActivityPanel({
+  userId,
+  list,
+  loading,
+  failed,
+  retry,
+  onClose,
+  fullScreen,
+}: {
+  userId: string;
+  list: NotificationWithContext[];
+  loading: boolean;
+  failed: boolean;
+  retry: () => void;
+  onClose: () => void;
+  fullScreen: boolean;
+}) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [marking, setMarking] = useState(false);
+  const [markFailed, setMarkFailed] = useState(false);
+  const [removing, setRemoving] = useState<Set<string>>(new Set());
+  const [removeFailed, setRemoveFailed] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const markAllRef = useRef<HTMLButtonElement>(null);
+
+  const groups = useMemo(() => groupNotifications(list), [list]);
+  const unread = groups.filter((g) => !g.items[0]!.read_at).length;
+  // Only offer category tabs that have something in them (All and Unread always show).
+  const present = new Set(
+    groups.flatMap((g) =>
+      CATEGORIES.filter((c) => matchesFilter(g.items[0]!, c.id)).map((c) => c.id),
+    ),
+  );
+  const tabs: { id: Filter; label: string; count?: number }[] = [
+    { id: "all", label: "All" },
+    { id: "unread", label: "Unread", count: unread },
+    ...CATEGORIES.filter((c) => present.has(c.id) || filter === c.id),
+  ];
+  const shown = groups.filter((g) => matchesFilter(g.items[0]!, filter));
+  const sections = sectionGroups(shown);
+
+  async function markRead(ids?: string[]): Promise<boolean> {
+    let query = supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .is("read_at", null);
+    if (ids) query = query.in("id", ids);
+    const { error } = await query;
+    if (error) return false;
+    await client.invalidateQueries({ queryKey: ["notifications", userId] });
+    return true;
+  }
+  async function markAll() {
+    setMarking(true);
+    setMarkFailed(false);
+    const ok = await markRead();
+    setMarking(false);
+    if (ok) showSuccess("All caught up", "Everything is marked as read.");
+    else {
+      setMarkFailed(true);
+      markAllRef.current?.focus();
+    }
+  }
+  async function remove(key: string, ids: string[]) {
+    setRemoving((s) => new Set(s).add(key));
+    setRemoveFailed(null);
+    const { error } = await supabase
+      .from("notifications")
+      .delete()
+      .eq("user_id", userId)
+      .in("id", ids);
+    if (error) setRemoveFailed(key);
+    else await client.invalidateQueries({ queryKey: ["notifications", userId] });
+    setRemoving((s) => {
+      const next = new Set(s);
+      next.delete(key);
+      return next;
+    });
+  }
+  function openItem(href: string, ids: string[], unreadItem: boolean) {
+    if (unreadItem) void markRead(ids);
+    onClose();
+    void navigate({ href });
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-x-1 border-b px-2 py-1.5">
+        {fullScreen && (
+          <DialogPrimitive.Close
+            aria-label="Close activity"
+            className="flex size-11 items-center justify-center rounded-full hover:bg-accent"
+          >
+            <ChevronLeft className="size-6" />
+          </DialogPrimitive.Close>
+        )}
+        <h2 className={`flex-1 whitespace-nowrap text-lg font-bold ${fullScreen ? "" : "pl-2"}`}>
+          Activity
+        </h2>
+        <button
+          ref={markAllRef}
+          type="button"
+          onClick={markAll}
+          disabled={!unread || marking}
+          className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-primary hover:bg-accent disabled:text-muted-foreground disabled:hover:bg-transparent"
+        >
+          {marking ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <CheckCheck className="size-4" />
+          )}
+          Mark all read
+        </button>
+        <Link
+          to="/settings"
+          onClick={onClose}
+          aria-label="Notification settings"
+          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+        >
+          <Settings2 className="size-5" />
+        </Link>
+      </div>
+      {markFailed && (
+        <p
+          role="alert"
+          className="flex items-center justify-between gap-2 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+        >
+          Couldn't mark them as read.
+          <button type="button" onClick={markAll} className="min-h-11 px-2 font-semibold underline">
+            Try again
+          </button>
+        </p>
+      )}
+
+      <div
+        role="tablist"
+        aria-label="Show"
+        className="flex gap-2 overflow-x-auto border-b px-3 py-2 [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === t.id}
+            onClick={() => setFilter(t.id)}
+            className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-colors ${
+              filter === t.id
+                ? "bg-foreground text-background"
+                : "bg-muted text-foreground hover:bg-accent"
+            }`}
+          >
+            {t.label}
+            {!!t.count && <span className="tabular-nums opacity-80">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="tabpanel">
+        {loading && (
+          <ul aria-label="Loading activity" className="space-y-1 p-3">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="flex animate-pulse items-center gap-3 py-2">
+                <span className="size-11 rounded-full bg-muted" />
+                <span className="flex-1 space-y-2">
+                  <span className="block h-3 w-3/4 rounded bg-muted" />
+                  <span className="block h-2.5 w-1/4 rounded bg-muted" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {failed && !loading && (
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <p className="text-[15px]">Couldn't load your activity.</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {!failed && !loading && shown.length === 0 && (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-muted">
+              <Bell className="size-6 text-muted-foreground" />
+            </span>
+            <p className="text-[15px] font-semibold">
+              {filter === "unread"
+                ? "You're all caught up"
+                : filter === "all"
+                  ? "Nothing here yet"
+                  : "Nothing in this section"}
+            </p>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              Messages, offers, replies and updates about your cars will show here.
+            </p>
+          </div>
+        )}
+        {!loading &&
+          sections.map((section) => (
+            <section key={section.title} aria-label={section.title}>
+              <h3 className="sticky top-0 z-10 bg-background/95 px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur">
+                {section.title}
+              </h3>
+              <ul>
+                {section.groups.map((group) => (
+                  <ActivityRow
+                    key={group.key}
+                    group={group}
+                    busy={removing.has(group.key)}
+                    failed={removeFailed === group.key}
+                    leaving={leaving === group.key}
+                    setLeaving={setLeaving}
+                    onOpen={openItem}
+                    onRemove={() =>
+                      remove(
+                        group.key,
+                        group.items.map((i) => i.id),
+                      )
+                    }
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function ActivityRow({
+  group,
+  busy,
+  failed,
+  leaving,
+  setLeaving,
+  onOpen,
+  onRemove,
+}: {
+  group: NotificationGroup<NotificationWithContext>;
+  busy: boolean;
+  failed: boolean;
+  leaving: boolean;
+  setLeaving: (key: string | null) => void;
+  onOpen: (href: string, ids: string[], unread: boolean) => void;
+  onRemove: () => void;
+}) {
+  const n = group.items[0]!;
+  const ids = group.items.map((i) => i.id);
+  const isUnread = !n.read_at;
+  const { Icon, text } = notificationDetails(
+    n,
+    group.items.length > 1 ? actorSummary(group.items) : undefined,
+  );
+  const external = externalUpdateLink(n);
+  const href = notificationHref(n);
+  const showAvatar = !SYSTEM_KINDS.has(n.kind) && !!n.actor;
+  const time = shortTime(n.created_at);
+  const label = `${isUnread ? "Unread: " : ""}${text}${time ? `, ${time}` : ""}`;
+
+  return (
+    <li className={`relative border-b last:border-b-0 ${isUnread ? "bg-primary/[0.06]" : ""}`}>
+      <div className="flex items-center">
+        <a
+          href={external ? external.url : href}
+          aria-label={label}
+          onClick={(e) => {
+            e.preventDefault();
+            if (external) setLeaving(leaving ? null : group.key);
+            else onOpen(href, ids, isUnread);
+          }}
+          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <span className="relative mt-0.5 shrink-0">
+            {showAvatar ? (
+              <Avatar
+                photoUrl={n.actor?.avatar_url}
+                fallback={n.actor?.username ?? "?"}
+                className="size-11"
+              />
+            ) : (
+              <span className="flex size-11 items-center justify-center rounded-full bg-muted">
+                <Icon className="size-5" />
+              </span>
+            )}
+            {showAvatar && (
+              <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-muted">
+                <Icon className="size-3" />
+              </span>
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span
+              className={`block break-words text-[15px] leading-snug ${isUnread ? "font-semibold" : ""}`}
+            >
+              {text}
+            </span>
+            <span className="mt-0.5 block text-[13px] text-muted-foreground">
+              {time}
+              {external && " · opens outside RevMate"}
+            </span>
+          </span>
+          {isUnread && (
+            <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" />
+          )}
+        </a>
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={busy}
+          aria-label={`Clear: ${text}`}
+          className="mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}
+        </button>
+      </div>
+      {failed && (
+        <p role="alert" className="flex items-center gap-2 px-4 pb-2 text-sm text-destructive">
+          Couldn't clear this.
+          <button type="button" onClick={onRemove} className="min-h-11 font-semibold underline">
+            Try again
+          </button>
+        </p>
+      )}
+      {external && leaving && (
+        <div className="mx-4 mb-3 rounded-xl bg-muted p-3 text-sm">
+          <p>This opens {external.host}, outside RevMate.</p>
+          <div className="mt-2 flex gap-2">
+            <a
+              href={external.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setLeaving(null)}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 font-semibold text-primary-foreground"
+            >
+              Open <ExternalLink className="size-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setLeaving(null)}
+              className="min-h-11 flex-1 rounded-lg bg-background px-3 font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
