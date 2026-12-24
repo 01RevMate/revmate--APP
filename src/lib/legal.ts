@@ -92,6 +92,9 @@ export async function setMarketingConsent(optIn: boolean) {
   if (error) throw error;
 }
 
+export const DELETE_UNAVAILABLE =
+  "DELETE_UNAVAILABLE: Deleting accounts is being updated. Nothing was deleted. Please refresh the app and try again in a little while.";
+
 /**
  * Deletes the signed-in member's account, but only if the session still
  * belongs to `expectedUserId` (checked against the token and the auth server
@@ -112,12 +115,9 @@ export async function deleteMyAccount(expectedUserId: string) {
     args?: Record<string, unknown>,
   ) => Promise<{ error: { message: string; code?: string } | null }>;
   const { error } = await rpc("delete_my_account", { p_expected_user: expectedUserId });
-  // Before SQL step 69 runs, only the no-argument version exists.
-  if (error?.code === "PGRST202") {
-    const { error: legacy } = await rpc("delete_my_account");
-    if (legacy) throw legacy;
-    return;
-  }
+  // Never fall back to the no-argument version (it has no same-account
+  // check). If the server doesn't have the new one yet, nothing is deleted.
+  if (error?.code === "PGRST202") throw { message: DELETE_UNAVAILABLE };
   if (error) throw error;
 }
 

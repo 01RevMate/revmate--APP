@@ -301,6 +301,8 @@ export function DeleteAccountRow({
             ? "Please enter your password again, then delete."
             : "Please confirm with Google again, then delete. It's only valid for a few minutes.",
         );
+      } else if (message.startsWith("DELETE_UNAVAILABLE")) {
+        toast.error(message.replace("DELETE_UNAVAILABLE: ", ""), { duration: 12000 });
       } else {
         toast.error(message || "Couldn't delete your account.");
       }

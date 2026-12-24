@@ -140,4 +140,7 @@ test("delete call keeps the client bound (a detached supabase.rpc throws)", () =
   const legal = readFileSync(`${import.meta.dir}/../src/lib/legal.ts`, "utf8");
   expect(legal).toContain("supabase.rpc.bind(supabase)");
   expect(legal).toContain("p_expected_user: expectedUserId");
+  // No new-client fallback to the no-argument function (it lacks the identity check).
+  expect(legal).not.toMatch(/rpc\("delete_my_account"\)/);
+  expect(legal).toContain('error?.code === "PGRST202") throw { message: DELETE_UNAVAILABLE }');
 });
