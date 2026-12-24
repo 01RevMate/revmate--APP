@@ -230,12 +230,15 @@ export function MarketListingCard({
           type="button"
           onClick={onToggleWatch}
           aria-label={watched ? "Remove from watchlist" : "Add to watchlist"}
-          className="absolute right-[7px] top-[7px] flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform active:scale-90"
+          // 44×44 tap area; the visible 32px circle stays where it always was.
+          className="group/watch absolute right-px top-px flex size-11 items-center justify-center focus-visible:outline-none"
         >
-          <Heart
-            className={`size-4 ${watched ? "text-red-500" : ""}`}
-            fill={watched ? "currentColor" : "none"}
-          />
+          <span className="flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform group-active/watch:scale-90 group-focus-visible/watch:ring-2 group-focus-visible/watch:ring-white group-focus-visible/watch:ring-offset-2 group-focus-visible/watch:ring-offset-black/40">
+            <Heart
+              className={`size-4 ${watched ? "text-red-500" : ""}`}
+              fill={watched ? "currentColor" : "none"}
+            />
+          </span>
         </button>
       )}
     </div>
