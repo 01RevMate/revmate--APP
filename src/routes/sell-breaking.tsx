@@ -186,7 +186,10 @@ function BreakingForm({ userId }: { userId: string }) {
 
   const current = (garage ?? []).filter((c) => c.ownership_status !== "previous");
   return (
-    <main className="mx-auto max-w-xl px-4 py-5 pb-28">
+    <main
+      className="mx-auto max-w-xl px-4 py-5"
+      style={{ paddingBottom: "calc(7rem + var(--bottom-nav-offset, 0px))" }}
+    >
       <h1 className="flex items-center gap-2 text-2xl font-bold">
         <Wrench className="size-6 text-primary" /> Breaking a car
       </h1>
@@ -336,7 +339,17 @@ function BreakingForm({ userId }: { userId: string }) {
         />
       </Step>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      {/* Sits just above the phone tab bar while it shows (and drops to the
+          bottom when it slides away), so the tabs never take this tap. */}
+      <div
+        className="fixed inset-x-0 z-30 border-t border-border bg-background/95 p-3 backdrop-blur transition-[bottom] duration-300 ease-out motion-reduce:transition-none"
+        style={{
+          bottom: "var(--bottom-nav-offset, 0px)",
+          // The tab bar already pads for the home indicator when it's showing.
+          paddingBottom:
+            "max(0.75rem, calc(env(safe-area-inset-bottom) - var(--bottom-nav-offset, 0px)))",
+        }}
+      >
         <button
           type="button"
           onClick={submit}
