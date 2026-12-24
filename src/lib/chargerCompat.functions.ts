@@ -34,7 +34,11 @@ export const getChargerCompatibility = createServerFn({ method: "POST" })
     if (data.garageCarId && !car) throw new Error("Choose one of your current cars or enter another car.");
     const { explainCompatibility } = await import("./chargerCompat.server");
     try {
-      const results = await explainCompatibility(car ? { ...car, connector: data.connector ?? "not_sure" } : null, data.hosts);
+      const results = await explainCompatibility(
+        car ? { make: car.make, model: car.model, year: car.year, trim: car.trim, spec: car.spec, engine: car.engine, fuel_type: car.fuel_type } : null,
+        data.connector ?? "not_sure",
+        data.hosts,
+      );
       return { car: chargingCarLabel(car) || null, results, error: null as string | null };
     } catch (e) {
       console.error("charger compatibility", e);

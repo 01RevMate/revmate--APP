@@ -26,6 +26,8 @@ import {
 } from "@/lib/suggestedSwaps";
 import { readSwapWordingWithAi } from "@/lib/swapWantsAi.functions";
 import { ConsentGate } from "@/components/FeatureConsent";
+import { useAuth } from "@/hooks/useAuth";
+import { mayCall } from "@/lib/featureConsent";
 
 // The owner's own live swap advert: check what we read from "What would you
 // swap for?", then see up to three possible swaps where each car is one the
@@ -205,6 +207,7 @@ function PrefsEditor({
   onCancel?: (() => void) | undefined;
 }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [p, setP] = useState<SwapPrefs>(start);
   const [typed, setTyped] = useState("");
   const chips = prefChips(p);
@@ -221,7 +224,11 @@ function PrefsEditor({
   });
 
   const ai = useMutation({
-    mutationFn: () => readSwapWordingWithAi({ data: { listingId } }),
+    mutationFn: async () => {
+      // Rechecked right before sending (another tab or account may have changed it).
+      if (!mayCall("ai-swap-wording", user?.id)) throw new Error("Ask AI needs your OK first.");
+      return readSwapWordingWithAi({ data: { listingId } });
+    },
     onSuccess: (res) => {
       if (res.error) return void toast.error(res.error);
       const wants = res.wants.filter((w) => !p.wants.some((x) => carLabel(x) === carLabel(w)));
@@ -234,7 +241,12 @@ function PrefsEditor({
         avoid: [...p.avoid, ...avoid].slice(0, MAX_WANTS),
       });
     },
-    onError: () => toast.error("Couldn't read it right now. Type a car instead."),
+    onError: (e: Error) =>
+      toast.error(
+        e.message === "Ask AI needs your OK first."
+          ? e.message
+          : "Couldn't read it right now. Type a car instead.",
+      ),
   });
 
   const add = () => {

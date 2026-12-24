@@ -6,26 +6,29 @@ import { coarse } from "@/lib/coarseLocation";
 
 // Fuel stations and prices within `km` of a point, nearest first. The app
 // sends a point rounded to about 1 km, and it is rounded again here so an
-// older app or a hand-made request can't be more precise. Nothing about the
-// caller is stored or logged.
+// older app or a hand-made request can't be more precise. This route doesn't
+// save the point; it's only used for this search.
 export const Route = createFileRoute("/api/fuel-prices")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const { lat, lng } = coarse({
-          lat: Number(url.searchParams.get("lat")),
-          lng: Number(url.searchParams.get("lng")),
-        });
-        const km = Math.min(Number(url.searchParams.get("km")) || 8, MAX_FUEL_RADIUS_KM);
+        // Check the raw input first (plain decimal numbers in range), then round.
+        const num = (v: string | null) =>
+          v !== null && /^-?\d{1,3}(\.\d{1,12})?$/.test(v.trim()) ? Number(v) : NaN;
+        const rawLat = num(url.searchParams.get("lat"));
+        const rawLng = num(url.searchParams.get("lng"));
         if (
-          !Number.isFinite(lat) ||
-          !Number.isFinite(lng) ||
-          Math.abs(lat) > 90 ||
-          Math.abs(lng) > 180
+          !Number.isFinite(rawLat) ||
+          !Number.isFinite(rawLng) ||
+          Math.abs(rawLat) > 90 ||
+          Math.abs(rawLng) > 180
         ) {
           return Response.json({ error: "lat and lng are required" }, { status: 400 });
         }
+        const { lat, lng } = coarse({ lat: rawLat, lng: rawLng });
+        const rawKm = num(url.searchParams.get("km"));
+        const km = Math.min(rawKm > 0 ? rawKm : 8, MAX_FUEL_RADIUS_KM);
         const { stations, feeds } = await getAllFuelStations();
         const nearby = stations
           .map((s) => ({ ...s, km: kmBetween(lat, lng, s.lat, s.lng) }))

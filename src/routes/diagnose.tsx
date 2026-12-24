@@ -93,6 +93,7 @@ import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib
 import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
 import { ConsentGate } from "@/components/FeatureConsent";
+import { mayCall } from "@/lib/featureConsent";
 
 const GEARBOX_CHOICES: Choice<Gearbox>[] = [
   { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
@@ -491,10 +492,28 @@ function DiagnosePage() {
       openAuthModal("Create a free account to use AI diagnosis.");
       return;
     }
+    // Checked at every send, follow-ups included: turned off in another tab,
+    // another account signed in, or never allowed → nothing is sent, and the
+    // Ask RevMate AI button (with its question) shows again.
+    if (!mayCall("ai-diagnose", user.id)) {
+      setAi(null);
+      setFollowups([]);
+      setAiOpen(true);
+      toast("Ask RevMate AI needs your OK first.");
+      return;
+    }
     setAsking(true);
     try {
       const res = await askAi({
-        car: car?.make ? car : null,
+        car: car?.make
+          ? {
+              make: car.make,
+              model: car.model,
+              ...(car.year ? { year: car.year } : {}),
+              ...(car.fuel ? { fuel: car.fuel } : {}),
+              ...(car.mileage ? { mileage: car.mileage } : {}),
+            }
+          : null,
         ...(powertrain ? { powertrain } : {}),
         area: result.area.label,
         answers: result.answeredText,

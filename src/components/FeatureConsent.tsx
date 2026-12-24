@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
 import {
   CONSENT_FEATURES,
   giveConsent,
@@ -9,15 +10,20 @@ import {
   type ConsentFeature,
 } from "@/lib/featureConsent";
 
-/** Live consent state for one feature on this device (false during SSR). */
+/**
+ * Live saved-consent state for one feature, for the signed-in member on this
+ * device (false during SSR, for guests and right after an account switch).
+ */
 export function useFeatureConsent(feature: ConsentFeature) {
-  const [ok, setOk] = useState(false);
+  const uid = useAuth().user?.id ?? null;
+  const [state, setState] = useState({ uid: null as string | null, ok: false });
   useEffect(() => {
-    const read = () => setOk(hasConsent(feature));
+    const read = () => setState({ uid, ok: hasConsent(feature, uid) });
     read();
     return onConsentChange(read);
-  }, [feature]);
-  return ok;
+  }, [feature, uid]);
+  // A value read for a different account never counts.
+  return state.uid === uid && state.ok;
 }
 
 /**
@@ -34,10 +40,14 @@ export function ConsentGate({
   onConfirmed: () => void;
   children: (open: () => void) => ReactNode;
 }) {
-  const ok = useFeatureConsent(feature);
-  const [asking, setAsking] = useState(false);
+  const uid = useAuth().user?.id ?? null;
+  const [askingFor, setAskingFor] = useState<string | null>(null);
+  // A question opened for one account is gone once the account changes.
+  const asking = askingFor !== null && askingFor === uid;
   const f = CONSENT_FEATURES[feature];
-  const open = () => (ok ? onConfirmed() : setAsking(true));
+  // Read storage at the tap, not a cached render value.
+  const open = () => (hasConsent(feature, uid) ? onConfirmed() : uid && setAskingFor(uid));
+  const setAsking = (v: boolean) => setAskingFor(v ? uid : null);
   const boxRef = useRef<HTMLDivElement>(null);
   // Bring the question into view above the phone tab bar and put focus on it,
   // so it can't open unseen below the fold.
@@ -70,7 +80,10 @@ export function ConsentGate({
               type="button"
               className="min-h-11 flex-1 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
               onClick={() => {
-                giveConsent(feature);
+                if (!uid || askingFor !== uid) return setAsking(false);
+                // Saved for next time if storage allows; either way this tap
+                // permits this one call (mayCall uses it up).
+                giveConsent(feature, uid);
                 setAsking(false);
                 onConfirmed();
               }}
@@ -91,8 +104,10 @@ export function ConsentGate({
   );
 }
 
-/** Settings → Privacy: the AI features allowed on this device, each with Turn off. */
+/** Settings → Privacy: the AI features this member allowed on this device, each with Turn off. */
 export function AiConsentSettings() {
+  const uid = useAuth().user?.id ?? null;
+  const [failed, setFailed] = useState<ConsentFeature | null>(null);
   const [, force] = useState(0);
   useEffect(() => onConsentChange(() => force((n) => n + 1)), []);
   const [ready, setReady] = useState(false);
@@ -102,11 +117,12 @@ export function AiConsentSettings() {
     <div>
       <p className="text-sm font-semibold">AI features</p>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        Each AI feature asks before it sends anything. Your choice is kept on this device only.
+        Each AI feature asks before it sends anything. Your choice is kept on this device, for this
+        account only.
       </p>
       <ul className="mt-2 divide-y divide-border">
         {features.map((f) => {
-          const on = ready && hasConsent(f);
+          const on = ready && hasConsent(f, uid);
           return (
             <li key={f} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
               <span className="min-w-0 text-sm">
@@ -119,7 +135,7 @@ export function AiConsentSettings() {
                 <button
                   type="button"
                   className="min-h-11 shrink-0 rounded-lg bg-muted px-3 text-sm font-semibold"
-                  onClick={() => withdrawConsent(f)}
+                  onClick={() => setFailed(withdrawConsent(f, uid) ? null : f)}
                 >
                   Turn off
                 </button>
@@ -128,6 +144,12 @@ export function AiConsentSettings() {
           );
         })}
       </ul>
+      {failed && (
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          Couldn't turn off {CONSENT_FEATURES[failed].name} on this device. Try again, or clear this
+          site's data in your browser settings.
+        </p>
+      )}
     </div>
   );
 }

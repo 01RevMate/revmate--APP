@@ -95,7 +95,7 @@ function PrivacyPage() {
             point rounded to about 1 km, plus your charger details. Drivers only see a distance band
             such as "2–5 mi". If you approve a request, the meeting place you type is shown to that
             driver only and deleted after 4 hours. When you search for a charger, your location is
-            rounded to about 1 km and not stored. If a driver chooses the AI compatibility check,
+            rounded to about 1 km on your device and used only for that search. If a driver chooses the AI compatibility check,
             your charger type, power and fit are sent to our AI provider for that check (never your
             notes). You can pause or delete your details at any time.
           </li>

@@ -7,6 +7,7 @@ import type { ChargingVehicle } from "@/lib/evVehicle";
 import { chargingVehicleKey } from "@/lib/evVehicle";
 import { useAuth } from "@/hooks/useAuth";
 import { useFeatureConsent } from "@/components/FeatureConsent";
+import { mayCall } from "@/lib/featureConsent";
 
 type CompatData = Awaited<ReturnType<typeof getChargerCompatibility>>;
 export type CompatState = { data: CompatData | undefined; loading: boolean; failed: boolean };
@@ -22,8 +23,11 @@ export function useChargerCompat(hosts: NearbyHost[] | null, garageCarId?: strin
     enabled: consented && !!user && !!hosts?.length && (!!garageCarId || (!!vehicle?.make.trim() && !!vehicle.model.trim())),
     staleTime: 10 * 60_000,
     retry: false,
-    queryFn: () =>
-      fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits })), garageCarId, vehicle: garageCarId ? null : vehicle, connector } }),
+    queryFn: () => {
+      // Rechecked right before sending: off in another tab or another account → nothing sent.
+      if (!mayCall("ai-charger-compat", user?.id)) throw new Error("Needs your OK first.");
+      return fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits })), garageCarId, vehicle: garageCarId ? null : vehicle, connector } });
+    },
   });
   return { data: q.data, loading: q.isLoading, failed: q.isError };
 }

@@ -301,7 +301,7 @@ function FuelPricesPage() {
             Use my location
           </button>
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">
-            Only a point rounded to about 1 km is sent to find stations. It's never saved.
+            Only a point rounded to about 1 km on your phone is used to find stations.
           </p>
         </section>
       )}
