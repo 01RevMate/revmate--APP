@@ -262,3 +262,10 @@ record at `sql-to-run/applied/67_breaking.sql`; rollback is
 Already run once and verified. Do not run it again. The file is kept for the
 record at `sql-to-run/applied/68_moderation_whitespace.sql`; rollback is
 `drizzle/migrations/0114_moderation_whitespace_down.sql`.
+
+## Prompt E14 — Report profiles, comments and stories (step 71) — NOT YET APPROVED
+
+Wait for Vale's review and Jordan's approval. Lovable Cloud → Database → SQL
+editor, paste `sql-to-run/71_content_reports.sql`, press Run. Rollback:
+`drizzle/migrations/0117_content_reports_down.sql`.
+

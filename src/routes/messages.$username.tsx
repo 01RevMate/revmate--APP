@@ -17,6 +17,8 @@ import {
   Trash2,
   Undo2,
   X,
+  Flag,
+  UserX,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -56,6 +58,8 @@ import {
 import { validateImageFile } from "@/lib/uploads";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "@/components/Avatar";
+import { ReportSheet } from "@/components/ReportSheet";
+import { blockProfile, fetchBlock, unblockProfile } from "@/lib/moderation";
 import { MessageImageViewer } from "@/components/MessageImageViewer";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { ThreadSkeleton } from "@/components/PageSkeletons";
@@ -116,6 +120,39 @@ function MessageThreadPageContent() {
     queryKey: ["profile-by-username", username],
     queryFn: () => fetchProfileByUsername(username),
   });
+
+  // Chat block/report (R2): reuses the existing block list; message text is never sent.
+  const [reportOpen, setReportOpen] = useState(false);
+  const { data: chatBlock } = useQuery({
+    queryKey: ["user-block", user?.id, otherProfile?.user_id],
+    queryFn: () => fetchBlock(user!.id, otherProfile!.user_id),
+    enabled: !!user && !!otherProfile && user.id !== otherProfile.user_id,
+  });
+  async function toggleChatBlock() {
+    if (!user || !otherProfile) return;
+    const name = displayUsernameWithoutAt(otherProfile.username);
+    try {
+      if (chatBlock) {
+        await unblockProfile(user.id, otherProfile.user_id);
+        toast.success(`${name} unblocked.`);
+      } else {
+        if (
+          !window.confirm(
+            `Block ${name}? They won't be able to message you and their posts will disappear.`,
+          )
+        )
+          return;
+        await blockProfile(user.id, otherProfile.user_id);
+        toast.success(`${name} blocked.`);
+      }
+      void queryClient.invalidateQueries({
+        queryKey: ["user-block", user.id, otherProfile.user_id],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't update this block");
+    }
+  }
 
   const { data: conversationId } = useQuery({
     queryKey: ["conversation-id", user?.id, otherProfile?.user_id],
@@ -321,7 +358,7 @@ function MessageThreadPageContent() {
             </span>
           </span>
         </Link>
-        {user && conversationId && (
+        {user && otherProfile && otherProfile.user_id !== user.id && (
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Chat options"
@@ -330,22 +367,59 @@ function MessageThreadPageContent() {
               <Info className="size-[22px] text-[#0a84ff]" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem onSelect={() => void toggleMute()}>
-                {muted ? <Bell className="size-4" /> : <BellOff className="size-4" />}
-                {muted ? "Unmute notifications" : "Mute notifications"}
+              {conversationId && (
+                <>
+                  <DropdownMenuItem onSelect={() => void toggleMute()}>
+                    {muted ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+                    {muted ? "Unmute notifications" : "Mute notifications"}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem onSelect={() => void toggleChatBlock()}>
+                <UserX className="size-4" />
+                {chatBlock ? "Unblock" : "Block"}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => setConfirmDelete(true)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="size-4" />
-                Delete chat
+              <DropdownMenuItem onSelect={() => setReportOpen(true)}>
+                <Flag className="size-4" />
+                Report profile
               </DropdownMenuItem>
+              {conversationId && (
+                <DropdownMenuItem
+                  onSelect={() => setConfirmDelete(true)}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                  Delete chat
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </header>
+      {user && otherProfile && reportOpen && (
+        <ReportSheet
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          type="profile"
+          targetId={otherProfile.user_id}
+          me={user.id}
+          authorId={otherProfile.user_id}
+          authorName={displayUsernameWithoutAt(otherProfile.username) || "this member"}
+          offerBlock={!chatBlock}
+          onBlocked={() =>
+            void queryClient.invalidateQueries({
+              queryKey: ["user-block", user.id, otherProfile.user_id],
+            })
+          }
+        />
+      )}
+      {chatBlock && (
+        <p className="border-b bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
+          You&apos;ve blocked {displayUsernameWithoutAt(otherProfile?.username)}. Neither of you can
+          send messages until you unblock them.
+        </p>
+      )}
 
       <div
         ref={messagesViewportRef}

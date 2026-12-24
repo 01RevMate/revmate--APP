@@ -71,6 +71,7 @@ import { useMarketplaceFeatures } from "@/lib/marketplace";
 import { setVerifiedType, type VerifiedType } from "@/lib/social";
 import { useVerifiedProfiles } from "@/components/VerifiedBadge";
 import { AdminPeople } from "@/components/AdminPeople";
+import { AdminContentReports } from "@/components/AdminContentReports";
 import { AdminSayHi } from "@/components/AdminDailyFind";
 
 export const Route = createFileRoute("/admin")({
@@ -729,6 +730,7 @@ function AdminPage() {
               No reports in this view.
             </div>
           )}
+          <AdminContentReports />
         </section>
       )}
 

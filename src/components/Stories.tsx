@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
-import { Eye, Plus, Trash2, X } from "lucide-react";
+import { Eye, Flag, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
@@ -19,6 +19,7 @@ import {
 import { uploadPostImage } from "@/lib/posts";
 import { MAX_POST_IMAGE_BYTES, validateImageFile } from "@/lib/uploads";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
+import { ReportSheet } from "@/components/ReportSheet";
 
 const IMAGE_STORY_MS = 5000;
 
@@ -251,6 +252,7 @@ function StoryViewer({
   const [storyIndex, setStoryIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const group = groups[groupIndex];
   const story = group?.stories[storyIndex];
   const isMine = story?.user_id === user?.id;
@@ -390,11 +392,24 @@ function StoryViewer({
             <span className="text-xs text-white/70">
               {formatDistanceToNow(new Date(story.created_at), { addSuffix: true })}
             </span>
+            {user && !isMine && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPaused(true);
+                  setReportOpen(true);
+                }}
+                aria-label="Report this Pit Stop"
+                className="relative z-10 ml-auto flex size-11 items-center justify-center"
+              >
+                <Flag className="size-5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="relative z-10 ml-auto"
+              className={`relative z-10 flex size-11 items-center justify-center ${user && !isMine ? "" : "ml-auto"}`}
             >
               <X className="size-6" />
             </button>
@@ -421,6 +436,25 @@ function StoryViewer({
           </div>
         )}
       </div>
+      {user && !isMine && reportOpen && (
+        <ReportSheet
+          open={reportOpen}
+          onOpenChange={(o) => {
+            setReportOpen(o);
+            if (!o) setPaused(false);
+          }}
+          type="story"
+          targetId={story.id}
+          me={user.id}
+          authorId={story.user_id}
+          authorName={displayUsernameWithoutAt(group.username) || "this member"}
+          className="z-[100]"
+          onBlocked={() => {
+            onDeleted();
+            onClose();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -11,7 +11,16 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-Nothing pending.
+### 71. Report profiles, comments and stories — `sql-to-run/71_content_reports.sql`
+
+New `public.content_reports` (RLS: reporters see their own, admins see all;
+no direct inserts/updates), `report_content()` (server works out who is
+reported, checks the reporter can see it, author-blocked = not found, no
+self-reports, one per item, 10 a day), and admin-only
+`admin_content_reports()` / `admin_review_content_report()`. No private
+messages are read or stored. Needs branch `claude/public-reports`. Tested in
+a disposable database (`tests/content-reports.test.ts`). Independent of
+steps 69 and 70. Rollback: `drizzle/migrations/0117_content_reports_down.sql`.
 
 ## Applied
 
