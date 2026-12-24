@@ -23,7 +23,8 @@ reporter with a transaction lock), and admin-only `admin_content_reports()`
 (previews only while the item is still public: a comment while its post is
 published, public, not in a group and both people are active; a story while
 live and its author active; otherwise just a reason code such as `ended` or
-`private`, never the text, media or link; the report stays actionable) /
+`private`, never the text, media or link; a profile shows only its existing
+`username` — live `profiles` has no `display_name`; the report stays actionable) /
 `admin_review_content_report()`. No private messages are read or stored.
 Needs branch `claude/public-reports`. Tested in a disposable database
 (`tests/content-reports.test.ts`) and for parallel requests on a throwaway

@@ -36,19 +36,24 @@ async function freshDb() {
       AS $$ SELECT nullif(current_setting('request.uid', true), '')::uuid $$;
     CREATE TYPE public.post_report_reason AS ENUM ('spam','scam','sexual_spam','harassment','hate','dangerous','off_topic','other');
     CREATE TYPE public.post_report_status AS ENUM ('open','dismissed','actioned');
-    CREATE TABLE public.profiles (user_id uuid PRIMARY KEY, username text, display_name text,
-      role text DEFAULT 'user', account_status text DEFAULT 'active');
+    -- Matches the live columns 0117 touches (checked read-only 2026-12-24):
+    -- no display_name and no role column; account_status is an enum.
+    CREATE TYPE public.account_status AS ENUM ('active','suspended','banned');
+    CREATE TABLE public.profiles (user_id uuid NOT NULL UNIQUE, username text NOT NULL,
+      account_status public.account_status NOT NULL DEFAULT 'active');
+    -- Admins come from the live private.is_revmate_admin helper; stubbed with its own list.
+    CREATE TABLE private.test_admins (user_id uuid PRIMARY KEY);
     CREATE TABLE public.user_blocks (blocker_id uuid, blocked_id uuid);
     CREATE TABLE public.group_members (group_id uuid, user_id uuid);
-    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid, group_id uuid,
+    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid NOT NULL, group_id uuid,
       audience text NOT NULL DEFAULT 'public', moderation_status text NOT NULL DEFAULT 'published');
     CREATE TABLE public.profile_follows (follower_id uuid, following_id uuid);
     CREATE TABLE public.post_comments (id uuid PRIMARY KEY, post_id uuid, user_id uuid, body text);
     CREATE TABLE public.stories (id uuid PRIMARY KEY, user_id uuid, caption text, media_url text,
-      media_type text DEFAULT 'image', expires_at timestamptz);
+      media_type text DEFAULT 'image', expires_at timestamptz NOT NULL);
     CREATE TABLE public.messages (id serial, sender_id uuid, body text);
     CREATE FUNCTION private.is_revmate_admin(u uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
-      $$ SELECT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u AND role = 'admin' AND account_status = 'active') $$;
+      $$ SELECT EXISTS (SELECT 1 FROM private.test_admins a JOIN public.profiles p USING (user_id) WHERE a.user_id = u AND p.account_status = 'active') $$;
     CREATE FUNCTION private.is_active_account(u uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
       $$ SELECT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u AND account_status = 'active') $$;
     CREATE FUNCTION private.users_are_blocked(a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
@@ -67,11 +72,12 @@ async function freshDb() {
              OR EXISTS (SELECT 1 FROM public.profile_follows f WHERE f.follower_id = viewer AND f.following_id = p.user_id))))) $$;
   `);
   await db.query(
-    `INSERT INTO public.profiles (user_id, username, display_name, role, account_status) VALUES
-    ($1,'me','Me','user','active'), ($2,'bob','Bob','user','active'), ($3,'carol','Carol','user','active'),
-    ($4,'admin','Admin','admin','active'), ($5,'susp','Susp','user','suspended')`,
+    `INSERT INTO public.profiles (user_id, username, account_status) VALUES
+    ($1,'me','active'), ($2,'bob','active'), ($3,'carol','active'),
+    ($4,'admin','active'), ($5,'susp','suspended')`,
     [ME, BOB, CAROL, ADMIN, SUSP],
   );
+  await db.query("INSERT INTO private.test_admins VALUES ($1)", [ADMIN]);
   await db.query(`INSERT INTO public.posts VALUES ($1, $3, NULL), ($2, $3, $4)`, [
     POST,
     GROUP_POST,
@@ -393,6 +399,26 @@ describe("reporting profiles, comments and stories (0117)", () => {
     await t.q("SELECT public.admin_review_content_report($1, 'actioned')", [r.id]);
     expect((await row()).status).toBe("actioned");
     expect((await row()).item).toEqual({ hidden: "private" });
+  });
+
+  test("admin preview of a profile uses the existing username only (no display name column live)", async () => {
+    const t = await freshDb();
+    await t.as(ME);
+    expect(await t.report("profile", BOB, "scam")).toBe("reported");
+    await t.as(ADMIN);
+    const row = async () =>
+      (
+        await t.q<{ j: { reason: string; item: Record<string, unknown> | null }[] }>(
+          "SELECT public.admin_content_reports('all') AS j",
+        )
+      )[0]!.j[0]!;
+    expect((await row()).item).toEqual({ username: "bob" });
+    await t.db.query("UPDATE public.profiles SET account_status = 'suspended' WHERE user_id = $1", [
+      BOB,
+    ]);
+    const r = await row();
+    expect(r.item).toEqual({ hidden: "account" });
+    expect(r.reason).toBe("scam");
   });
 
   test("admin preview: a story's media and caption go once it ends or its author is inactive", async () => {

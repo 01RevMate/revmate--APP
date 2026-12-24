@@ -284,6 +284,8 @@ export type ContentReport = {
   open_on_person: number;
   item: {
     text?: string;
+    /** Profiles: the existing username only. */
+    username?: string;
     post_id?: string;
     media_url?: string;
     media_type?: string;

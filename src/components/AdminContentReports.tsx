@@ -112,6 +112,15 @@ export function AdminContentReports() {
                 ) : (
                   <>
                     {r.item.text ? <p className="break-words">{r.item.text}</p> : null}
+                    {r.target_type === "profile" && r.item.username && (
+                      <Link
+                        to="/u/$username"
+                        params={{ username: r.item.username }}
+                        className="text-xs font-medium text-primary"
+                      >
+                        Open @{r.item.username}&apos;s profile
+                      </Link>
+                    )}
                     {r.target_type === "story" &&
                       r.item.media_url &&
                       r.item.media_type !== "video" && (
