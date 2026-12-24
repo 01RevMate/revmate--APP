@@ -21,14 +21,31 @@ describe("Pit Stop reporting", () => {
     expect(src).toMatch(/function next\(\) \{\s+if \(frozen\(\)/);
     expect(src).toMatch(/function previous\(\) \{\s+if \(frozen\(\)\) return;/);
     expect(src).toMatch(/function onKey[\s\S]*?if \(frozen\(\) \|\| e\.defaultPrevented\) return;/);
-    expect(src).toMatch(
-      /onEnded=\{\(\) => \{\s+if \(!reportingRef\.current\) nav\.current\.next\(\);/,
-    );
-    expect(src).toMatch(
-      /if \(reportingRef\.current \|\| progressRef\.current\.id !== id\) return;/,
-    );
     expect(src).toContain("const halted = paused || reporting !== null;");
     expect(src).toMatch(/openReport\(\)[\s\S]*?v\?\.pause\(\)/);
+  });
+
+  test("near-end photo waits out the after-report pause instead of stalling", () => {
+    expect(src).toMatch(
+      /if \(value >= 1\) \{[\s\S]*?if \(frozen\(\)\) return;\s+window\.clearInterval\(timer\);/,
+    );
+  });
+
+  test("late events from an earlier photo or video are ignored", () => {
+    expect(src).toMatch(/if \(reportingRef\.current \|\| activeIdRef\.current !== id\) return;/);
+    expect(src).toMatch(
+      /onTimeUpdate[\s\S]*?if \(activeIdRef\.current !== story\.id \|\| videoRef\.current !== el\) return;/,
+    );
+    expect(src).toContain("onEnded={(e) => videoEnded(story.id, e.currentTarget)}");
+    expect(src).toMatch(
+      /function videoEnded[\s\S]*?activeIdRef\.current !== id \|\| videoRef\.current !== el\) return;/,
+    );
+  });
+
+  test("the report ref is set synchronously on open and close", () => {
+    expect(src).toMatch(/reportingRef\.current = snap;\s+setReporting\(snap\);/);
+    expect(src).toMatch(/reportingRef\.current = null;\s+setReporting\(null\);/);
+    expect(src).not.toMatch(/reportingRef\.current = reporting;/);
   });
 
   test("a new photo starts its timer from 0", () => {

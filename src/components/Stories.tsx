@@ -256,8 +256,9 @@ function StoryViewer({
   // optional block always go to the Pit Stop and member the reporter saw,
   // whatever the viewer behind the sheet does.
   const [reporting, setReporting] = useState<{ story: Story; username: string } | null>(null);
-  const reportingRef = useRef(reporting);
-  reportingRef.current = reporting;
+  // Set only by openReport/closeReport, synchronously, so handlers queued
+  // around a render always see whether the sheet is open.
+  const reportingRef = useRef<typeof reporting>(null);
   // The tap or key that closes the sheet must not also move the viewer.
   const closedAtRef = useRef(0);
   const frozen = () => !!reportingRef.current || Date.now() - closedAtRef.current < 250;
@@ -297,6 +298,23 @@ function StoryViewer({
   // Progress of the current photo, kept per Pit Stop: a new one always
   // starts from 0 (it used to inherit the last one's progress and skip).
   const progressRef = useRef({ id: "", value: 0 });
+  // The Pit Stop on screen now. Late events from an earlier photo/video
+  // (queued timeupdate/ended, old timers) compare against this and are ignored.
+  const activeIdRef = useRef("");
+  activeIdRef.current = story?.id ?? "";
+  const pendingEndRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pendingEndRef.current), []);
+  /** A video ended: move on, but only if it's still the one on screen; wait out the after-report pause. */
+  function videoEnded(id: string, el: HTMLVideoElement) {
+    window.clearTimeout(pendingEndRef.current);
+    if (reportingRef.current || activeIdRef.current !== id || videoRef.current !== el) return;
+    const wait = 250 - (Date.now() - closedAtRef.current);
+    if (wait > 0) {
+      pendingEndRef.current = window.setTimeout(() => videoEnded(id, el), wait + 10);
+      return;
+    }
+    nav.current.next();
+  }
   if (story && progressRef.current.id !== story.id)
     progressRef.current = { id: story.id, value: 0 };
   const shownProgress = story && progress.id === story.id ? progress.value : 0;
@@ -308,9 +326,12 @@ function StoryViewer({
     const id = story.id;
     const started = Date.now() - progressRef.current.value * IMAGE_STORY_MS;
     const timer = window.setInterval(() => {
-      if (reportingRef.current || progressRef.current.id !== id) return;
+      if (reportingRef.current || activeIdRef.current !== id) return;
       const value = (Date.now() - started) / IMAGE_STORY_MS;
       if (value >= 1) {
+        // Wait out the short after-report pause instead of giving up, so a
+        // photo stopped near its end still moves on once the sheet closes.
+        if (frozen()) return;
         window.clearInterval(timer);
         nav.current.next();
       } else {
@@ -339,17 +360,21 @@ function StoryViewer({
     const v = videoRef.current;
     resumeVideoRef.current = !!v && !v.paused && !v.ended;
     v?.pause();
-    setReporting({ story, username: group.username });
+    const snap = { story, username: group.username };
+    // Set now, not on the next render, so nothing queued in between can move the viewer.
+    reportingRef.current = snap;
+    setReporting(snap);
   }
   function closeReport() {
     const snap = reportingRef.current;
-    // reportingRef clears on the next render, after this key/tap has finished.
+    // The 250ms pause from closedAt stops this same key/tap moving the viewer.
     closedAtRef.current = Date.now();
+    reportingRef.current = null;
     setReporting(null);
     setPaused(false);
     const v = videoRef.current;
     // Carry on only if it's still the same video and it was playing.
-    if (v && snap && story?.id === snap.story.id && resumeVideoRef.current && !v.ended)
+    if (v && snap && activeIdRef.current === snap.story.id && resumeVideoRef.current && !v.ended)
       void v.play().catch(() => {});
     resumeVideoRef.current = false;
   }
@@ -383,13 +408,13 @@ function StoryViewer({
             playsInline
             className="h-full w-full object-contain"
             onTimeUpdate={(e) => {
-              const value = e.currentTarget.currentTime / (e.currentTarget.duration || 1);
+              const el = e.currentTarget;
+              if (activeIdRef.current !== story.id || videoRef.current !== el) return;
+              const value = el.currentTime / (el.duration || 1);
               progressRef.current = { id: story.id, value };
               setProgress({ id: story.id, value });
             }}
-            onEnded={() => {
-              if (!reportingRef.current) nav.current.next();
-            }}
+            onEnded={(e) => videoEnded(story.id, e.currentTarget)}
           />
         ) : (
           <img
