@@ -3,15 +3,26 @@
 -- Posts, adverts, businesses, reviews and photos could already be reported;
 -- profiles, comments and stories couldn't. This adds one reports table for
 -- the three, filled only through public.report_content():
---  * The reporter must be signed in, active, and able to see the thing
---    (comments: the post is visible to them; stories: live or ended in the
---    last day). If its author has blocked them it reads as "not found".
+--  * Public content only (no group, friends-only or private messages):
+--    the reporter must be signed in, active, and able to see the thing under
+--    the same rules as the live read policies:
+--      profile  0014 "Visible profiles are viewable" (active and no block
+--               either way, or a profile you blocked yourself);
+--      comment  0014 "Visible post comments are viewable" (author active,
+--               post visible via can_view_post) AND the post is public,
+--               not in a group, and published;
+--      story    0033 "Live stories are viewable" (not expired, author
+--               active, no block either way).
+--    Anything else reads as "Not found" (same answer as missing).
 --  * Who is being reported is worked out by the database, never sent by
 --    the app. You can't report yourself.
---  * One report per person per item; at most 10 new reports a day each.
+--  * One report per person per item; at most 10 new reports a day each,
+--    serialised per reporter with a transaction lock so parallel requests
+--    can't slip past the limit.
 --  * Nothing private is copied: no messages are read or stored. The admin
---    queue shows the reporter's reason/words and a live look at the public
---    item (gone if it was deleted).
+--    queue shows the reporter's reason/words and a live look at the item
+--    only while it is still public (comments on posts that became private
+--    or moved into a group are not shown).
 -- Reporters see only their own reports; only admins see the queue and
 -- mark reports dismissed/actioned. Blocking keeps using public.user_blocks.
 --
@@ -65,24 +76,43 @@ BEGIN
   END;
 
   IF p_type = 'profile' THEN
-    SELECT user_id INTO owner FROM public.profiles WHERE user_id = p_id;
+    SELECT p.user_id INTO owner FROM public.profiles p
+    WHERE p.user_id = p_id
+      AND (
+        (p.account_status = 'active' AND NOT private.users_are_blocked(p.user_id, me))
+        OR p.user_id = me
+        OR private.viewer_blocked_profile(me, p.user_id)
+      );
   ELSIF p_type = 'comment' THEN
-    SELECT c.user_id INTO owner FROM public.post_comments c
-    WHERE c.id = p_id AND private.can_view_post(c.post_id, me);
+    SELECT c.user_id INTO owner
+    FROM public.post_comments c
+    JOIN public.posts po ON po.id = c.post_id
+    WHERE c.id = p_id
+      AND private.is_active_account(c.user_id)
+      AND private.can_view_post(c.post_id, me)
+      AND po.group_id IS NULL
+      AND po.audience = 'public'
+      AND po.moderation_status = 'published'
+      AND NOT private.users_are_blocked(c.user_id, me);
   ELSIF p_type = 'story' THEN
     SELECT s.user_id INTO owner FROM public.stories s
-    WHERE s.id = p_id AND s.expires_at > now() - interval '1 day';
+    WHERE s.id = p_id
+      AND s.expires_at > now()
+      AND private.is_active_account(s.user_id)
+      AND NOT private.users_are_blocked(s.user_id, me);
   ELSE
     RAISE EXCEPTION 'That can''t be reported here';
   END IF;
 
-  -- Hidden from them (incl. its author blocked them): same answer as missing.
-  IF owner IS NULL OR EXISTS (
-    SELECT 1 FROM public.user_blocks WHERE blocker_id = owner AND blocked_id = me
-  ) THEN
+  -- Hidden from them: same answer as missing.
+  IF owner IS NULL THEN
     RAISE EXCEPTION 'Not found';
   END IF;
   IF owner = me THEN RAISE EXCEPTION 'You can''t report yourself'; END IF;
+
+  -- One reporter at a time: parallel requests from the same person queue
+  -- here until the first commits, so the count below is always up to date.
+  PERFORM pg_advisory_xact_lock(hashtextextended('content_reports:' || me::text, 0));
 
   IF EXISTS (
     SELECT 1 FROM public.content_reports
@@ -118,7 +148,8 @@ BEGIN
           WHERE o.reported_user_id = r.reported_user_id AND o.status = 'open') AS open_on_person,
         CASE r.target_type
           WHEN 'comment' THEN (SELECT jsonb_build_object('text', left(c.body, 280), 'post_id', c.post_id)
-            FROM public.post_comments c WHERE c.id = r.target_id)
+            FROM public.post_comments c JOIN public.posts po ON po.id = c.post_id
+            WHERE c.id = r.target_id AND po.group_id IS NULL AND po.audience = 'public')
           WHEN 'story' THEN (SELECT jsonb_build_object('text', left(coalesce(s.caption, ''), 280),
               'media_url', s.media_url, 'media_type', s.media_type, 'ended', s.expires_at <= now())
             FROM public.stories s WHERE s.id = r.target_id)

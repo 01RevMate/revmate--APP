@@ -259,6 +259,11 @@ export async function reportContent(
   if (error) {
     if (error.code === "PGRST202" || /report_content/.test(error.message))
       throw new Error("Reporting this isn't available yet. Please try again later.");
+    // Hidden, private, ended or removed: the server gives the same answer as missing.
+    if (/^Not found$/i.test(error.message.trim()))
+      throw new Error(
+        "This can't be reported any more. It may have ended, been removed or be private.",
+      );
     throw new Error(error.message.replace(/^.*?: /, "") || "Couldn't send the report");
   }
   return data === "already" ? "already" : "reported";

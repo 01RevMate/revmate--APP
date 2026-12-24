@@ -15,11 +15,16 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 New `public.content_reports` (RLS: reporters see their own, admins see all;
 no direct inserts/updates), `report_content()` (server works out who is
-reported, checks the reporter can see it, author-blocked = not found, no
-self-reports, one per item, 10 a day), and admin-only
-`admin_content_reports()` / `admin_review_content_report()`. No private
-messages are read or stored. Needs branch `claude/public-reports`. Tested in
-a disposable database (`tests/content-reports.test.ts`). Independent of
+reported; public content only, with the same visibility as the live read
+policies: profiles as 0014, stories as 0033 (live, author active, no block
+either way), comments only on public, non-group, published posts; anything
+else = "Not found"; no self-reports; one per item; 10 a day, serialised per
+reporter with a transaction lock), and admin-only `admin_content_reports()`
+(comment preview only while the post is still public) /
+`admin_review_content_report()`. No private messages are read or stored.
+Needs branch `claude/public-reports`. Tested in a disposable database
+(`tests/content-reports.test.ts`) and for parallel requests on a throwaway
+Postgres 16 (`scripts/sql-tests/content_reports_concurrency.test.mjs`). Independent of
 steps 69 and 70. Rollback: `drizzle/migrations/0117_content_reports_down.sql`.
 
 ## Applied

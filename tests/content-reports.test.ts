@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 
 // Disposable in-memory Postgres with made-up members. The visibility helpers
-// are small stand-ins with the same rules as the live ones (0014/0027).
+// are small stand-ins with the same rules as the live ones (0014/0027/0033).
 const m = (f: string) => readFileSync(`${import.meta.dir}/../drizzle/migrations/${f}`, "utf8");
 const UP = m("0117_content_reports.sql");
 const DOWN = m("0117_content_reports_down.sql");
@@ -16,6 +16,16 @@ const COMMENT = U(200),
   MY_COMMENT = U(202);
 const STORY = U(300),
   OLD_STORY = U(301);
+// Extra cases for the exact-visibility review.
+const FRIENDS_POST = U(102),
+  HIDDEN_POST = U(103),
+  SUSP_POST_COMMENT_POST = U(104);
+const FRIENDS_COMMENT = U(203),
+  HIDDEN_POST_COMMENT = U(204),
+  SUSP_COMMENT = U(205);
+const YESTERDAY_STORY = U(302),
+  SUSP_STORY = U(303),
+  CAROL_STORY = U(304);
 
 async function freshDb() {
   const db = new PGlite();
@@ -30,7 +40,9 @@ async function freshDb() {
       role text DEFAULT 'user', account_status text DEFAULT 'active');
     CREATE TABLE public.user_blocks (blocker_id uuid, blocked_id uuid);
     CREATE TABLE public.group_members (group_id uuid, user_id uuid);
-    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid, group_id uuid);
+    CREATE TABLE public.posts (id uuid PRIMARY KEY, user_id uuid, group_id uuid,
+      audience text NOT NULL DEFAULT 'public', moderation_status text NOT NULL DEFAULT 'published');
+    CREATE TABLE public.profile_follows (follower_id uuid, following_id uuid);
     CREATE TABLE public.post_comments (id uuid PRIMARY KEY, post_id uuid, user_id uuid, body text);
     CREATE TABLE public.stories (id uuid PRIMARY KEY, user_id uuid, caption text, media_url text,
       media_type text DEFAULT 'image', expires_at timestamptz);
@@ -41,10 +53,18 @@ async function freshDb() {
       $$ SELECT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u AND account_status = 'active') $$;
     CREATE FUNCTION private.users_are_blocked(a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
       $$ SELECT EXISTS (SELECT 1 FROM public.user_blocks WHERE (blocker_id = a AND blocked_id = b) OR (blocker_id = b AND blocked_id = a)) $$;
+    CREATE FUNCTION private.viewer_blocked_profile(viewer uuid, profile uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
+      $$ SELECT EXISTS (SELECT 1 FROM public.user_blocks WHERE blocker_id = viewer AND blocked_id = profile) $$;
+    -- Same shape as the live 0027 can_view_post (admin/group-rank branches trimmed).
     CREATE FUNCTION private.can_view_post(pid uuid, viewer uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
-      $$ SELECT EXISTS (SELECT 1 FROM public.posts p WHERE p.id = pid AND private.is_active_account(p.user_id)
-         AND NOT private.users_are_blocked(p.user_id, viewer)
-         AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM public.group_members g WHERE g.group_id = p.group_id AND g.user_id = viewer))) $$;
+      $$ SELECT EXISTS (SELECT 1 FROM public.posts p WHERE p.id = pid
+         AND private.is_active_account(p.user_id)
+         AND (viewer IS NULL OR (private.is_active_account(viewer) AND NOT private.users_are_blocked(p.user_id, viewer)))
+         AND (p.group_id IS NULL OR EXISTS (SELECT 1 FROM public.group_members g WHERE g.group_id = p.group_id AND g.user_id = viewer))
+         AND (p.moderation_status = 'published' OR p.user_id = viewer)
+         AND (p.group_id IS NOT NULL OR p.audience = 'public'
+           OR (p.audience = 'friends' AND viewer IS NOT NULL AND (p.user_id = viewer
+             OR EXISTS (SELECT 1 FROM public.profile_follows f WHERE f.follower_id = viewer AND f.following_id = p.user_id))))) $$;
   `);
   await db.query(
     `INSERT INTO public.profiles (user_id, username, display_name, role, account_status) VALUES
@@ -66,6 +86,33 @@ async function freshDb() {
     `INSERT INTO public.stories VALUES ($1, $3, 'story caption', 'https://x/s.jpg', 'image', now() + interval '1 hour'),
     ($2, $3, 'old', 'https://x/o.jpg', 'image', now() - interval '3 days')`,
     [STORY, OLD_STORY, BOB],
+  );
+  // Friends-only post ME can see (ME follows Carol), a hidden post, a post with a suspended commenter.
+  await db.query(
+    `INSERT INTO public.posts (id, user_id, group_id, audience, moderation_status) VALUES
+     ($1, $4, NULL, 'friends', 'published'), ($2, $4, NULL, 'public', 'hidden'), ($3, $4, NULL, 'public', 'published')`,
+    [FRIENDS_POST, HIDDEN_POST, SUSP_POST_COMMENT_POST, CAROL],
+  );
+  await db.query("INSERT INTO public.profile_follows VALUES ($1, $2)", [ME, CAROL]);
+  await db.query(
+    `INSERT INTO public.post_comments VALUES ($1, $4, $7, 'friends-only comment'),
+     ($2, $5, $7, 'comment on hidden post'), ($3, $6, $8, 'suspended commenter')`,
+    [
+      FRIENDS_COMMENT,
+      HIDDEN_POST_COMMENT,
+      SUSP_COMMENT,
+      FRIENDS_POST,
+      HIDDEN_POST,
+      SUSP_POST_COMMENT_POST,
+      BOB,
+      SUSP,
+    ],
+  );
+  await db.query(
+    `INSERT INTO public.stories VALUES ($1, $4, 'ended an hour ago', 'https://x/y.jpg', 'image', now() - interval '1 hour'),
+     ($2, $5, 'suspended author', 'https://x/z.jpg', 'image', now() + interval '1 hour'),
+     ($3, $6, 'carol live', 'https://x/c.jpg', 'image', now() + interval '1 hour')`,
+    [YESTERDAY_STORY, SUSP_STORY, CAROL_STORY, BOB, SUSP, CAROL],
   );
   await db.query("INSERT INTO public.messages (sender_id, body) VALUES ($1, 'private chat text')", [
     BOB,
@@ -156,6 +203,31 @@ describe("reporting profiles, comments and stories (0117)", () => {
     ["own comment", async () => {}, "comment", MY_COMMENT, "You can't report yourself"],
     ["comment in a group they're not in", async () => {}, "comment", GROUP_COMMENT, "Not found"],
     ["story that ended days ago", async () => {}, "story", OLD_STORY, "Not found"],
+    // Exact live visibility (review fixes):
+    [
+      "story that ended an hour ago (live RLS hides it)",
+      async () => {},
+      "story",
+      YESTERDAY_STORY,
+      "Not found",
+    ],
+    ["live story by a suspended member", async () => {}, "story", SUSP_STORY, "Not found"],
+    [
+      "comment on a friends-only post they can see",
+      async () => {},
+      "comment",
+      FRIENDS_COMMENT,
+      "Not found",
+    ],
+    [
+      "comment on a hidden (moderated) post",
+      async () => {},
+      "comment",
+      HIDDEN_POST_COMMENT,
+      "Not found",
+    ],
+    ["comment by a suspended member", async () => {}, "comment", SUSP_COMMENT, "Not found"],
+    ["suspended profile", async () => {}, "profile", SUSP, "Not found"],
     ["made-up id", async () => {}, "comment", U(999), "Not found"],
     ["unsupported type (messages)", async () => {}, "message", U(1), "can't be reported here"],
   ];
@@ -183,6 +255,26 @@ describe("reporting profiles, comments and stories (0117)", () => {
     await t.db.exec("DELETE FROM public.user_blocks");
     await t.db.query("INSERT INTO public.user_blocks VALUES ($1, $2)", [ME, BOB]);
     expect(await t.report("profile", BOB)).toBe("reported");
+  });
+
+  test("blocks both ways hide comments and stories; your own block still lets you report the profile", async () => {
+    const t = await freshDb();
+    // I blocked Carol: her live story and her profile under RLS.
+    await t.db.query("INSERT INTO public.user_blocks VALUES ($1, $2)", [ME, CAROL]);
+    await t.as(ME);
+    expect(await t.report("story", CAROL_STORY)).toBe("error: Not found");
+    expect(await t.report("profile", CAROL)).toBe("reported");
+    // Bob (commenter) blocked me: his comment on Carol's public post is hidden too.
+    await t.db.exec("DELETE FROM public.user_blocks");
+    await t.db.query("INSERT INTO public.user_blocks VALUES ($1, $2)", [BOB, ME]);
+    expect(await t.report("comment", COMMENT)).toBe("error: Not found");
+  });
+
+  test("a suspended profile I had blocked is still visible to me under RLS, so it can be reported", async () => {
+    const t = await freshDb();
+    await t.db.query("INSERT INTO public.user_blocks VALUES ($1, $2)", [ME, SUSP]);
+    await t.as(ME);
+    expect(await t.report("profile", SUSP)).toBe("reported");
   });
 
   test("duplicates are quiet and don't count; 10 new reports a day then refused", async () => {
@@ -240,6 +332,29 @@ describe("reporting profiles, comments and stories (0117)", () => {
       )
     )[0]!.j;
     expect(after.find((r) => r.target_type === "comment")!.item).toBeNull();
+  });
+
+  test("admin preview hides a reported comment once its post is no longer public", async () => {
+    const t = await freshDb();
+    await t.as(ME);
+    expect(await t.report("comment", COMMENT)).toBe("reported");
+    await t.db.query("UPDATE public.posts SET audience = 'friends' WHERE id = $1", [POST]);
+    await t.as(ADMIN);
+    const list = (
+      await t.q<{ j: { target_type: string; item: unknown }[] }>(
+        "SELECT public.admin_content_reports('all') AS j",
+      )
+    )[0]!.j;
+    expect(list[0]!.item).toBeNull();
+    expect(JSON.stringify(list)).not.toContain("rude comment");
+    await t.db.query("UPDATE public.posts SET audience = 'public', group_id = $2 WHERE id = $1", [
+      POST,
+      U(900),
+    ]);
+    const again = (
+      await t.q<{ j: { item: unknown }[] }>("SELECT public.admin_content_reports('all') AS j")
+    )[0]!.j;
+    expect(again[0]!.item).toBeNull();
   });
 
   test("admin review: dismiss/action/reopen; members can't", async () => {
