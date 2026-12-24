@@ -105,6 +105,10 @@ export const RELEASES: Release[] = [
       "Fix a problem can start with Electric already picked from EV help.",
     ],
     fixes: [
+      "Sell a car you're breaking: the Post with parts button now sits above the bottom tabs on phones, so tapping it no longer opens Home or Buy & Sell by mistake.",
+      "Chats open at the newest message and stay where you are while you read older ones. Switching to another chat starts fresh, so a half-typed message never carries over to someone else.",
+      "If the feed, Buy & Sell, your chats or a profile can't load, you now see Couldn't load with Try again instead of an empty page. Offline, it says it will load as soon as you're back online, and does.",
+      "The watchlist heart on Buy & Sell adverts is easier to tap and no longer opens the advert by accident. Long names and links in posts no longer push the card off the side of the screen, the tab highlight keeps up when you turn your phone and stays still with Reduce Motion on, and screen readers announce Like and Comments clearly.",
       "Fix a problem: once you pick a warning light, the other suggestions only include faults that light can mean (the red brake light no longer suggests an engine misfire or tyre sensor).",
       "Fix a problem puts safety first: a 'What to do now' box comes before any guess, and AI can't make it less urgent. A battery light with dimming electrics or overheating now says pull over when it's safe and switch off, and nothing tells you to idle a hot engine or open a hot cooling system. A light that went out after the start-up check is no longer shown with a 'don't drive' warning.",
       "Fix a problem asks better questions: describe it in your own words or type a fault code, pick your gearbox so impossible causes drop out (no DSG answers for a conventional automatic), EV charging asks AC, rapid DC or both, and jerky automatics ask whether it's only flat out, whether the revs flare and whether it started after work. All 'Not sure' now says there isn't enough to go on instead of guessing.",
