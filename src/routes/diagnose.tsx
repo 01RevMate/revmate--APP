@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -78,6 +78,7 @@ import {
   type Urgency,
 } from "@/lib/diagnosis";
 import {
+  AiAuthError,
   askAi,
   MAX_AI_ROUNDS,
   useAiDiagnosisEnabled,
@@ -93,7 +94,7 @@ import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib
 import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
 import { ConsentGate } from "@/components/FeatureConsent";
-import { mayCall } from "@/lib/featureConsent";
+import { hasConsent, mayCall, onConsentChange } from "@/lib/featureConsent";
 
 const GEARBOX_CHOICES: Choice<Gearbox>[] = [
   { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
@@ -331,6 +332,8 @@ function DiagnosePage() {
   const [description, setDescription] = useState("");
   const [aiOpen, setAiOpen] = useState(false);
   const [ai, setAi] = useState<AiResult | null>(null);
+  const aiRef = useRef(ai);
+  aiRef.current = ai;
   const [followups, setFollowups] = useState<{ question: string; answer: string }[]>([]);
   const [asking, setAsking] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
@@ -379,7 +382,24 @@ function DiagnosePage() {
     window.scrollTo({ top: 0 });
   }
 
+  // Each AI request belongs to one run of one account. Anything that changes
+  // the question (start again, another symptom, changing an answer, going
+  // back, another account, consent turned off) bumps the run and aborts the
+  // request, and a late answer or error for an old run is thrown away, so it
+  // can never show under a different symptom or for a different person.
+  const runRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const uidRef = useRef<string | null>(user?.id ?? null);
+  uidRef.current = user?.id ?? null;
+  function stopAi() {
+    runRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setAsking(false);
+  }
+
   function clearResult() {
+    stopAi();
     setAi(null);
     setFollowups([]);
     setAiOpen(false);
@@ -415,7 +435,8 @@ function DiagnosePage() {
   }
 
   function back() {
-    if (ai || followups.length) {
+    if (ai || followups.length || asking) {
+      stopAi();
       setAi(null);
       setFollowups([]);
       return;
@@ -502,40 +523,95 @@ function DiagnosePage() {
       toast("Ask RevMate AI needs your OK first.");
       return;
     }
+    stopAi();
+    const run = runRef.current;
+    const uid = user.id;
+    const current = () => run === runRef.current && uidRef.current === uid;
+    const ctl = new AbortController();
+    abortRef.current = ctl;
     setAsking(true);
     try {
-      const res = await askAi({
-        car: car?.make
-          ? {
-              make: car.make,
-              model: car.model,
-              ...(car.year ? { year: car.year } : {}),
-              ...(car.fuel ? { fuel: car.fuel } : {}),
-              ...(car.mileage ? { mileage: car.mileage } : {}),
-            }
-          : null,
-        ...(powertrain ? { powertrain } : {}),
-        area: result.area.label,
-        answers: result.answeredText,
-        ...(description.trim() ? { description: description.trim() } : {}),
-        followups: nextFollowups,
-        builtInGuess: result.causes.map((c) => c.name),
-        commonIssues: (commonIssues ?? []).slice(0, 8).map((c) => ({
-          title: `${issueSystemName(c.issue_system) ?? c.issue_system} problems`,
-          reports: c.reports,
-          resolved: c.resolved,
-        })),
-      });
+      const res = await askAi(
+        {
+          car: car?.make
+            ? {
+                make: car.make,
+                model: car.model,
+                ...(car.year ? { year: car.year } : {}),
+                ...(car.fuel ? { fuel: car.fuel } : {}),
+                ...(car.mileage ? { mileage: car.mileage } : {}),
+              }
+            : null,
+          ...(powertrain ? { powertrain } : {}),
+          area: result.area.label,
+          answers: result.answeredText,
+          ...(description.trim() ? { description: description.trim() } : {}),
+          followups: nextFollowups,
+          builtInGuess: result.causes.map((c) => c.name),
+          commonIssues: (commonIssues ?? []).slice(0, 8).map((c) => ({
+            title: `${issueSystemName(c.issue_system) ?? c.issue_system} problems`,
+            reports: c.reports,
+            resolved: c.resolved,
+          })),
+        },
+        ctl.signal,
+      );
+      if (!current()) return;
       setFollowups(nextFollowups);
       setAi(res);
       setOpenCause(null);
       top();
     } catch (err) {
+      if (!current()) return;
+      if (err instanceof AiAuthError) {
+        // Login expired on the server: don't keep this draft or the AI answers on screen.
+        reset();
+        toast.error("Your login has expired. Log in again to use RevMate AI.");
+        return;
+      }
       toast.error(err instanceof Error ? err.message : "AI diagnosis isn't available right now.");
     } finally {
-      setAsking(false);
+      if (current()) {
+        abortRef.current = null;
+        setAsking(false);
+      }
     }
   }
+
+  // Another account (or signing out, or an expired login) on this device:
+  // nothing typed, picked or answered by the last person stays on screen.
+  // A guest who signs in keeps their own answers.
+  const lastUid = useRef<string | null>(user?.id ?? null);
+  useEffect(() => {
+    const uid = user?.id ?? null;
+    const prev = lastUid.current;
+    lastUid.current = uid;
+    if (prev === null || prev === uid) return;
+    reset();
+    setCar(null);
+    setOtherCar(false);
+    setPickMake("");
+    setPickModel("");
+    setGearbox(null);
+    setEditPower(false);
+    setPostOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // AI turned off (here, in another tab, or the saved choice removed): stop and clear AI.
+  useEffect(
+    () =>
+      onConsentChange(() => {
+        const uid = uidRef.current;
+        if (!uid || hasConsent("ai-diagnose", uid)) return;
+        if (abortRef.current || aiRef.current) {
+          clearResult();
+          setAiOpen(true);
+        }
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   // A garage car already tells us what powers it, so the picker can stay hidden.
   const powerKnown = !!car && !otherCar && !!powertrain && !editPower;

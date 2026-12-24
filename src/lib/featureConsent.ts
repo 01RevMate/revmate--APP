@@ -60,6 +60,7 @@ export function hasConsent(
   s: Store | null = store(),
 ): boolean {
   if (!validUser(userId)) return false;
+  if (turnedOff.has(KEY(f, userId))) return false;
   try {
     return s?.getItem(KEY(f, userId)) === CONSENT_VERSION;
   } catch {
@@ -70,6 +71,14 @@ export function hasConsent(
 // A "Send" tap whose choice couldn't be saved (private mode, storage full)
 // still allows that one call: kept in memory, for that member, used once.
 const once = new Set<string>();
+// Turned off on this page: wins over storage for the rest of this visit, so a
+// removal that didn't stick (storage error) still stops every later request.
+const turnedOff = new Set<string>();
+
+/** Forgets one-off permissions (sign-out or another account signing in). */
+export function forgetOneOffConsent() {
+  once.clear();
+}
 
 /** Records the member's "Send". Returns true if it was saved for next time. */
 export function giveConsent(
@@ -78,6 +87,7 @@ export function giveConsent(
   s: Store | null = store(),
 ): boolean {
   if (!validUser(userId)) return false;
+  turnedOff.delete(KEY(f, userId));
   let saved = false;
   try {
     s?.setItem(KEY(f, userId), CONSENT_VERSION);
@@ -98,12 +108,13 @@ export function withdrawConsent(
 ): boolean {
   if (!validUser(userId)) return true;
   once.delete(KEY(f, userId));
+  turnedOff.add(KEY(f, userId));
   let ok = false;
   try {
     s?.removeItem(KEY(f, userId));
     ok = s?.getItem(KEY(f, userId)) !== CONSENT_VERSION;
   } catch {
-    ok = !hasConsent(f, userId, s);
+    ok = false;
   }
   notify();
   return ok;

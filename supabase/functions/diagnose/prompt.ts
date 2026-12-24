@@ -143,20 +143,31 @@ export function buildUserMessage(req: DiagnoseRequest): string {
   return lines.join("\n");
 }
 
+/** Shortens to `max` characters (with an ellipsis) so it fits RequestSchema when sent back. */
+export function clip(text: string, max: number): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
 /** Tidies the model's answer: caps list sizes and forces a result on the last round. */
 export function tidyResult(result: DiagnoseResult, rounds: number): DiagnoseResult {
   const lastRound = rounds >= MAX_ROUNDS;
   let next = result.next_question;
   if (next) {
-    const options = next.options
-      .map((o) => o.trim())
-      .filter(Boolean)
-      .slice(0, 5);
+    // Follow-up questions and choices come back to us in `followups`
+    // (question ≤200, answer ≤120), so they're clipped to fit here.
+    const options = [...new Set(next.options.map((o) => clip(o, 120)).filter(Boolean))].slice(
+      0,
+      5,
+    );
     if (!options.some((o) => /not sure/i.test(o))) options.push("Not sure");
     next =
       lastRound || options.length < 2 || !next.text.trim()
         ? null
-        : { text: next.text.trim(), options };
+        : { text: clip(next.text, 200), options };
   }
   return {
     ...result,
