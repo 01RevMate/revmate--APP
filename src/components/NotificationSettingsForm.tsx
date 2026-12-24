@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchNotificationSettings, saveNotificationSettings } from "@/lib/engagement";
 import { Switch } from "@/components/ui/switch";
 import { showSuccess } from "@/components/successToast";
+import { useAuth } from "@/hooks/useAuth";
 
 // What people can switch off. A muted kind isn't created at all: it won't be
 // in Activity and won't buzz the phone. Grouped so the high-value ones
@@ -52,8 +53,26 @@ const GROUPS: { title: string; note?: string; kinds: { id: string; label: string
 
 type Saved = { quiet_hours: boolean; muted_kinds: string[] };
 
+/** Keyed by account: nothing shown, saving or failed carries over to another member. */
 export function NotificationSettingsForm({ userId }: { userId: string }) {
+  return <SettingsForAccount key={userId} userId={userId} />;
+}
+
+function SettingsForAccount({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
+  // A save that finishes after sign-out or another account signing in is
+  // ignored: no "Saved" and no switch changes for whoever is here now.
+  const { user } = useAuth();
+  const currentUid = useRef(user?.id ?? null);
+  currentUid.current = user?.id ?? null;
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const stillHere = () => live.current && currentUid.current === userId;
   const {
     data: settings,
     isLoading,
@@ -67,6 +86,7 @@ export function NotificationSettingsForm({ userId }: { userId: string }) {
   const confirmed = useRef<Saved>({ quiet_hours: false, muted_kinds: [] });
   const [shown, setShown] = useState<Saved>(confirmed.current);
   const [saving, setSaving] = useState<string | null>(null);
+  const savingRef = useRef(false);
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,25 +96,39 @@ export function NotificationSettingsForm({ userId }: { userId: string }) {
       muted_kinds: settings?.muted_kinds ?? [],
     };
     confirmed.current = s;
-    setShown(s);
+    // A background refresh mid-save doesn't move the switch; the save's own
+    // result (or rollback) decides what's shown.
+    if (!savingRef.current) setShown(s);
   }, [settings]);
 
   async function save(next: Saved, what: string, successText: string) {
+    if (savingRef.current || !stillHere()) return;
+    savingRef.current = true;
     setShown(next);
     setSaving(what);
     setFailed(null);
+    let ok = false;
     try {
       await saveNotificationSettings(userId, next);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    savingRef.current = false;
+    if (!stillHere()) return;
+    if (ok) {
       confirmed.current = next;
+      queryClient.setQueryData(["notification-settings", userId], (old: unknown) =>
+        old && typeof old === "object" ? { ...old, ...next } : old,
+      );
       void queryClient.invalidateQueries({ queryKey: ["notification-settings", userId] });
       showSuccess("Saved", successText);
-    } catch {
+    } else {
       // Put the switch back to what's really saved.
       setShown(confirmed.current);
       setFailed(what);
-    } finally {
-      setSaving(null);
     }
+    setSaving(null);
   }
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;

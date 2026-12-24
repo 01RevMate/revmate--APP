@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { sendDueRelistReminders } from "@/lib/endReasons";
 import { nudgeMyWaitingChats } from "@/lib/growth";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
   AtSign,
@@ -55,6 +55,14 @@ import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { useSocialFeatures } from "@/lib/features";
 import type { Tables } from "@/integrations/supabase/types";
 import { externalUpdateLink, notificationHref } from "@/lib/notificationLinks";
+import {
+  MAX_PAGES,
+  PAGE_SIZE,
+  nextCursor,
+  olderThan,
+  uniqueById,
+  type Cursor,
+} from "@/lib/notificationPages";
 import {
   CATEGORIES,
   groupNotifications,
@@ -255,25 +263,59 @@ export function NotificationCenter() {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const bellRef = useRef<HTMLButtonElement>(null);
+  // Newest first, 50 at a time, up to MAX_PAGES. Each page starts after the
+  // last row of the one before (created_at, then id), so refreshing never
+  // skips or repeats rows. Filtered by user_id as well as RLS, and the id
+  // comes from the query key, so a switch mid-request can't mix accounts.
   const {
-    data: notifications = [],
+    data: pages,
     error,
     isLoading,
     refetch,
-  } = useQuery({
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["notifications", userId],
     enabled: !!userId,
     refetchInterval: 15000,
-    queryFn: async () => {
-      const { data, error } = await supabase
+    initialPageParam: null as Cursor | null,
+    queryFn: async ({ queryKey, pageParam, signal }) => {
+      const uid = queryKey[1] as string;
+      let q = supabase
         .from("notifications")
         .select(
           "*, actor:profiles!notifications_actor_id_fkey(username, avatar_url), community_groups(slug, name)",
         )
+        .eq("user_id", uid);
+      if (pageParam) q = q.or(olderThan(pageParam));
+      const { data, error } = await q
         .order("created_at", { ascending: false })
-        .limit(50);
+        .order("id", { ascending: false })
+        .limit(PAGE_SIZE)
+        .abortSignal(signal);
       if (error) throw error;
-      return data;
+      return (data ?? []).filter((n) => n.user_id === uid);
+    },
+    getNextPageParam: nextCursor,
+  });
+  const notifications = useMemo(() => uniqueById((pages?.pages ?? []).flat()), [pages]);
+  const reachedLimit = (pages?.pages.length ?? 0) >= MAX_PAGES && !hasNextPage;
+  // How many unread rows exist in total, so unread items older than what's
+  // loaded still count and "all caught up" is never shown wrongly.
+  const { data: unreadTotal = 0 } = useQuery({
+    queryKey: ["notifications", userId, "unread-count"],
+    enabled: !!userId,
+    refetchInterval: 15000,
+    queryFn: async ({ queryKey, signal }) => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", queryKey[1] as string)
+        .is("read_at", null)
+        .abortSignal(signal);
+      if (error) throw error;
+      return count ?? 0;
     },
   });
   // Meet reminders have no scheduler: whoever opens the app first nudges the
@@ -315,12 +357,17 @@ export function NotificationCenter() {
       void supabase.removeChannel(channel);
     };
   }, [client, user]);
-  // Another account signing in on this device closes the panel.
-  useEffect(() => setOpen(false), [userId]);
+  // Another account signing in on this device closes the panel, and so does
+  // going to another page (including the browser's Back).
+  const location = useRouterState({ select: (s) => s.location.href });
+  useEffect(() => setOpen(false), [userId, location]);
 
   const list = notifications as NotificationWithContext[];
-  // Count bundles, not raw rows, so 12 likes on one post is one badge tick.
-  const unread = unreadBundles(list);
+  // Count bundles, not raw rows, so 12 likes on one post is one badge tick;
+  // unread rows older than what's loaded are added one each.
+  const loadedUnreadRows = list.filter((n) => !n.read_at).length;
+  const olderUnread = Math.max(0, unreadTotal - loadedUnreadRows);
+  const unread = unreadBundles(list) + olderUnread;
 
   const trigger = (
     <button
@@ -345,6 +392,9 @@ export function NotificationCenter() {
       key={userId}
       userId={userId}
       list={list}
+      olderUnread={olderUnread}
+      more={hasNextPage ? { loading: isFetchingNextPage, load: () => void fetchNextPage() } : null}
+      reachedLimit={reachedLimit}
       loading={isLoading}
       failed={!!error}
       retry={() => void refetch()}
@@ -398,6 +448,9 @@ export function NotificationCenter() {
 function ActivityPanel({
   userId,
   list,
+  olderUnread,
+  more,
+  reachedLimit,
   loading,
   failed,
   retry,
@@ -406,6 +459,9 @@ function ActivityPanel({
 }: {
   userId: string;
   list: NotificationWithContext[];
+  olderUnread: number;
+  more: { loading: boolean; load: () => void } | null;
+  reachedLimit: boolean;
   loading: boolean;
   failed: boolean;
   retry: () => void;
@@ -421,6 +477,19 @@ function ActivityPanel({
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
   const markAllRef = useRef<HTMLButtonElement>(null);
+  // Writes that finish after this panel closed, sign-out or another account
+  // signing in change nothing and show nothing.
+  const { user } = useAuth();
+  const currentUid = useRef(user?.id ?? null);
+  currentUid.current = user?.id ?? null;
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const stillHere = () => live.current && currentUid.current === userId;
 
   const groups = useMemo(() => groupNotifications(list), [list]);
   const unread = groups.filter((g) => !g.items[0]!.read_at).length;
@@ -438,22 +507,29 @@ function ActivityPanel({
   const shown = groups.filter((g) => matchesFilter(g.items[0]!, filter));
   const sections = sectionGroups(shown);
 
+  /** Marks this member's unread items read (all of them, or just `ids`). Never throws. */
   async function markRead(ids?: string[]): Promise<boolean> {
-    let query = supabase
-      .from("notifications")
-      .update({ read_at: new Date().toISOString() })
-      .eq("user_id", userId)
-      .is("read_at", null);
-    if (ids) query = query.in("id", ids);
-    const { error } = await query;
-    if (error) return false;
-    await client.invalidateQueries({ queryKey: ["notifications", userId] });
-    return true;
+    try {
+      let query = supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .is("read_at", null);
+      if (ids) query = query.in("id", ids);
+      const { error } = await query;
+      if (error) return false;
+      void client.invalidateQueries({ queryKey: ["notifications", userId] });
+      return true;
+    } catch {
+      return false;
+    }
   }
   async function markAll() {
+    if (marking) return;
     setMarking(true);
     setMarkFailed(false);
     const ok = await markRead();
+    if (!stillHere()) return;
     setMarking(false);
     if (ok) showSuccess("All caught up", "Everything is marked as read.");
     else {
@@ -464,13 +540,20 @@ function ActivityPanel({
   async function remove(key: string, ids: string[]) {
     setRemoving((s) => new Set(s).add(key));
     setRemoveFailed(null);
-    const { error } = await supabase
-      .from("notifications")
-      .delete()
-      .eq("user_id", userId)
-      .in("id", ids);
-    if (error) setRemoveFailed(key);
-    else await client.invalidateQueries({ queryKey: ["notifications", userId] });
+    let ok = false;
+    try {
+      const { error } = await supabase
+        .from("notifications")
+        .delete()
+        .eq("user_id", userId)
+        .in("id", ids);
+      ok = !error;
+    } catch {
+      ok = false;
+    }
+    if (!stillHere()) return;
+    if (ok) void client.invalidateQueries({ queryKey: ["notifications", userId] });
+    else setRemoveFailed(key);
     setRemoving((s) => {
       const next = new Set(s);
       next.delete(key);
@@ -501,11 +584,11 @@ function ActivityPanel({
           ref={markAllRef}
           type="button"
           onClick={markAll}
-          disabled={!unread || marking}
+          disabled={(!unread && !olderUnread) || marking}
           className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-primary hover:bg-accent disabled:text-muted-foreground disabled:hover:bg-transparent"
         >
           {marking ? (
-            <Loader2 className="size-4 animate-spin" />
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
           ) : (
             <CheckCheck className="size-4" />
           )}
@@ -533,7 +616,7 @@ function ActivityPanel({
       )}
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Show"
         className="flex gap-2 overflow-x-auto border-b px-3 py-2 [&::-webkit-scrollbar]:hidden"
       >
@@ -541,10 +624,9 @@ function ActivityPanel({
           <button
             key={t.id}
             type="button"
-            role="tab"
-            aria-selected={filter === t.id}
+            aria-pressed={filter === t.id}
             onClick={() => setFilter(t.id)}
-            className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm font-medium transition-colors ${
               filter === t.id
                 ? "bg-foreground text-background"
                 : "bg-muted text-foreground hover:bg-accent"
@@ -556,11 +638,14 @@ function ActivityPanel({
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" role="tabpanel">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {loading && (
           <ul aria-label="Loading activity" className="space-y-1 p-3">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="flex animate-pulse items-center gap-3 py-2">
+              <li
+                key={i}
+                className="flex animate-pulse items-center gap-3 py-2 motion-reduce:animate-none"
+              >
                 <span className="size-11 rounded-full bg-muted" />
                 <span className="flex-1 space-y-2">
                   <span className="block h-3 w-3/4 rounded bg-muted" />
@@ -588,11 +673,13 @@ function ActivityPanel({
               <Bell className="size-6 text-muted-foreground" />
             </span>
             <p className="text-[15px] font-semibold">
-              {filter === "unread"
-                ? "You're all caught up"
-                : filter === "all"
-                  ? "Nothing here yet"
-                  : "Nothing in this section"}
+              {filter === "unread" && olderUnread > 0
+                ? "Your unread items are further back"
+                : filter === "unread"
+                  ? "You're all caught up"
+                  : filter === "all"
+                    ? "Nothing here yet"
+                    : "Nothing in this section"}
             </p>
             <p className="max-w-xs text-sm text-muted-foreground">
               Messages, offers, replies and updates about your cars will show here.
@@ -615,6 +702,7 @@ function ActivityPanel({
                     leaving={leaving === group.key}
                     setLeaving={setLeaving}
                     onOpen={openItem}
+                    onMarkRead={(ids) => void markRead(ids)}
                     onRemove={() =>
                       remove(
                         group.key,
@@ -626,6 +714,33 @@ function ActivityPanel({
               </ul>
             </section>
           ))}
+        {!loading && !failed && list.length > 0 && (
+          <div className="space-y-2 px-4 pb-4 pt-2 text-center">
+            {olderUnread > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {olderUnread} more unread {olderUnread === 1 ? "item is" : "items are"} further back
+                {more ? "." : " than shown here."}
+              </p>
+            )}
+            {more ? (
+              <button
+                type="button"
+                onClick={more.load}
+                disabled={more.loading}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-muted px-5 text-sm font-semibold hover:bg-accent disabled:opacity-60"
+              >
+                {more.loading && (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                )}
+                Show older
+              </button>
+            ) : reachedLimit ? (
+              <p className="text-xs text-muted-foreground">
+                Showing your latest {list.length}. Older activity isn't shown here.
+              </p>
+            ) : null}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -638,6 +753,7 @@ function ActivityRow({
   leaving,
   setLeaving,
   onOpen,
+  onMarkRead,
   onRemove,
 }: {
   group: NotificationGroup<NotificationWithContext>;
@@ -646,6 +762,7 @@ function ActivityRow({
   leaving: boolean;
   setLeaving: (key: string | null) => void;
   onOpen: (href: string, ids: string[], unread: boolean) => void;
+  onMarkRead: (ids: string[]) => void;
   onRemove: () => void;
 }) {
   const n = group.items[0]!;
@@ -660,53 +777,104 @@ function ActivityRow({
   const showAvatar = !SYSTEM_KINDS.has(n.kind) && !!n.actor;
   const time = shortTime(n.created_at);
   const label = `${isUnread ? "Unread: " : ""}${text}${time ? `, ${time}` : ""}`;
+  const rowClass =
+    "flex min-h-16 min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
   return (
     <li className={`relative border-b last:border-b-0 ${isUnread ? "bg-primary/[0.06]" : ""}`}>
       <div className="flex items-center">
-        <a
-          href={external ? external.url : href}
-          aria-label={label}
-          onClick={(e) => {
-            e.preventDefault();
-            if (external) setLeaving(leaving ? null : group.key);
-            else onOpen(href, ids, isUnread);
-          }}
-          className="flex min-h-16 min-w-0 flex-1 items-start gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <span className="relative mt-0.5 shrink-0">
-            {showAvatar ? (
-              <Avatar
-                photoUrl={n.actor?.avatar_url}
-                fallback={n.actor?.username ?? "?"}
-                className="size-11"
-              />
-            ) : (
-              <span className="flex size-11 items-center justify-center rounded-full bg-muted">
-                <Icon className="size-5" />
-              </span>
-            )}
-            {showAvatar && (
-              <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-muted">
-                <Icon className="size-3" />
-              </span>
-            )}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span
-              className={`block break-words text-[15px] leading-snug ${isUnread ? "font-semibold" : ""}`}
-            >
-              {text}
+        {external ? (
+          // Leaving RevMate always needs the confirm below: a plain button,
+          // so a middle, modified or right click can't skip it.
+          <button
+            type="button"
+            aria-label={label}
+            aria-expanded={leaving}
+            onClick={() => setLeaving(leaving ? null : group.key)}
+            className={rowClass}
+          >
+            <span className="relative mt-0.5 shrink-0">
+              {showAvatar ? (
+                <Avatar
+                  photoUrl={n.actor?.avatar_url}
+                  fallback={n.actor?.username ?? "?"}
+                  className="size-11"
+                />
+              ) : (
+                <span className="flex size-11 items-center justify-center rounded-full bg-muted">
+                  <Icon className="size-5" />
+                </span>
+              )}
+              {showAvatar && (
+                <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-muted">
+                  <Icon className="size-3" />
+                </span>
+              )}
             </span>
-            <span className="mt-0.5 block text-[13px] text-muted-foreground">
-              {time}
-              {external && " · opens outside RevMate"}
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block break-words text-[15px] leading-snug ${isUnread ? "font-semibold" : ""}`}
+              >
+                {text}
+              </span>
+              <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                {time}
+                {external && " · opens outside RevMate"}
+              </span>
             </span>
-          </span>
-          {isUnread && (
-            <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" />
-          )}
-        </a>
+            {isUnread && (
+              <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" />
+            )}
+          </button>
+        ) : (
+          <a
+            href={href}
+            aria-label={label}
+            onClick={(e) => {
+              // New tab/window: let the browser do it, and count it as opened.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                if (isUnread) onMarkRead(ids);
+                return;
+              }
+              e.preventDefault();
+              onOpen(href, ids, isUnread);
+            }}
+            className={rowClass}
+          >
+            <span className="relative mt-0.5 shrink-0">
+              {showAvatar ? (
+                <Avatar
+                  photoUrl={n.actor?.avatar_url}
+                  fallback={n.actor?.username ?? "?"}
+                  className="size-11"
+                />
+              ) : (
+                <span className="flex size-11 items-center justify-center rounded-full bg-muted">
+                  <Icon className="size-5" />
+                </span>
+              )}
+              {showAvatar && (
+                <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-background bg-muted">
+                  <Icon className="size-3" />
+                </span>
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block break-words text-[15px] leading-snug ${isUnread ? "font-semibold" : ""}`}
+              >
+                {text}
+              </span>
+              <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                {time}
+                {external && " · opens outside RevMate"}
+              </span>
+            </span>
+            {isUnread && (
+              <span aria-hidden className="mt-2 size-2.5 shrink-0 rounded-full bg-primary" />
+            )}
+          </a>
+        )}
         <button
           type="button"
           onClick={onRemove}
@@ -714,7 +882,11 @@ function ActivityRow({
           aria-label={`Clear: ${text}`}
           className="mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-50"
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}
+          {busy ? (
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+          ) : (
+            <X className="size-4" />
+          )}
         </button>
       </div>
       {failed && (
@@ -733,7 +905,11 @@ function ActivityRow({
               href={external.url}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setLeaving(null)}
+              onClick={() => {
+                // Read once they've chosen to open it.
+                if (isUnread) onMarkRead(ids);
+                setLeaving(null);
+              }}
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 font-semibold text-primary-foreground"
             >
               Open <ExternalLink className="size-4" />

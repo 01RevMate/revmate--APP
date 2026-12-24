@@ -1,3 +1,11 @@
+import {
+  MAX_PAGES,
+  PAGE_SIZE,
+  nextCursor,
+  olderThan,
+  uniqueById,
+  type Cursor,
+} from "../src/lib/notificationPages";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { externalUpdateLink, notificationHref, safeAppPath } from "../src/lib/notificationLinks";
@@ -133,12 +141,17 @@ describe("Activity grouping", () => {
   });
 });
 
+const c = src("src/components/NotificationCenter.tsx");
 describe("Activity panel", () => {
-  const c = src("src/components/NotificationCenter.tsx");
-  test("same query: own account, newest first, last 50, public actor fields only", () => {
+  test("query: own account (explicit filter too), newest first, pages of 50, public actor fields only", () => {
     expect(c).toContain('queryKey: ["notifications", userId]');
+    expect(c).toContain('.eq("user_id", uid)');
+    expect(c).toContain("const uid = queryKey[1] as string;");
+    expect(c).toContain(".filter((n) => n.user_id === uid)");
     expect(c).toContain('.order("created_at", { ascending: false })');
-    expect(c).toContain(".limit(50)");
+    expect(c).toContain('.order("id", { ascending: false })');
+    expect(c).toContain(".limit(PAGE_SIZE)");
+    expect(c).toContain("getNextPageParam: nextCursor");
     expect(c).toContain("actor:profiles!notifications_actor_id_fkey(username, avatar_url)");
     expect(c).toContain("refetchInterval: 15000");
     expect(c).toContain("filter: `user_id=eq.${user.id}`");
@@ -170,5 +183,88 @@ describe("Activity panel", () => {
     expect(s).toContain("by seyed-mohsen-mousavi");
     expect(s).toContain("https://uiverse.io/seyed-mohsen-mousavi/wicked-chipmunk-81");
     expect(s).toContain("MIT License, Copyright (c) seyed-mohsen-mousavi (SEYED).");
+  });
+});
+
+describe("older activity pages", () => {
+  const rows = Array.from({ length: 137 }, (_, i) => ({
+    // Lots of identical timestamps to prove ties aren't skipped or repeated.
+    created_at: `2026-12-${String(20 - Math.floor(i / 10)).padStart(2, "0")}T10:00:00+00:00`,
+    id: `00000000-0000-4000-8000-${String(999 - i).padStart(12, "0")}`,
+  }));
+  // What the PostgREST filter from olderThan() means.
+  const after = (c: Cursor) => (r: (typeof rows)[number]) =>
+    r.created_at < c.at || (r.created_at === c.at && r.id < c.id);
+
+  test("paging with the cursor returns every row exactly once, newest first", () => {
+    const pages: (typeof rows)[] = [];
+    let cursor: Cursor | undefined | null = null;
+    while (cursor !== undefined) {
+      const page = rows.filter(cursor ? after(cursor) : () => true).slice(0, PAGE_SIZE);
+      pages.push(page);
+      cursor = nextCursor(page, pages);
+    }
+    const all = uniqueById(pages.flat());
+    expect(all.length).toBe(137);
+    expect(all.map((r) => r.id)).toEqual(rows.map((r) => r.id));
+  });
+
+  test("stops at the cap and says so instead of implying full history", () => {
+    const page = rows.slice(0, PAGE_SIZE);
+    expect(
+      nextCursor(
+        page,
+        Array.from({ length: MAX_PAGES }, () => page),
+      ),
+    ).toBeUndefined();
+    expect(nextCursor(rows.slice(0, 10), [rows.slice(0, 10)])).toBeUndefined();
+    expect(c).toContain("Older activity isn't shown here.");
+    expect(c).toContain("Show older");
+  });
+
+  test("the filter is quoted PostgREST syntax and can't be broken out of", () => {
+    expect(olderThan({ at: "2026-12-20T10:00:00+00:00", id: "abc" })).toBe(
+      'created_at.lt."2026-12-20T10:00:00+00:00",and(created_at.eq."2026-12-20T10:00:00+00:00",id.lt."abc")',
+    );
+    expect(olderThan({ at: 'x",id.gt."', id: "a\\b" })).not.toContain('x",');
+  });
+
+  test("older unread items still count and never read as caught up", () => {
+    expect(c).toContain('queryKey: ["notifications", userId, "unread-count"]');
+    expect(c).toMatch(/count: "exact", head: true \}\)\s*\.eq\("user_id"/);
+    expect(c).toContain("unreadBundles(list) + olderUnread");
+    expect(c).toContain("Your unread items are further back");
+  });
+});
+
+describe("account changes and async completions", () => {
+  test("Activity writes check they're still for the same member before showing anything", () => {
+    expect(c).toMatch(/const ok = await markRead\(\);\s*if \(!stillHere\(\)\) return;/);
+    expect(c).toMatch(/catch \{\s*ok = false;\s*\}\s*if \(!stillHere\(\)\) return;/);
+    expect(c).toContain("const stillHere = () => live.current && currentUid.current === userId;");
+  });
+  test("settings are keyed by account and ignore late saves", () => {
+    const f = src("src/components/NotificationSettingsForm.tsx");
+    expect(f).toContain("<SettingsForAccount key={userId} userId={userId} />");
+    expect(f).toMatch(/savingRef\.current = false;\s*if \(!stillHere\(\)\) return;/);
+    expect(f).toContain("if (!savingRef.current) setShown(s);");
+  });
+});
+
+describe("external update rows and filters", () => {
+  test("leaving RevMate is a button that opens a confirm, read only after Open", () => {
+    expect(c).toMatch(/\{external \? \(\s*\/\/[^\n]*\n[^\n]*\n\s*<button/);
+    expect(c).not.toContain("href={external ? external.url : href}");
+    expect(c).toMatch(/rel="noopener noreferrer"\s*onClick=\{\(\) => \{[\s\S]*?onMarkRead\(ids\)/);
+  });
+  test("filters are 44px toggle buttons; motion respects reduced motion", () => {
+    expect(c).toContain("aria-pressed={filter === t.id}");
+    expect(c).not.toContain('role="tab"');
+    expect(c).toMatch(/inline-flex min-h-11 shrink-0/);
+    for (const m of c.match(/animate-(spin|pulse)[^"`]*/g) ?? [])
+      expect(m).toContain("motion-reduce:animate-none");
+  });
+  test("going to another page (or Back) closes the panel", () => {
+    expect(c).toContain("useEffect(() => setOpen(false), [userId, location]);");
   });
 });
