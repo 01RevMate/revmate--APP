@@ -7,8 +7,8 @@ const sql = src("drizzle/migrations/0117_content_reports.sql");
 const code = sql.replace(/--.*$/gm, ""); // comments may mention what is NOT done
 
 describe("reports stay inside public scope", () => {
-  test("the ready-to-run copy is byte-identical to the migration", () => {
-    expect(src("sql-to-run/71_content_reports.sql")).toBe(sql);
+  test("the applied copy is byte-identical to the migration", () => {
+    expect(src("sql-to-run/applied/71_content_reports.sql")).toBe(sql);
   });
 
   test("SQL never reads private messages, storage, auth emails or locations", () => {

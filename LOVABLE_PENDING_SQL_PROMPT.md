@@ -263,9 +263,12 @@ Already run once and verified. Do not run it again. The file is kept for the
 record at `sql-to-run/applied/68_moderation_whitespace.sql`; rollback is
 `drizzle/migrations/0114_moderation_whitespace_down.sql`.
 
-## Prompt E14 — Report profiles, comments and stories (step 71) — NOT YET APPROVED
+## Prompt E14 — Report profiles, comments and stories (step 71) — applied 2026-12-24
 
-Wait for Vale's review and Jordan's approval. Lovable Cloud → Database → SQL
-editor, paste `sql-to-run/71_content_reports.sql`, press Run. Rollback:
-`drizzle/migrations/0117_content_reports_down.sql`.
+Already run once (11:49 UK) and verified. Do not run it again. The file is
+kept for the record at `sql-to-run/applied/71_content_reports.sql`; rollback
+is `drizzle/migrations/0117_content_reports_down.sql`.
+
+Steps 69 and 70 and the OAuth state guard are NOT applied and are not on
+main; there is no prompt for them until they are reviewed and approved.
 

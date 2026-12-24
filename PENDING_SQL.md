@@ -11,8 +11,30 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 71. Report profiles, comments and stories — `sql-to-run/71_content_reports.sql`
+Nothing on main is waiting to run.
 
+Not applied and not on main (held on their own branches, do not run):
+step 69 delete-account re-sign-in (`claude/delete-reauth`, 0115), step 70
+deleted members' files (`claude/media-cleanup`, 0116), and the OAuth state
+guard (`claude/oauth-state-guard`, no SQL). None of these has run live.
+
+## Applied
+
+### 71. Report profiles, comments and stories — applied 2026-12-24
+
+Run once at 11:49 UK on the live database from commit `da43a845` (now main) (file blob
+`8b0f9df8d540365eda09daf24ab0a6c4870efcb5`; migration and ready-to-run copy
+identical); the transaction succeeded and no member data was touched. Checked
+afterwards: `public.content_reports` exists and is empty, RLS on, anon cannot
+select, members select only through the reporter/admin policies, members
+cannot insert or update directly; `report_content`, `admin_content_reports`
+and `admin_review_content_report` are owned by postgres, SECURITY DEFINER with
+an empty search_path, not executable by anon, executable by authenticated
+(admin checks inside). Do not run again. File moved to
+`sql-to-run/applied/71_content_reports.sql`. Rollback:
+`drizzle/migrations/0117_content_reports_down.sql`.
+
+What it added (as committed):
 New `public.content_reports` (RLS: reporters see their own, admins see all;
 no direct inserts/updates), `report_content()` (server works out who is
 reported; public content only, with the same visibility as the live read
@@ -30,8 +52,6 @@ Needs branch `claude/public-reports`. Tested in a disposable database
 (`tests/content-reports.test.ts`) and for parallel requests on a throwaway
 Postgres 16 (`scripts/sql-tests/content_reports_concurrency.test.mjs`). Independent of
 steps 69 and 70. Rollback: `drizzle/migrations/0117_content_reports_down.sql`.
-
-## Applied
 
 ### 68. Protect Posts whitespace fix — applied 2026-12-24
 
