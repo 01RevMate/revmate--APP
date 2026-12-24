@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "fs";
 import {
+  FRESH_SIGN_IN_METHODS,
   hasPassword,
+  identityProblem,
+  isIdentityError,
   isReauthError,
   lastSignInSeconds,
   markDeleteReauth,
   signedInRecently,
   takeDeleteReauth,
+  tokenSubject,
 } from "../src/lib/reauth";
 
 // Fake unsigned tokens for a made-up member.
@@ -74,4 +79,65 @@ describe("the 'confirm with Google' marker", () => {
   test("nothing saved (e.g. a shared link to ?confirm=delete)", () => {
     expect(takeDeleteReauth(NOW)).toBeNull();
   });
+});
+
+describe("fail closed on sign-in methods", () => {
+  for (const m of [
+    "otp",
+    "magiclink",
+    "recovery",
+    "invite",
+    "email/signup",
+    "email_change",
+    "token_refresh",
+    "anonymous",
+    "web3",
+    "sso/saml",
+    "totp",
+    "Password",
+    "passkey_v9",
+    "",
+  ]) {
+    test(`"${m}" 1 minute ago doesn't count`, () =>
+      expect(signedInRecently(tok([{ method: m, timestamp: nowS - 60 }]), NOW)).toBe(false));
+  }
+  test("password and Google (oauth) do", () => {
+    expect(signedInRecently(tok([{ method: "password", timestamp: nowS - 60 }]), NOW)).toBe(true);
+    expect(signedInRecently(tok([{ method: "oauth", timestamp: nowS - 60 }]), NOW)).toBe(true);
+  });
+  test("app list matches the SQL list exactly", () => {
+    const sql = readFileSync(
+      `${import.meta.dir}/../drizzle/migrations/0115_delete_reauth.sql`,
+      "utf8",
+    );
+    const m = /a->>'method' IN \(([^)]*)\)/.exec(sql);
+    const list = m![1]!.split(",").map((x) => x.trim().replace(/'/g, ""));
+    expect([...list].sort()).toEqual([...FRESH_SIGN_IN_METHODS].sort());
+  });
+});
+
+describe("same account right before deleting", () => {
+  const ME = "00000000-0000-4000-8000-00000000000e";
+  const OTHER = "00000000-0000-4000-8000-0000000000ff";
+  test("token subject is read", () => {
+    expect(
+      tokenSubject(`h.${Buffer.from(JSON.stringify({ sub: ME })).toString("base64url")}.s`),
+    ).toBe(ME);
+    expect(tokenSubject(null)).toBe(null);
+    expect(tokenSubject("garbage")).toBe(null);
+  });
+  test("all three match → go ahead", () => expect(identityProblem(ME, ME, ME)).toBe(null));
+  test("token for another account → refused", () =>
+    expect(isIdentityError(identityProblem(ME, OTHER, ME)!)).toBe(true));
+  test("auth server says another account → refused", () =>
+    expect(isIdentityError(identityProblem(ME, ME, OTHER)!)).toBe(true));
+  test("server check unavailable (null) → refused", () =>
+    expect(identityProblem(ME, ME, null)).not.toBe(null));
+  test("no token → refused", () => expect(identityProblem(ME, null, ME)).not.toBe(null));
+});
+
+test("delete call keeps the client bound (a detached supabase.rpc throws)", () => {
+  const legal = readFileSync(`${import.meta.dir}/../src/lib/legal.ts`, "utf8");
+  expect(legal).toContain("supabase.rpc.bind(supabase)");
+  expect(legal).toContain("p_expected_user: expectedUserId");
 });

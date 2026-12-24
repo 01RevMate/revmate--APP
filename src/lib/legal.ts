@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { identityProblem, tokenSubject } from "@/lib/reauth";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -91,8 +92,32 @@ export async function setMarketingConsent(optIn: boolean) {
   if (error) throw error;
 }
 
-export async function deleteMyAccount() {
-  const { error } = await supabase.rpc("delete_my_account");
+/**
+ * Deletes the signed-in member's account, but only if the session still
+ * belongs to `expectedUserId` (checked against the token and the auth server
+ * immediately before the call, and again by the server via p_expected_user).
+ */
+export async function deleteMyAccount(expectedUserId: string) {
+  const { data: s } = await supabase.auth.getSession();
+  const { data: u } = await supabase.auth.getUser();
+  const problem = identityProblem(
+    expectedUserId,
+    tokenSubject(s.session?.access_token),
+    u.user?.id ?? null,
+  );
+  if (problem) throw { message: problem };
+  // Bound to the client: a detached supabase.rpc loses `this` and throws.
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    fn: string,
+    args?: Record<string, unknown>,
+  ) => Promise<{ error: { message: string; code?: string } | null }>;
+  const { error } = await rpc("delete_my_account", { p_expected_user: expectedUserId });
+  // Before SQL step 69 runs, only the no-argument version exists.
+  if (error?.code === "PGRST202") {
+    const { error: legacy } = await rpc("delete_my_account");
+    if (legacy) throw legacy;
+    return;
+  }
   if (error) throw error;
 }
 

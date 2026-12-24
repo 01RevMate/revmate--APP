@@ -59,7 +59,29 @@ describe("delete_my_account needs a recent sign-in (0115)", () => {
   const cases: [string, (now: number) => object | null, boolean][] = [
     ["password sign-in 1 minute ago", (n) => amr("password", 60, n), true],
     ["Google (oauth) sign-in 2 minutes ago", (n) => amr("oauth", 120, n), true],
-    ["email link sign-in 5 minutes ago", (n) => amr("otp", 300, n), true],
+    // Fail closed: only password and Google (oauth) count.
+    ["email code/link (otp) 5 minutes ago, not offered", (n) => amr("otp", 300, n), false],
+    ["magic link 1 minute ago, not offered", (n) => amr("magiclink", 60, n), false],
+    ["password-reset (recovery) link 1 minute ago", (n) => amr("recovery", 60, n), false],
+    ["invite link 1 minute ago", (n) => amr("invite", 60, n), false],
+    ["sign-up confirmation 1 minute ago", (n) => amr("email/signup", 60, n), false],
+    ["email change 1 minute ago", (n) => amr("email_change", 60, n), false],
+    ["unknown future method 1 minute ago", (n) => amr("passkey_v9", 60, n), false],
+    ["method in different case (PASSWORD)", (n) => amr("PASSWORD", 60, n), false],
+    ["method missing", (n) => ({ sub: ME, amr: [{ timestamp: n - 60 }] }), false],
+    [
+      "refreshed just now (fresh iat/exp) but signed in 2 hours ago",
+      (n) => ({
+        sub: ME,
+        iat: n - 5,
+        exp: n + 3600,
+        amr: [
+          { method: "oauth", timestamp: n - 7200 },
+          { method: "token_refresh", timestamp: n - 5 },
+        ],
+      }),
+      false,
+    ],
     ["sign-in 14 minutes ago", (n) => amr("password", 14 * 60, n), true],
     ["sign-in 16 minutes ago", (n) => amr("password", 16 * 60, n), false],
     [
@@ -143,6 +165,66 @@ describe("delete_my_account needs a recent sign-in (0115)", () => {
     expect(await def()).toBe(before);
     expect(
       (await db.query("SELECT 1 FROM pg_proc WHERE proname = 'signed_in_recently'")).rows.length,
+    ).toBe(0);
+  });
+});
+
+describe("delete_my_account(p_expected_user): same signed identity (0115)", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000ff";
+  const call = async (claims: object, expected: string | null) => {
+    const ctx = await freshDb();
+    await ctx.db.exec(UP);
+    await ctx.db.query("SELECT set_config('request.jwt.claims', $1, false)", [
+      JSON.stringify(claims),
+    ]);
+    let r = "deleted";
+    try {
+      await ctx.db.query("SELECT public.delete_my_account($1::uuid)", [expected]);
+    } catch (e) {
+      r = (e as Error).message;
+    }
+    return { r, n: await ctx.deletedCount() };
+  };
+  const now = () => Math.floor(Date.now() / 1000);
+
+  test("fresh sign-in, same account → deleted", async () => {
+    expect(await call(amr("password", 60, now()), ME)).toEqual({ r: "deleted", n: 1 });
+  });
+  test("fresh Google sign-in to a different account → refused, nothing deleted", async () => {
+    const { r, n } = await call(amr("oauth", 30, now()), OTHER);
+    expect(r).toContain("IDENTITY_MISMATCH");
+    expect(n).toBe(0);
+  });
+  test("expected user missing → refused", async () => {
+    const { r, n } = await call(amr("password", 30, now()), null);
+    expect(r).toContain("IDENTITY_MISMATCH");
+    expect(n).toBe(0);
+  });
+  test("same account but stale sign-in → reauth needed", async () => {
+    const { r, n } = await call(amr("password", 3600, now()), ME);
+    expect(r).toContain("REAUTH_REQUIRED");
+    expect(n).toBe(0);
+  });
+  test("same account, unknown method → reauth needed", async () => {
+    const { r, n } = await call(amr("web3", 10, now()), ME);
+    expect(r).toContain("REAUTH_REQUIRED");
+    expect(n).toBe(0);
+  });
+  test("permissions: members only; rollback removes it", async () => {
+    const { db } = await freshDb();
+    await db.exec(UP);
+    const can = async (role: string) =>
+      (
+        await db.query<{ ok: boolean }>(
+          `SELECT has_function_privilege('${role}', 'public.delete_my_account(uuid)', 'EXECUTE') AS ok`,
+        )
+      ).rows[0]!.ok;
+    expect(await can("authenticated")).toBe(true);
+    expect(await can("anon")).toBe(false);
+    await db.exec(DOWN);
+    expect(
+      (await db.query("SELECT 1 FROM pg_proc WHERE proname = 'delete_my_account' AND pronargs = 1"))
+        .rows.length,
     ).toBe(0);
   });
 });

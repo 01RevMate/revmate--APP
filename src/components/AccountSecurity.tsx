@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import {
   hasPassword,
+  isIdentityError,
   isReauthError,
   markDeleteReauth,
   signedInRecently,
@@ -277,7 +278,7 @@ export function DeleteAccountRow({
           return;
         }
       }
-      await deleteMyAccount();
+      await deleteMyAccount(user.id);
       await supabase.auth.signOut();
       queryClient.clear();
       toast.success("Your account and data have been deleted.");
@@ -288,7 +289,12 @@ export function DeleteAccountRow({
         typeof (err as { message?: unknown })?.message === "string"
           ? (err as { message: string }).message
           : "";
-      if (isReauthError(message)) {
+      if (isIdentityError(message)) {
+        toast.error(
+          "You're signed in to a different account, so nothing was deleted. Check which account you're using.",
+          { duration: 12000 },
+        );
+      } else if (isReauthError(message)) {
         setFresh(false);
         toast.error(
           usesPassword

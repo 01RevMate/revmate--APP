@@ -15,8 +15,12 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 `public.delete_my_account()` now refuses unless the session was started by a
 real sign-in in the last 15 minutes (read from the token's signed `amr`;
-refreshed tokens keep the original time). Adds `private.signed_in_recently`
-(not callable by app users). Needs the app change on branch
+refreshed tokens keep the original time). Only `password` and `oauth`
+(Google) count; refreshes, links, otp/magic links, anonymous and any unknown
+method fail closed. Adds `public.delete_my_account(p_expected_user uuid)`,
+which also refuses unless the token's user is exactly the account being
+deleted (the app uses this one and falls back to the old one only while this
+SQL hasn't run). Adds `private.signed_in_recently` (not callable by app users). Needs the app change on branch
 `claude/delete-reauth` (Google-only members confirm with Google; password
 members type their password as before). Older app versions keep working:
 they check the password, which is a fresh sign-in. Tested in a disposable
