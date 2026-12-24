@@ -567,7 +567,7 @@ export function PostCard({
               }}
               className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
-              <div className="relative">
+              <div className="relative shrink-0">
                 <Avatar
                   photoUrl={post.posted_as_garage_car.photo_url}
                   fallback={post.posted_as_garage_car.nickname}
@@ -579,7 +579,9 @@ export function PostCard({
               </div>
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                  {post.posted_as_garage_car.nickname}
+                  <span className="min-w-0 max-w-full truncate">
+                    {post.posted_as_garage_car.nickname}
+                  </span>
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
                     <FollowButton myId={user.id} otherId={post.user_id} variant="link" />
@@ -597,10 +599,14 @@ export function PostCard({
               params={{ username: post.profiles?.username ?? "" }}
               className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
-              <Avatar photoUrl={post.profiles?.avatar_url} fallback={post.profiles?.username} />
+              <span className="shrink-0">
+                <Avatar photoUrl={post.profiles?.avatar_url} fallback={post.profiles?.username} />
+              </span>
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                  {displayUsernameWithoutAt(post.profiles?.username)}
+                  <span className="min-w-0 max-w-full truncate">
+                    {displayUsernameWithoutAt(post.profiles?.username)}
+                  </span>
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
                     <FollowButton myId={user.id} otherId={post.user_id} variant="link" />
