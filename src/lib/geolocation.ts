@@ -11,6 +11,8 @@ import { isIosDevice } from "@/lib/pwaInstall";
 
 export type Coords = { lat: number; lng: number };
 
+export { coarse } from "@/lib/coarseLocation";
+
 export type LocationProblem = {
   kind: "denied" | "timeout" | "unavailable" | "unsupported" | "preview";
   title: string;

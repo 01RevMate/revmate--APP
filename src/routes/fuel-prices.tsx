@@ -142,7 +142,7 @@ function FuelPricesPage() {
   }, [myPlace]);
 
   const { data, isFetching, error, refetch } = useQuery({
-    queryKey: ["fuel-prices", origin && [origin.lat.toFixed(3), origin.lng.toFixed(3)], radiusKm],
+    queryKey: ["fuel-prices", origin && [origin.lat.toFixed(2), origin.lng.toFixed(2)], radiusKm],
     queryFn: ({ signal }) => fetchFuelPrices(origin!.lat, origin!.lng, radiusKm, signal),
     enabled: !!origin,
     staleTime: 10 * 60 * 1000,
@@ -301,7 +301,7 @@ function FuelPricesPage() {
             Use my location
           </button>
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">
-            Your exact position is never saved.
+            Only a point rounded to about 1 km is sent to find stations. It's never saved.
           </p>
         </section>
       )}

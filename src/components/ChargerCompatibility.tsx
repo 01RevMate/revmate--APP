@@ -6,17 +6,20 @@ import type { NearbyHost } from "@/lib/communityChargers";
 import type { ChargingVehicle } from "@/lib/evVehicle";
 import { chargingVehicleKey } from "@/lib/evVehicle";
 import { useAuth } from "@/hooks/useAuth";
+import { useFeatureConsent } from "@/components/FeatureConsent";
 
 type CompatData = Awaited<ReturnType<typeof getChargerCompatibility>>;
 export type CompatState = { data: CompatData | undefined; loading: boolean; failed: boolean };
 
 export function useChargerCompat(hosts: NearbyHost[] | null, garageCarId?: string, vehicle?: ChargingVehicle | null, connector = "not_sure"): CompatState {
   const { user } = useAuth();
+  // Nothing goes to the AI until the member has agreed for this feature.
+  const consented = useFeatureConsent("ai-charger-compat");
   const fn = useServerFn(getChargerCompatibility);
   const ids = (hosts ?? []).map((h) => h.host_id).join(",");
   const q = useQuery({
     queryKey: ["charger-compat", user?.id, ids, hosts, garageCarId, chargingVehicleKey(vehicle ?? null), connector],
-    enabled: !!user && !!hosts?.length && (!!garageCarId || (!!vehicle?.make.trim() && !!vehicle.model.trim())),
+    enabled: consented && !!user && !!hosts?.length && (!!garageCarId || (!!vehicle?.make.trim() && !!vehicle.model.trim())),
     staleTime: 10 * 60_000,
     retry: false,
     queryFn: () =>

@@ -25,6 +25,7 @@ import {
   saveMyPrefs,
 } from "@/lib/suggestedSwaps";
 import { readSwapWordingWithAi } from "@/lib/swapWantsAi.functions";
+import { ConsentGate } from "@/components/FeatureConsent";
 
 // The owner's own live swap advert: check what we read from "What would you
 // swap for?", then see up to three possible swaps where each car is one the
@@ -300,15 +301,19 @@ function PrefsEditor({
         </Button>
       </form>
       {!p.wants.length && swapWanted?.trim() && (
-        <button
-          type="button"
-          className="flex items-center gap-1.5 text-xs font-semibold text-primary"
-          disabled={ai.isPending}
-          onClick={() => ai.mutate()}
-        >
-          <Sparkles className="size-3.5" />{" "}
-          {ai.isPending ? "Reading…" : "Ask AI to read my wording"}
-        </button>
+        <ConsentGate feature="ai-swap-wording" onConfirmed={() => ai.mutate()}>
+          {(open) => (
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-1.5 text-xs font-semibold text-primary"
+              disabled={ai.isPending}
+              onClick={open}
+            >
+              <Sparkles className="size-3.5" />{" "}
+              {ai.isPending ? "Reading…" : "Ask AI to read my wording"}
+            </button>
+          )}
+        </ConsentGate>
       )}
       {skipped.length > 0 && (
         <p className="text-xs text-muted-foreground">

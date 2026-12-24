@@ -58,10 +58,11 @@ function PrivacyPage() {
             <strong>Messages</strong> you send to other members.
           </li>
           <li>
-            <strong>Location — only when you choose:</strong> if you tap "Use my location" or
-            "Near me", we use your device's location, rounded to about 1 km. We never track your
-            location in the background. Your browser will ask permission first, and you can enter
-            a postcode or town instead.
+            <strong>Location — only when you choose:</strong> if you tap "Use my location" or "Near
+            me", we use your device's location, rounded to about 1 km on your device before it is
+            sent (for example to find fuel prices or chargers near you). We never track your
+            location in the background. Your browser will ask permission first, and you can enter a
+            postcode or town instead.
           </li>
           <li>
             <strong>Find a car business — optional location:</strong> when you tap "Use my
@@ -94,7 +95,9 @@ function PrivacyPage() {
             point rounded to about 1 km, plus your charger details. Drivers only see a distance band
             such as "2–5 mi". If you approve a request, the meeting place you type is shown to that
             driver only and deleted after 4 hours. When you search for a charger, your location is
-            rounded and not stored. You can pause or delete your details at any time.
+            rounded to about 1 km and not stored. If a driver chooses the AI compatibility check,
+            your charger details and notes are sent to our AI provider for that check. You can pause
+            or delete your details at any time.
           </li>
           <li>
             <strong>Charger reports — only if you send one:</strong> which public charger it was,
@@ -110,10 +113,10 @@ function PrivacyPage() {
           <li>
             <strong>Buy &amp; Sell:</strong> if you add a postcode or use your location for an
             advert we keep only the first half (e.g. LS6) and its rough centre, to show buyers how
-            far away it is. Offers
-            you make or receive are only seen by you and the other person. Saved searches are
-            private to you. If a seller marks you as the buyer, you can leave a public review of the
-            seller. The postcode you use to search "near me" stays on your device.
+            far away it is. Offers you make or receive are only seen by you and the other person.
+            Saved searches are private to you. If a seller marks you as the buyer, you can leave a
+            public review of the seller. The postcode you use to search "near me" stays on your
+            device.
           </li>
           <li>
             <strong>Consents:</strong> which version of our Terms and this policy you agreed to,
@@ -140,10 +143,10 @@ function PrivacyPage() {
             <strong>Visit counts:</strong> we count which parts of RevMate are used, where visits
             came from (for example TikTok or Facebook), how many pages were opened and for how long,
             whether the visitor was signed in, and how many people take each step on an advert (such
-            as tapping Make an offer), without recording which advert or who. Each open tab gets a random number that is never
-            stored on your device and isn't linked to your account, name or IP address, and these
-            counts are deleted after 90 days. This is in our legitimate interest in improving
-            RevMate, and no outside analytics company is involved.
+            as tapping Make an offer), without recording which advert or who. Each open tab gets a
+            random number that is never stored on your device and isn't linked to your account, name
+            or IP address, and these counts are deleted after 90 days. This is in our legitimate
+            interest in improving RevMate, and no outside analytics company is involved.
           </li>
           <li>
             <strong>TikTok Pixel:</strong> only if you allow ad cookies, TikTok receives information
@@ -242,6 +245,16 @@ function PrivacyPage() {
           <li>
             Anthropic — only if you use "Ask RevMate AI" in Fix a problem: your answers, the car and
             anything you type are sent to generate the diagnosis. Don't include personal details.
+          </li>
+          <li>
+            The Lovable AI gateway, which uses OpenAI — only if you tap "Ask AI to read my wording"
+            on a swap advert (the wording, with phone numbers, emails, @handles and links taken out)
+            or choose the AI charger compatibility check (your car's details and the host's charger
+            details and notes).
+          </li>
+          <li>
+            Each AI feature asks before it sends anything the first time, and you can turn it off in
+            Settings → Privacy &amp; your data.
           </li>
         </ul>
         <p className="mt-2">

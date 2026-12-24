@@ -2,16 +2,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getAllFuelStations } from "@/lib/fuelFeeds";
 import { MAX_FUEL_RADIUS_KM, type FuelResponse } from "@/lib/fuelPrices";
 import { kmBetween } from "@/lib/evChargers";
+import { coarse } from "@/lib/coarseLocation";
 
 // Fuel stations and prices within `km` of a point, nearest first. The app
-// sends a point rounded to ~100 m; nothing about the caller is stored.
+// sends a point rounded to about 1 km, and it is rounded again here so an
+// older app or a hand-made request can't be more precise. Nothing about the
+// caller is stored or logged.
 export const Route = createFileRoute("/api/fuel-prices")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const lat = Number(url.searchParams.get("lat"));
-        const lng = Number(url.searchParams.get("lng"));
+        const { lat, lng } = coarse({
+          lat: Number(url.searchParams.get("lat")),
+          lng: Number(url.searchParams.get("lng")),
+        });
         const km = Math.min(Number(url.searchParams.get("km")) || 8, MAX_FUEL_RADIUS_KM);
         if (
           !Number.isFinite(lat) ||

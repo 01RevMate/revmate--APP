@@ -1,6 +1,7 @@
 // Fuel prices near you — shared types and the call to our own
 // /api/fuel-prices endpoint (src/routes/api.fuel-prices.ts), which reads
 // the retailers' open price feeds on the server.
+import { coarse } from "@/lib/coarseLocation";
 
 export type FuelType = "E10" | "E5" | "B7" | "SDV";
 
@@ -39,9 +40,11 @@ export async function fetchFuelPrices(
   km: number,
   signal?: AbortSignal,
 ): Promise<FuelResponse> {
+  // About 1 km, as the privacy policy says; the server rounds again.
+  const point = coarse({ lat, lng });
   const params = new URLSearchParams({
-    lat: lat.toFixed(3),
-    lng: lng.toFixed(3),
+    lat: point.lat.toFixed(2),
+    lng: point.lng.toFixed(2),
     km: String(Math.min(km, MAX_FUEL_RADIUS_KM)),
   });
   const res = await fetch(`/api/fuel-prices?${params}`, { signal: signal ?? null });

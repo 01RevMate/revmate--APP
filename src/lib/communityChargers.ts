@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchGarage } from "./garage";
 import { vehicleFuel } from "./evVehicle";
+import { coarse } from "@/lib/coarseLocation";
 
 /** True when the signed-in member has an electric car in their garage — used to put EV features first. */
 export function useOwnsEv(): boolean {
@@ -64,7 +65,13 @@ export async function fetchMyHost(userId: string): Promise<ChargerHost | null> {
 }
 
 export async function saveMyHost(host: ChargerHost) {
-  const { error } = await supabase.from("charger_hosts").upsert(host, { onConflict: "user_id" });
+  const point =
+    typeof host.lat === "number" && typeof host.lng === "number"
+      ? coarse({ lat: host.lat, lng: host.lng })
+      : null;
+  const { error } = await supabase
+    .from("charger_hosts")
+    .upsert(point ? { ...host, ...point } : host, { onConflict: "user_id" });
   if (error) throw error;
 }
 
@@ -90,9 +97,11 @@ export type NearbyHost = {
 };
 
 export async function findNearbyHosts(lat: number, lng: number, emergency: boolean) {
+  // Rounded on the phone too (the database also rounds), so a precise point never leaves it.
+  const point = coarse({ lat, lng });
   const { data, error } = await supabase.rpc("nearby_charger_hosts", {
-    p_lat: lat,
-    p_lng: lng,
+    p_lat: point.lat,
+    p_lng: point.lng,
     p_emergency: emergency,
   });
   if (error) throw error;

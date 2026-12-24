@@ -92,6 +92,7 @@ import { coverageLabel, whereLabel } from "@/lib/businessDiscovery";
 import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib/faultBusinesses";
 import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
+import { ConsentGate } from "@/components/FeatureConsent";
 
 const GEARBOX_CHOICES: Choice<Gearbox>[] = [
   { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
@@ -1068,15 +1069,19 @@ function DiagnosePage() {
                               placeholder="When it happens, sounds, smells, anything you've tried…"
                               className="w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[15px] shadow-none! outline-none"
                             />
-                            <button
-                              type="button"
-                              disabled={asking}
-                              onClick={() => void runAi([])}
-                              className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-[15px] font-semibold text-white disabled:opacity-60"
-                            >
-                              <Sparkles className="size-4" />
-                              {asking ? "Thinking…" : "Ask RevMate AI"}
-                            </button>
+                            <ConsentGate feature="ai-diagnose" onConfirmed={() => void runAi([])}>
+                              {(open) => (
+                                <button
+                                  type="button"
+                                  disabled={asking}
+                                  onClick={open}
+                                  className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-[15px] font-semibold text-white disabled:opacity-60"
+                                >
+                                  <Sparkles className="size-4" />
+                                  {asking ? "Thinking…" : "Ask RevMate AI"}
+                                </button>
+                              )}
+                            </ConsentGate>
                           </div>
                         )}
                       </>

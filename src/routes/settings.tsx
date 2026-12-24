@@ -40,6 +40,7 @@ import { useLaunchKitFeature } from "@/lib/launch";
 import { useEngagementFeatures, usePushFeature } from "@/lib/features";
 import { NotificationSettingsForm } from "@/components/NotificationSettingsForm";
 import { PrivacyDataSettings } from "@/components/PrivacyDataSettings";
+import { AiConsentSettings } from "@/components/FeatureConsent";
 import { ChangePasswordRow, DeleteAccountRow } from "@/components/AccountSecurity";
 import { APP_VERSION } from "@/lib/changelog";
 import { fetchBlockedProfiles, unblockProfile } from "@/lib/moderation";
@@ -319,13 +320,16 @@ function SettingsPage() {
       id: "privacy",
       group: "Privacy & safety",
       title: "Privacy & your data",
-      blurb: "Your area, ads and your data",
+      blurb: "Your area, ads, AI features and your data",
       icon: Lock,
       content: (
         <Section>
           <PrivacyDataSettings userId={user.id} email={user.email} />
           <div className="mt-4">
             <AdsConsentSetting />
+          </div>
+          <div className="mt-4">
+            <AiConsentSettings />
           </div>
         </Section>
       ),

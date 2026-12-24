@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Privacy: when you use your location for fuel prices or community chargers, only a point rounded to about 1 km now leaves your phone, as the privacy policy says. Each AI feature (Ask RevMate AI, reading your swap wording, the charger compatibility check) now asks before it sends anything the first time, and you can turn each one off in Settings → Privacy & your data.",
       "Posting a swap and sending a swap invitation are clearer: tap your car first, and the Make, Model, Year and Mileage boxes only appear once you've picked it or tapped My car isn't here, so nothing looks filled in before you've chosen.",
       "Tapping Swap with my car, Make an offer or Message on an advert before you've joined now brings you straight back to that advert after signing up, with the form already open (the welcome waits until you move on).",
       "Buy & Sell has a For sale filter for cars (For sale and Sale or swap, not swap-only), and links like revmate.co.uk/marketplace?type=car&sale=true open with it already on. Visitors from a shared link can browse and open adverts without an account, and signing up from an advert brings them straight back to it.",
