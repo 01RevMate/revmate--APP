@@ -19,12 +19,12 @@ import {
 const NOUN: Record<ReportTarget, string> = {
   profile: "profile",
   comment: "comment",
-  story: "story",
+  story: "Pit Stop",
 };
 const REASONS = Object.keys(REASON_LABELS) as ReportReason[];
 
 /**
- * Report a profile, comment or story (SQL 0117). Only the reason and the
+ * Report a profile, comment or Pit Stop (story, SQL 0117). Only the reason and the
  * reporter's own words are sent; who's being reported is worked out by the
  * database. Optionally blocks them too, using the existing block list.
  */

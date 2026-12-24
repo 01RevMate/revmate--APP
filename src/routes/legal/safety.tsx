@@ -93,12 +93,18 @@ function SafetyPage() {
           <li>Posts: use Report on the post.</li>
           <li>Listings and sellers: use "Report seller" on the listing.</li>
           <li>
-            Members: open their profile and tap Block, so they can't see your posts or message you.
+            Members: open their profile and use Report or Block. Blocking stops them seeing your
+            posts or messaging you.
+          </li>
+          <li>Comments: use Report on the comment.</li>
+          <li>Pit Stops: tap the flag at the top of the Pit Stop.</li>
+          <li>
+            Chats: open the chat's menu to block or report the member. Your messages aren't sent
+            with the report.
           </li>
           <li>In groups, moderators can also remove posts and ban members.</li>
           <li>
-            Anything else, including comments and messages: email{" "}
-            {operatorValue(OPERATOR.contactEmail)} with a link or screenshot.
+            Anything else: email {operatorValue(OPERATOR.contactEmail)} with a link or screenshot.
           </li>
         </ul>
         <p className="mt-2">
