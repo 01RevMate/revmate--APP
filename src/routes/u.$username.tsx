@@ -1,4 +1,5 @@
 import { LoadProblem } from "@/components/LoadProblem";
+import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ProfileProgress } from "@/components/ProfileProgress";
 import { profileSteps } from "@/lib/profileProgress";
@@ -86,6 +87,9 @@ function GarageProfilePage() {
     data: profile,
     isLoading,
     refetch: refetchProfile,
+    isError: profileError,
+    isPending: profilePending,
+    fetchStatus: profileFetchStatus,
   } = useQuery({
     queryKey: ["profile-by-username", username],
     queryFn: () => fetchProfileByUsername(username),
@@ -195,8 +199,19 @@ function GarageProfilePage() {
     return <ProfileSkeleton />;
   }
 
-  if (profile === undefined) {
+  if (
+    profile === undefined &&
+    loadFailed({
+      isError: profileError,
+      isPending: profilePending,
+      fetchStatus: profileFetchStatus,
+    })
+  ) {
     return <LoadProblem what="this profile" onRetry={refetchProfile} />;
+  }
+  // Not fetched yet (e.g. the server render): a skeleton, never "Not found".
+  if (profile === undefined && profilePending) {
+    return <ProfileSkeleton />;
   }
 
   if (!profile) {

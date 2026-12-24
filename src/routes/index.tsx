@@ -1,3 +1,4 @@
+import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { absoluteUrl, DEFAULT_DESCRIPTION, seo, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
 import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,6 +171,8 @@ function HomeContent() {
     data: pages,
     isLoading: feedLoading,
     error: feedError,
+    isPending: feedPending,
+    fetchStatus: feedFetchStatus,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -238,8 +241,12 @@ function HomeContent() {
   });
   const ads = adFree ? undefined : adsData;
   const isLoading = useMinSkeleton(feedLoading);
-  // With no connection the first load waits instead of failing.
-  const feedFailed = !!feedError || (!feedLoading && !pages);
+  // With no connection the first load waits (paused) instead of failing.
+  const feedFailed = loadFailed({
+    isError: !!feedError,
+    isPending: feedPending,
+    fetchStatus: feedFetchStatus,
+  });
   const feedWithAds = useMemo(() => {
     type Item = (typeof feedItems)[number] | { kind: "ad"; ad: AdForMe };
     if (!ads?.length) return feedItems as Item[];

@@ -1,4 +1,5 @@
 import { LoadProblem } from "@/components/LoadProblem";
+import { loadFailed } from "@/lib/loadState";
 import { isBreaking, useBreakingFeature } from "@/lib/breaking";
 import { useEffect, useMemo, useState } from "react";
 import { isSaleCapable } from "@/lib/dealIntent";
@@ -210,6 +211,9 @@ function MarketplacePage() {
     data: listings,
     isLoading: listingsLoading,
     refetch: refetchListings,
+    isError: listingsError,
+    isPending: listingsPending,
+    fetchStatus: listingsFetchStatus,
   } = useQuery({
     queryKey: ["listings", "market"],
     queryFn: fetchMarketListings,
@@ -787,7 +791,12 @@ function MarketplacePage() {
         </div>
       )}
 
-      {!isLoading && !listings && <LoadProblem what="the adverts" onRetry={refetchListings} />}
+      {loadFailed({
+        isError: listingsError,
+        isPending: listingsPending,
+        fetchStatus: listingsFetchStatus,
+      }) &&
+        !listings && <LoadProblem what="the adverts" onRetry={refetchListings} />}
 
       {!isLoading && listings && visible.length === 0 && (
         <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
