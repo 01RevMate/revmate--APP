@@ -1,6 +1,6 @@
 import { BusinessAccountSettings } from "@/components/BusinessAccountSettings";
 import { PushLimits } from "@/components/PushLimits";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -50,10 +50,12 @@ import { Button } from "@/components/ui/button";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
 
 export const Route = createFileRoute("/settings")({
-  validateSearch: (search: Record<string, unknown>): { section?: string } =>
-    typeof search["section"] === "string" && search["section"]
+  validateSearch: (search: Record<string, unknown>): { section?: string; confirm?: "delete" } => ({
+    ...(typeof search["section"] === "string" && search["section"]
       ? { section: search["section"].slice(0, 30) }
-      : {},
+      : {}),
+    ...(search["confirm"] === "delete" ? { confirm: "delete" as const } : {}),
+  }),
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
@@ -75,7 +77,9 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { section } = Route.useSearch();
+  const search = Route.useSearch();
+  const { section } = search;
+  const navigate = useNavigate();
   const { user, loading } = useAuth();
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
@@ -211,7 +215,18 @@ function SettingsPage() {
           <Section title="Password and account">
             <div className="space-y-2">
               <ChangePasswordRow email={user.email} />
-              <DeleteAccountRow email={user.email} />
+              <DeleteAccountRow
+                email={user.email}
+                user={user}
+                confirmReturn={search.confirm === "delete"}
+                onConfirmReturnSeen={() =>
+                  void navigate({
+                    to: "/settings",
+                    search: section ? { section } : {},
+                    replace: true,
+                  })
+                }
+              />
             </div>
           </Section>
         </>

@@ -1,9 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ChevronRight, Eye, EyeOff, KeyRound, Loader2, Trash2 } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import {
+  hasPassword,
+  isReauthError,
+  markDeleteReauth,
+  signedInRecently,
+  takeDeleteReauth,
+} from "@/lib/reauth";
 import {
   Dialog,
   DialogContent,
@@ -199,7 +208,18 @@ export function ChangePasswordRow({ email }: { email: string | undefined }) {
   );
 }
 
-export function DeleteAccountRow({ email }: { email: string | undefined }) {
+export function DeleteAccountRow({
+  email,
+  user,
+  confirmReturn = false,
+  onConfirmReturnSeen,
+}: {
+  email: string | undefined;
+  user: Pick<User, "id" | "app_metadata" | "identities"> | null;
+  /** Back from "Confirm with Google" (settings?section=account&confirm=delete). */
+  confirmReturn?: boolean;
+  onConfirmReturnSeen?: () => void;
+}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { available } = useAccountConsents();
@@ -207,12 +227,38 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
   const [password, setPassword] = useState("");
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const ready = !!password && typed.trim().toUpperCase() === "DELETE";
+  // Google-only members: has this session just been confirmed with Google?
+  const [fresh, setFresh] = useState(false);
+  const usesPassword = hasPassword(user);
+  const ready = (usesPassword ? !!password : fresh) && typed.trim().toUpperCase() === "DELETE";
+
+  async function checkFresh() {
+    const { data } = await supabase.auth.getSession();
+    setFresh(signedInRecently(data.session?.access_token));
+  }
+
+  // Back from Google: reopen the dialog, but only for the person who asked.
+  useEffect(() => {
+    if (!confirmReturn || !user) return;
+    const asked = takeDeleteReauth();
+    onConfirmReturnSeen?.();
+    if (asked === null) return;
+    if (asked !== user.id) {
+      toast.error(
+        "You came back signed in to a different Google account, so nothing was deleted. Check which account you're using.",
+        { duration: 12000 },
+      );
+      return;
+    }
+    void checkFresh().then(() => setOpen(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmReturn, user?.id]);
 
   if (!available) return null;
 
   function reset(next: boolean) {
     setOpen(next);
+    if (next && !usesPassword) void checkFresh();
     if (!next) {
       setPassword("");
       setTyped("");
@@ -221,12 +267,15 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
 
   async function remove(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !ready) return;
+    if (!ready || !user) return;
     setDeleting(true);
     try {
-      if (!(await passwordIsRight(email, password))) {
-        toast.error("That password isn't right.");
-        return;
+      if (usesPassword) {
+        // Signing in with the password is the fresh sign-in the server asks for.
+        if (!email || !(await passwordIsRight(email, password))) {
+          toast.error("That password isn't right.");
+          return;
+        }
       }
       await deleteMyAccount();
       await supabase.auth.signOut();
@@ -234,7 +283,21 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
       toast.success("Your account and data have been deleted.");
       navigate({ to: "/" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't delete your account.");
+      // Supabase returns plain error objects (not Error instances) for RPC refusals.
+      const message =
+        typeof (err as { message?: unknown })?.message === "string"
+          ? (err as { message: string }).message
+          : "";
+      if (isReauthError(message)) {
+        setFresh(false);
+        toast.error(
+          usesPassword
+            ? "Please enter your password again, then delete."
+            : "Please confirm with Google again, then delete. It's only valid for a few minutes.",
+        );
+      } else {
+        toast.error(message || "Couldn't delete your account.");
+      }
     } finally {
       setDeleting(false);
     }
@@ -278,7 +341,26 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
             </p>
           </div>
           <form onSubmit={remove} className="space-y-4">
-            <CurrentPassword label="Your password" value={password} onChange={setPassword} />
+            {usesPassword ? (
+              <CurrentPassword label="Your password" value={password} onChange={setPassword} />
+            ) : fresh ? (
+              <p className="rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
+                Confirmed with Google. You can delete for the next few minutes.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  You sign in with Google, so confirm it&apos;s you with Google first. You&apos;ll
+                  come straight back here.
+                </p>
+                <div onClickCapture={() => user && markDeleteReauth(user.id)}>
+                  <GoogleSignInButton
+                    redirect="/settings?section=account&confirm=delete"
+                    onSignedIn={() => void checkFresh()}
+                  />
+                </div>
+              </div>
+            )}
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Type DELETE to confirm</span>
               <input

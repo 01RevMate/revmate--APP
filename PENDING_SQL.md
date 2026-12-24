@@ -11,7 +11,21 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-Nothing pending.
+### 69. Deleting an account needs a recent sign-in — `sql-to-run/69_delete_reauth.sql`
+
+`public.delete_my_account()` now refuses unless the session was started by a
+real sign-in in the last 15 minutes (read from the token's signed `amr`;
+refreshed tokens keep the original time). Adds `private.signed_in_recently`
+(not callable by app users). Needs the app change on branch
+`claude/delete-reauth` (Google-only members confirm with Google; password
+members type their password as before). Older app versions keep working:
+they check the password, which is a fresh sign-in. Tested in a disposable
+database (`tests/delete-reauth.test.ts`).
+
+Before running, check the live function still matches 0040 (read-only):
+`SELECT pg_get_functiondef('public.delete_my_account()'::regprocedure);`
+It should only check `auth.uid()` and call `private.delete_account(actor)`.
+Rollback: `drizzle/migrations/0115_delete_reauth_down.sql`.
 
 ## Applied
 

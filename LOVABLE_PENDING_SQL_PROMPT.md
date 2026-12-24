@@ -262,3 +262,11 @@ record at `sql-to-run/applied/67_breaking.sql`; rollback is
 Already run once and verified. Do not run it again. The file is kept for the
 record at `sql-to-run/applied/68_moderation_whitespace.sql`; rollback is
 `drizzle/migrations/0114_moderation_whitespace_down.sql`.
+
+## Prompt E12 — Delete account needs a recent sign-in (step 69) — NOT YET APPROVED
+
+Wait for Vale's review, a real preview sign-in test, and Jordan's approval.
+First run the read-only check in `PENDING_SQL.md` (step 69). Then: Lovable
+Cloud → Database → SQL editor, paste `sql-to-run/69_delete_reauth.sql`,
+press Run. Rollback: `drizzle/migrations/0115_delete_reauth_down.sql`.
+
