@@ -302,8 +302,9 @@ export function NotificationCenter() {
   const notifications = useMemo(() => uniqueById((pages?.pages ?? []).flat()), [pages]);
   const reachedLimit = (pages?.pages.length ?? 0) >= MAX_PAGES && !hasNextPage;
   // How many unread rows exist in total, so unread items older than what's
-  // loaded still count and "all caught up" is never shown wrongly.
-  const { data: unreadTotal = 0 } = useQuery({
+  // loaded still count and "all caught up" is never shown wrongly. If this
+  // count fails, it's "unknown" (not 0): we never claim all caught up then.
+  const unreadCount = useQuery({
     queryKey: ["notifications", userId, "unread-count"],
     enabled: !!userId,
     refetchInterval: 15000,
@@ -361,12 +362,25 @@ export function NotificationCenter() {
   // going to another page (including the browser's Back).
   const location = useRouterState({ select: (s) => s.location.href });
   useEffect(() => setOpen(false), [userId, location]);
+  // Older pages are refreshed only while Activity is open: on close, keep
+  // just the newest page so background polling is one small request.
+  useEffect(() => {
+    if (open || !userId) return;
+    client.setQueryData<{ pages: unknown[]; pageParams: unknown[] }>(
+      ["notifications", userId],
+      (d) =>
+        d && d.pages.length > 1
+          ? { pages: d.pages.slice(0, 1), pageParams: d.pageParams.slice(0, 1) }
+          : d,
+    );
+  }, [open, userId, client]);
 
   const list = notifications as NotificationWithContext[];
   // Count bundles, not raw rows, so 12 likes on one post is one badge tick;
   // unread rows older than what's loaded are added one each.
   const loadedUnreadRows = list.filter((n) => !n.read_at).length;
-  const olderUnread = Math.max(0, unreadTotal - loadedUnreadRows);
+  const unreadKnown = unreadCount.data !== undefined && !unreadCount.isError;
+  const olderUnread = unreadKnown ? Math.max(0, unreadCount.data! - loadedUnreadRows) : 0;
   const unread = unreadBundles(list) + olderUnread;
 
   const trigger = (
@@ -393,6 +407,8 @@ export function NotificationCenter() {
       userId={userId}
       list={list}
       olderUnread={olderUnread}
+      unreadKnown={unreadKnown}
+      retryCount={() => void unreadCount.refetch()}
       more={hasNextPage ? { loading: isFetchingNextPage, load: () => void fetchNextPage() } : null}
       reachedLimit={reachedLimit}
       loading={isLoading}
@@ -449,6 +465,8 @@ function ActivityPanel({
   userId,
   list,
   olderUnread,
+  unreadKnown,
+  retryCount,
   more,
   reachedLimit,
   loading,
@@ -460,6 +478,8 @@ function ActivityPanel({
   userId: string;
   list: NotificationWithContext[];
   olderUnread: number;
+  unreadKnown: boolean;
+  retryCount: () => void;
   more: { loading: boolean; load: () => void } | null;
   reachedLimit: boolean;
   loading: boolean;
@@ -584,7 +604,8 @@ function ActivityPanel({
           ref={markAllRef}
           type="button"
           onClick={markAll}
-          disabled={(!unread && !olderUnread) || marking}
+          // If we couldn't check for older unread items, still allow it.
+          disabled={(unreadKnown && !unread && !olderUnread) || marking}
           className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-primary hover:bg-accent disabled:text-muted-foreground disabled:hover:bg-transparent"
         >
           {marking ? (
@@ -673,17 +694,32 @@ function ActivityPanel({
               <Bell className="size-6 text-muted-foreground" />
             </span>
             <p className="text-[15px] font-semibold">
-              {filter === "unread" && olderUnread > 0
-                ? "Your unread items are further back"
-                : filter === "unread"
-                  ? "You're all caught up"
-                  : filter === "all"
-                    ? "Nothing here yet"
-                    : "Nothing in this section"}
+              {filter === "unread" && !unreadKnown
+                ? "No unread items in what's loaded"
+                : filter === "unread" && olderUnread > 0
+                  ? "Your unread items are further back"
+                  : filter === "unread"
+                    ? "You're all caught up"
+                    : filter === "all"
+                      ? "Nothing here yet"
+                      : "Nothing in this section"}
             </p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              Messages, offers, replies and updates about your cars will show here.
-            </p>
+            {filter === "unread" && !unreadKnown ? (
+              <p className="max-w-xs text-sm text-muted-foreground">
+                We couldn't check for older unread items.{" "}
+                <button
+                  type="button"
+                  onClick={retryCount}
+                  className="min-h-11 font-semibold text-primary underline"
+                >
+                  Try again
+                </button>
+              </p>
+            ) : (
+              <p className="max-w-xs text-sm text-muted-foreground">
+                Messages, offers, replies and updates about your cars will show here.
+              </p>
+            )}
           </div>
         )}
         {!loading &&

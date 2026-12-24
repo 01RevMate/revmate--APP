@@ -268,3 +268,22 @@ describe("external update rows and filters", () => {
     expect(c).toContain("useEffect(() => setOpen(false), [userId, location]);");
   });
 });
+
+describe("unread count unknown and polling", () => {
+  test("a failed or missing count is unknown, never 'all caught up'", () => {
+    expect(c).toContain(
+      "const unreadKnown = unreadCount.data !== undefined && !unreadCount.isError;",
+    );
+    expect(c).toMatch(
+      /filter === "unread" && !unreadKnown\s*\? "No unread items in what's loaded"/,
+    );
+    expect(c).toContain("We couldn't check for older unread items.");
+    // Mark all read stays available when unknown.
+    expect(c).toContain("disabled={(unreadKnown && !unread && !olderUnread) || marking}");
+  });
+  test("older pages are dropped from the cache when Activity closes", () => {
+    expect(c).toMatch(
+      /if \(open \|\| !userId\) return;[\s\S]*?pages: d\.pages\.slice\(0, 1\), pageParams: d\.pageParams\.slice\(0, 1\)/,
+    );
+  });
+});
