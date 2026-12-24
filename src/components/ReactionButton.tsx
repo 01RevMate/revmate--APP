@@ -158,7 +158,9 @@ export function ReactionButton({
           setPickerOpen(true);
         }}
         disabled={busy}
-        aria-label={liked ? "Remove your reaction" : "Like"}
+        // One stable name; "pressed" says whether you've reacted. The count is
+        // spoken here only when it's shown inside this button.
+        aria-label={!enabled && likesCount > 0 ? `Like, ${likesCount}` : "Like"}
         aria-pressed={liked}
         title={enabled ? "Tap to like · press and hold for more reactions" : undefined}
         style={{ WebkitTouchCallout: "none", touchAction: "manipulation" }}
