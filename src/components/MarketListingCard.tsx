@@ -91,7 +91,7 @@ export function MarketListingCard({
   const photoCount = listing.photos?.length ?? 0;
 
   return (
-    <div className="h-full">
+    <div className="relative h-full">
       <Link
         to="/marketplace/$listingId"
         params={{ listingId: listing.id }}
@@ -162,23 +162,6 @@ export function MarketListingCard({
               <CarConditionBadge condition={condition} className="absolute bottom-1.5 left-1.5" />
             ) : null;
           })()}
-          {canWatch && !isMine && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onToggleWatch();
-              }}
-              aria-label={watched ? "Remove from watchlist" : "Add to watchlist"}
-              className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform active:scale-90"
-            >
-              <Heart
-                className={`size-4 ${watched ? "text-red-500" : ""}`}
-                fill={watched ? "currentColor" : "none"}
-              />
-            </button>
-          )}
           {photoCount > 1 && (
             <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">
               <Camera className="size-3" /> {photoCount}
@@ -241,6 +224,20 @@ export function MarketListingCard({
           </div>
         </div>
       </Link>
+      {/* Beside the link, not inside it, so each can be reached on its own. */}
+      {canWatch && !isMine && (
+        <button
+          type="button"
+          onClick={onToggleWatch}
+          aria-label={watched ? "Remove from watchlist" : "Add to watchlist"}
+          className="absolute right-[7px] top-[7px] flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform active:scale-90"
+        >
+          <Heart
+            className={`size-4 ${watched ? "text-red-500" : ""}`}
+            fill={watched ? "currentColor" : "none"}
+          />
+        </button>
+      )}
     </div>
   );
 }
