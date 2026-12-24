@@ -256,3 +256,11 @@ Run `sql-to-run/66_push_prefs.sql` in the SQL editor exactly as written. It adds
 Already run once and verified. Do not run it again. The file is kept for the
 record at `sql-to-run/applied/67_breaking.sql`; rollback is
 `drizzle/migrations/0113_breaking_down.sql`.
+
+## Prompt E11 — Protect Posts whitespace fix (step 68) — NOT YET APPROVED
+
+Wait for Vale's review and Jordan's approval. First run the read-only check
+in `PENDING_SQL.md` (step 68). Then: Lovable Cloud → Database → SQL editor,
+paste `sql-to-run/68_moderation_whitespace.sql`, press Run. Rollback:
+`drizzle/migrations/0114_moderation_whitespace_down.sql`.
+
