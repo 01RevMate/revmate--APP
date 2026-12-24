@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BellRing, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
 import { usePushFeature } from "@/lib/features";
 import {
   disablePush,
@@ -60,7 +61,7 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex min-h-11 items-center justify-between gap-4">
       <p className="flex items-start gap-2 text-sm">
         <BellRing className="mt-0.5 size-4 shrink-0 text-primary" />
         <span>
@@ -68,19 +69,13 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
           closed.
         </span>
       </p>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={!!enabled}
-        aria-label="Phone notifications"
-        onClick={toggle}
+      <Switch
+        checked={!!enabled}
+        onCheckedChange={() => void toggle()}
         disabled={busy || enabled === null}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${enabled ? "bg-primary" : "bg-muted-foreground/30"}`}
-      >
-        <span
-          className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${enabled ? "translate-x-[22px]" : "translate-x-0.5"}`}
-        />
-      </button>
+        aria-busy={busy}
+        aria-label="Phone notifications"
+      />
     </div>
   );
 }
