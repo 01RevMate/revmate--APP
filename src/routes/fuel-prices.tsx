@@ -45,7 +45,8 @@ export const Route = createFileRoute("/fuel-prices")({
       { property: "og:title", content: "Fuel prices near you — RevMate" },
       {
         property: "og:description",
-        content: "Live petrol and diesel prices at UK forecourts near you, cheapest first, with directions. Free.",
+        content:
+          "Live petrol and diesel prices at UK forecourts near you, cheapest first, with directions. Free.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -198,8 +199,9 @@ function FuelPricesPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-3 py-4 sm:px-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xl font-bold tracking-tight sm:text-2xl">
+      {/* Wraps: on narrow phones or big text the tabs drop under the title. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ff9500] text-white">
             <Fuel className="size-5" />
           </span>
@@ -515,8 +517,8 @@ function FuelPricesPage() {
         {workingFeeds
           ? ` (${workingFeeds} retailer${workingFeeds === 1 ? "" : "s"} right now)`
           : ""}
-        , mostly supermarkets and big brands. Check the price at the pump; distances are as the
-        crow flies.
+        , mostly supermarkets and big brands. Check the price at the pump; distances are as the crow
+        flies.
       </p>
       <div className="mt-6">
         <DealsStrip placement="fuel" title="Save on motoring" />

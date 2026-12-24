@@ -318,7 +318,7 @@ export function NotificationCenter() {
       <PopoverTrigger asChild>
         <button
           aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-          className="relative flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+          className="tap-44 relative flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
         >
           <Bell className="size-5" />
           {unread > 0 && (

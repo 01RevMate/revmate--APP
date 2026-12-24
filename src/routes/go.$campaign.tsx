@@ -110,7 +110,7 @@ function CampaignPage() {
         }
         note={user ? undefined : "Takes a minute to join."}
         // Buying links show real cars straight away, before any sign-up.
-        extra={c.slug === "buy" ? <LiveCarStrip /> : undefined}
+        extra={c.slug === "buy" ? <LiveCarStrip bleed={5} /> : undefined}
       />
     );
   }

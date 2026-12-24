@@ -90,7 +90,7 @@ export function TopNav() {
             onClick={() => window.history.back()}
             aria-label="Go back"
             title="Go back"
-            className="hidden size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground md:flex"
+            className="tap-44 hidden size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground md:flex"
           >
             <ArrowLeft className="size-5" />
           </button>
@@ -119,7 +119,7 @@ export function TopNav() {
               search={signInRedirect ? { redirect: signInRedirect } : {}}
               aria-label="Sign in"
               title="Sign in"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="tap-44 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <UserRound className="size-5" />
             </Link>

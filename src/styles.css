@@ -1143,3 +1143,18 @@ html[data-rm-known] [data-guest-welcome] {
 @media (prefers-reduced-motion: reduce) {
   .pin-drop, .pin-ring, .panel-in { animation: none; }
 }
+
+/* A 44px touch target around a smaller-looking control (top-bar icons),
+ * without changing how it looks. */
+.tap-44 {
+  position: relative;
+}
+.tap-44::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}

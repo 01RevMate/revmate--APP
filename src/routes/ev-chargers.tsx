@@ -68,7 +68,8 @@ export const Route = createFileRoute("/ev-chargers")({
       { property: "og:title", content: "EV charger map — RevMate" },
       {
         property: "og:description",
-        content: "Find public EV charging points across the UK. Search nearby rapid and ultra-rapid chargers, compare connectors and charging speeds, and get directions with RevMate.",
+        content:
+          "Find public EV charging points across the UK. Search nearby rapid and ultra-rapid chargers, compare connectors and charging speeds, and get directions with RevMate.",
       },
       { property: "og:url", content: "https://revmate.co.uk/ev-chargers" },
       { property: "og:type", content: "website" },
@@ -260,8 +261,9 @@ function EvChargersPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-3 py-4 sm:px-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xl font-bold tracking-tight sm:text-2xl">
+      {/* Wraps: on narrow phones or big text the List/Map tabs drop under the title. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="flex min-w-0 items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#34c759] text-white">
             <PlugZap className="size-5" />
           </span>
@@ -605,8 +607,8 @@ function EvChargersPage() {
           </>
         )}
         , mapped by volunteers. Distances are as the crow flies. Driver reports show what RevMate
-        members saw recently, not live status — check the operator's app before a long trip. Your location
-        stays on your phone.
+        members saw recently, not live status — check the operator's app before a long trip. Your
+        location stays on your phone.
       </p>
       <div className="mt-6">
         <DealsStrip placement="ev_chargers" title="Charging deals" />

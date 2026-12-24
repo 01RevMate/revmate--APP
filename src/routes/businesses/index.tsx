@@ -175,9 +175,9 @@ function BusinessesPage() {
           onChange={(e) => setArea(e.target.value)}
           placeholder="Town or postcode area, e.g. LS6"
           aria-label="Area"
-          className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
         />
-        <button className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+        <button className="shrink-0 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           Search
         </button>
       </form>

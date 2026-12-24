@@ -100,7 +100,10 @@ export function ImageCropperDialog({
     const drag = dragRef.current;
     if (!drag || drag.id !== e.pointerId) return;
     setOffset(
-      clamp({ x: drag.base.x + (e.clientX - drag.startX), y: drag.base.y + (e.clientY - drag.startY) }),
+      clamp({
+        x: drag.base.x + (e.clientX - drag.startX),
+        y: drag.base.y + (e.clientY - drag.startY),
+      }),
     );
   }
 
@@ -192,13 +195,18 @@ export function ImageCropperDialog({
         </div>
 
         <div className="flex items-center gap-3">
-          <RotateCcw
-            className="size-4 shrink-0 cursor-pointer text-muted-foreground"
+          <button
+            type="button"
+            aria-label="Reset zoom"
+            disabled={!img || saving}
             onClick={() => {
               setZoom(1);
               setOffset({ x: 0, y: 0 });
             }}
-          />
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <RotateCcw className="size-4" aria-hidden />
+          </button>
           <Slider
             value={[zoom]}
             min={1}
@@ -210,11 +218,12 @@ export function ImageCropperDialog({
           />
         </div>
 
-        <DialogFooter className="flex-row justify-between gap-2 sm:justify-between">
+        {/* Wraps on narrow phones and big text instead of squashing the buttons. */}
+        <DialogFooter className="flex-row flex-wrap justify-between gap-2 sm:justify-between sm:space-x-0">
           <Button type="button" variant="ghost" onClick={onPickAnother} disabled={saving}>
             Choose another
           </Button>
-          <div className="flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
               Cancel
             </Button>

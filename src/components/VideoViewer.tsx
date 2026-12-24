@@ -30,17 +30,25 @@ export function VideoViewer({
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const controlsRef = useRef<HTMLDivElement>(null);
 
   function showControls() {
     setControlsVisible(true);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setControlsVisible(false), 2500);
+    hideTimer.current = window.setTimeout(() => {
+      // Keyboard users keep the controls while they're focused on one.
+      if (controlsRef.current?.contains(document.activeElement)) return;
+      setControlsVisible(false);
+    }, 2500);
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === " ") {
+      showControls();
+      // Space on a focused control (mute, seek…) does that control's job.
+      const t = e.target as HTMLElement | null;
+      if (e.key === " " && !t?.closest("button, input")) {
         e.preventDefault();
         togglePlay();
       }
@@ -112,20 +120,24 @@ export function VideoViewer({
         </button>
       )}
 
+      {/* Hidden controls are inert: no taps, no focus, hidden from screen
+          readers, so they can't catch a tap meant for the video. */}
       <div
-        className={`pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-300 ${controlsVisible ? "opacity-100" : "opacity-0"}`}
+        ref={controlsRef}
+        inert={!controlsVisible}
+        className={`pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-300 motion-reduce:transition-none ${controlsVisible ? "opacity-100 [&_button]:pointer-events-auto [&_input]:pointer-events-auto" : "opacity-0"}`}
       >
         <div className="flex justify-end bg-gradient-to-b from-black/60 to-transparent p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close video"
-            className="pointer-events-auto flex size-10 items-center justify-center rounded-full bg-black/50 text-white"
+            className="flex size-11 items-center justify-center rounded-full bg-black/50 text-white"
           >
             <X className="size-5" />
           </button>
         </div>
-        <div className="bg-gradient-to-t from-black/70 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 text-white">
+        <div className="bg-gradient-to-t from-black/70 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 text-white">
           <input
             type="range"
             min={0}
@@ -138,14 +150,14 @@ export function VideoViewer({
               showControls();
             }}
             aria-label="Seek"
-            className="pointer-events-auto h-1 w-full cursor-pointer accent-white"
+            className="h-8 w-full cursor-pointer accent-white"
           />
           <div className="mt-2 flex items-center gap-3">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={playing ? "Pause" : "Play"}
-              className="pointer-events-auto"
+              className="-ml-2.5 flex size-11 items-center justify-center"
             >
               {playing ? (
                 <Pause className="size-6" fill="currentColor" />
@@ -160,7 +172,7 @@ export function VideoViewer({
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? "Turn sound on" : "Mute"}
-              className="pointer-events-auto ml-auto"
+              className="-mr-2.5 ml-auto flex size-11 items-center justify-center"
             >
               {muted ? <VolumeX className="size-6" /> : <Volume2 className="size-6" />}
             </button>

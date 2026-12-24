@@ -121,7 +121,7 @@ export function MobileMenu() {
       <SheetTrigger asChild>
         <button
           aria-label="Open menu"
-          className="relative flex size-9 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent md:hidden"
+          className="tap-44 relative flex size-9 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-accent md:hidden"
         >
           <Menu className="size-5" />
         </button>
