@@ -11,23 +11,13 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 68. Protect Posts whitespace fix — `sql-to-run/68_moderation_whitespace.sql`
-
-Fixes the post filter's text clean-up, which used a pattern that never matched
-spaces, so a blocked phrase typed with a double space, tab, new line,
-non-breaking space or zero-width character got through (and repeat posts with
-extra spaces weren't caught as duplicates). Adds one helper,
-`private.normalize_post_text`, and replaces `private.enforce_safe_post()`
-with the same rules and messages. No tables change; existing posts aren't
-touched. Tested in a disposable database (`tests/moderation-whitespace.test.ts`).
-
-Before running, check the live function still matches 0031 (read-only):
-`SELECT pg_get_functiondef('private.enforce_safe_post()'::regprocedure);`
-It should contain `regexp_replace(NEW.body, '\\s+', ' ', 'g')` and
-`protected_post_terms`. If it differs, stop: the rollback restores the 0031 copy.
-Rollback: `drizzle/migrations/0114_moderation_whitespace_down.sql`.
+Nothing pending.
 
 ## Applied
+
+### 68. Protect Posts whitespace fix — applied 2026-12-24
+
+Run once at 01:19 UK after a read-only check confirmed the live function matched 0031. Do not run again. File moved to `sql-to-run/applied/68_moderation_whitespace.sql`. Rollback: `drizzle/migrations/0114_moderation_whitespace_down.sql`.
 
 ### 67. Breaking cars — applied 2026-12-24
 
