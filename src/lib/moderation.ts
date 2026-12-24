@@ -222,3 +222,97 @@ export async function fetchAdminPushStatus(): Promise<Map<string, PushStatus> | 
   const rows = (data ?? []) as { member_id: string; devices: number; last_added: string }[];
   return new Map(rows.map((r) => [r.member_id, { devices: r.devices, lastAdded: r.last_added }]));
 }
+
+/* ---------- Profiles, comments and stories (SQL 0117) ---------- */
+
+export type ReportTarget = "profile" | "comment" | "story";
+
+export const REASON_LABELS: Record<ReportReason, string> = {
+  spam: "Spam",
+  scam: "Scam or suspicious offer",
+  sexual_spam: "Sexual spam or adult promotion",
+  harassment: "Harassment or bullying",
+  hate: "Hate speech",
+  dangerous: "Dangerous advice or behaviour",
+  off_topic: "Posted in the wrong place",
+  other: "Something else",
+};
+
+const looseRpc = supabase.rpc.bind(supabase) as unknown as (
+  fn: string,
+  args?: Record<string, unknown>,
+) => Promise<{ data: unknown; error: { message: string; code?: string } | null }>;
+
+/** The database works out who is being reported and checks you can see it. */
+export async function reportContent(
+  type: ReportTarget,
+  id: string,
+  reason: ReportReason,
+  details: string,
+): Promise<"reported" | "already"> {
+  const { data, error } = await looseRpc("report_content", {
+    p_type: type,
+    p_id: id,
+    p_reason: reason,
+    p_details: details.trim().slice(0, 500),
+  });
+  if (error) {
+    if (error.code === "PGRST202" || /report_content/.test(error.message))
+      throw new Error("Reporting this isn't available yet. Please try again later.");
+    // Hidden, private, ended or removed: the server gives the same answer as missing.
+    if (/^Not found$/i.test(error.message.trim()))
+      throw new Error(
+        "This can't be reported any more. It may have ended, been removed or be private.",
+      );
+    throw new Error(error.message.replace(/^.*?: /, "") || "Couldn't send the report");
+  }
+  return data === "already" ? "already" : "reported";
+}
+
+export type ContentReport = {
+  id: string;
+  target_type: ReportTarget;
+  target_id: string;
+  reason: ReportReason;
+  details: string;
+  status: "open" | "dismissed" | "actioned";
+  created_at: string;
+  reporter_username: string | null;
+  reported_user_id: string;
+  reported_username: string | null;
+  reported_status: string | null;
+  open_on_person: number;
+  item: {
+    text?: string;
+    /** Profiles: the existing username only. */
+    username?: string;
+    post_id?: string;
+    media_url?: string;
+    media_type?: string;
+    /** Set instead of any content once the item is no longer public. */
+    hidden?: HiddenReason;
+  } | null;
+};
+
+export type HiddenReason = "ended" | "removed" | "account" | "group" | "private";
+
+/** Why a reported item's preview is hidden from the admin queue. */
+export const HIDDEN_LABELS: Record<HiddenReason, string> = {
+  ended: "This Pit Stop has ended, so it isn't shown.",
+  removed: "The post it was on has been removed or hidden, so it isn't shown.",
+  account: "This account is no longer active, so it isn't shown.",
+  group: "It's now in a group, so it isn't shown here.",
+  private: "The post is no longer public, so it isn't shown.",
+};
+
+/** Admins only. Null when the SQL hasn't run yet. */
+export async function fetchContentReports(status: string): Promise<ContentReport[] | null> {
+  const { data, error } = await looseRpc("admin_content_reports", { p_status: status });
+  if (error) return null;
+  return (data ?? []) as ContentReport[];
+}
+
+export async function reviewContentReport(id: string, status: ContentReport["status"]) {
+  const { error } = await looseRpc("admin_review_content_report", { p_id: id, p_status: status });
+  if (error) throw new Error(error.message);
+}

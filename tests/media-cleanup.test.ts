@@ -81,7 +81,10 @@ async function freshDb() {
   const apiDelete = (bucket: string, name: string) =>
     db.transaction(async (tx) => {
       await tx.query("SELECT set_config('storage.allow_delete_query', 'true', true)");
-      await tx.query("DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2", [bucket, name]);
+      await tx.query("DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2", [
+        bucket,
+        name,
+      ]);
     });
   const items = () =>
     q<{
@@ -120,8 +123,7 @@ async function freshDb() {
         const ok: string[] = [];
         for (const p of paths) {
           if (opts.fail?.has(p)) continue;
-          if (!opts.lie?.has(p))
-            await apiDelete(bucket, p);
+          if (!opts.lie?.has(p)) await apiDelete(bucket, p);
           ok.push(p);
         }
         return ok;
@@ -507,17 +509,32 @@ describe("deleted members' files (0116)", () => {
 
   for (const [label, link] of [
     ["public URL", (p: string) => `https://h/storage/v1/object/public/post-images/${p}`],
-    ["signed URL", (p: string) => `https://h/storage/v1/object/sign/post-images/${p}?token=eyJx.y.z`],
-    ["image-transform URL", (p: string) => `https://h/storage/v1/render/image/public/post-images/${p}?width=400`],
+    [
+      "signed URL",
+      (p: string) => `https://h/storage/v1/object/sign/post-images/${p}?token=eyJx.y.z`,
+    ],
+    [
+      "image-transform URL",
+      (p: string) => `https://h/storage/v1/render/image/public/post-images/${p}?width=400`,
+    ],
     ["raw path", (p: string) => p],
     ["bucket:path", (p: string) => `post-images:${p}`],
-    ["percent-encoded URL", (p: string) => `https://h/storage/v1/object/public/post-images/${encodeURIComponent(p)}`],
-    ["upper-case encoded", (p: string) => `https://h/x/${encodeURIComponent(p).replace(/%2f/gi, "%2F").toUpperCase()}`],
+    [
+      "percent-encoded URL",
+      (p: string) => `https://h/storage/v1/object/public/post-images/${encodeURIComponent(p)}`,
+    ],
+    [
+      "upper-case encoded",
+      (p: string) => `https://h/x/${encodeURIComponent(p).replace(/%2f/gi, "%2F").toUpperCase()}`,
+    ],
     ["file name only", (p: string) => p.split("/").pop()!],
   ] as const) {
     test(`a ${label} link keeps the file`, async () => {
       const { t, path } = await one();
-      await t.db.query("INSERT INTO public.messages (sender_id, image_path) VALUES ($1, $2)", [ALICE, link(path)]);
+      await t.db.query("INSERT INTO public.messages (sender_id, image_path) VALUES ($1, $2)", [
+        ALICE,
+        link(path),
+      ]);
       await runCleanup(t.storage().deps);
       expect(await statusOf(t, path)).toBe("kept_shared");
       expect(await t.exists("post-images", path)).toBe(true);
@@ -542,7 +559,10 @@ describe("deleted members' files (0116)", () => {
   test("an unreadable link fails closed: nothing in the batch is removed, job needs review", async () => {
     // Bad escape in a known media column, anyone's row.
     const a = await one();
-    await a.t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [ALICE, "https://h/x/%E0%A4%A"]);
+    await a.t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [
+      ALICE,
+      "https://h/x/%E0%A4%A",
+    ]);
     const s1 = await runCleanup(a.t.storage().deps);
     expect(await statusOf(a.t, a.path)).toBe("needs_review");
     expect(await a.t.exists("post-images", a.path)).toBe(true);
@@ -550,7 +570,9 @@ describe("deleted members' files (0116)", () => {
     expect(s1.removed).toBe(0);
     // Invalid UTF-8 mentioning the member's folder in some other column.
     const b = await one();
-    await b.t.db.query("INSERT INTO public.notifications (action_url) VALUES ($1)", [`/x/${GONE}/%FF%FE`]);
+    await b.t.db.query("INSERT INTO public.notifications (action_url) VALUES ($1)", [
+      `/x/${GONE}/%FF%FE`,
+    ]);
     await runCleanup(b.t.storage().deps);
     expect(await statusOf(b.t, b.path)).toBe("needs_review");
     expect(await b.t.exists("post-images", b.path)).toBe(true);
@@ -568,7 +590,11 @@ describe("deleted members' files (0116)", () => {
       ...base,
       claim: async (n) => {
         const got = await base.claim(n);
-        if (got.length) await t.db.query("INSERT INTO public.stories (user_id, media_url) VALUES ($1, $2)", [ALICE, path]);
+        if (got.length)
+          await t.db.query("INSERT INTO public.stories (user_id, media_url) VALUES ($1, $2)", [
+            ALICE,
+            path,
+          ]);
         return got;
       },
     });
@@ -585,7 +611,10 @@ describe("deleted members' files (0116)", () => {
       claim: async (n) => {
         const got = await base.claim(n);
         if (got.length)
-          await t.db.query("UPDATE storage.objects SET owner = $1::uuid, owner_id = $1::text WHERE name = $2", [ALICE, path]);
+          await t.db.query(
+            "UPDATE storage.objects SET owner = $1::uuid, owner_id = $1::text WHERE name = $2",
+            [ALICE, path],
+          );
         return got;
       },
     });
@@ -600,15 +629,25 @@ describe("deleted members' files (0116)", () => {
     await runCleanup({
       ...base,
       remove: async (bucket, paths) => {
-        for (const link of [path, `https://h/storage/v1/object/public/post-images/${encodeURIComponent(path)}`, name]) {
+        for (const link of [
+          path,
+          `https://h/storage/v1/object/public/post-images/${encodeURIComponent(path)}`,
+          name,
+        ]) {
           try {
-            await t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [ALICE, link]);
+            await t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [
+              ALICE,
+              link,
+            ]);
           } catch (e) {
             refused += (e as Error).message.includes("MEDIA_REMOVED") ? "x" : "?";
           }
         }
         // Unrelated writes, and rows whose link didn't change, are untouched.
-        await t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, 'https://h/other.jpg')", [ALICE]);
+        await t.db.query(
+          "INSERT INTO public.posts (user_id, image_url) VALUES ($1, 'https://h/other.jpg')",
+          [ALICE],
+        );
         await t.db.query("UPDATE public.posts SET user_id = user_id");
         return base.remove(bucket, paths);
       },
@@ -622,10 +661,16 @@ describe("deleted members' files (0116)", () => {
     const { t, path } = await one();
     const [c] = await t.storage().deps.claim(10);
     const wrong = await t.q("SELECT * FROM public.media_cleanup_confirm($1::jsonb)", [
-      JSON.stringify([{ id: c!.item_id, lease: "00000000-0000-4000-8000-000000000000" }, { id: "1; x" }, 7]),
+      JSON.stringify([
+        { id: c!.item_id, lease: "00000000-0000-4000-8000-000000000000" },
+        { id: "1; x" },
+        7,
+      ]),
     ]);
     expect(wrong).toEqual([]);
-    await t.db.exec("UPDATE private.media_cleanup_items SET lease_until = now() - interval '1 second'");
+    await t.db.exec(
+      "UPDATE private.media_cleanup_items SET lease_until = now() - interval '1 second'",
+    );
     const late = await t.q("SELECT * FROM public.media_cleanup_confirm($1::jsonb)", [
       JSON.stringify([{ id: c!.item_id, lease: c!.lease }]),
     ]);
@@ -638,7 +683,14 @@ describe("deleted members' files (0116)", () => {
     let clock = 0;
     const base = t.storage().deps;
     const sum = await runCleanup(
-      { ...base, confirm: async (i) => { const r = await base.confirm(i); clock += 61_000; return r; } },
+      {
+        ...base,
+        confirm: async (i) => {
+          const r = await base.confirm(i);
+          clock += 61_000;
+          return r;
+        },
+      },
       { now: () => clock, maxBatches: 1 },
     );
     expect(sum).toMatchObject({ removed: 0, kept: 1 });
@@ -650,7 +702,12 @@ describe("deleted members' files (0116)", () => {
     const { t, path } = await one();
     const s = t.storage();
     await expect(
-      runCleanup({ ...s.deps, confirm: async () => { throw new Error("db down"); } }),
+      runCleanup({
+        ...s.deps,
+        confirm: async () => {
+          throw new Error("db down");
+        },
+      }),
     ).rejects.toThrow();
     expect(s.calls).toEqual([]);
     expect(await t.exists("post-images", path)).toBe(true);
@@ -666,11 +723,17 @@ describe("deleted members' files (0116)", () => {
     await deleteAccount(t);
     expect((await t.items()).map((i) => i.path)).toEqual([`${GONE}/mine.jpg`]);
     await runCleanup(t.storage().deps);
-    for (const [b, n] of [["post-images", "no-owner.jpg"], ["db-exports", "dump.sql"], ["backups", "b.tar"]])
+    for (const [b, n] of [
+      ["post-images", "no-owner.jpg"],
+      ["db-exports", "dump.sql"],
+      ["backups", "b.tar"],
+    ])
       expect(await t.exists(b!, `${GONE}/${n}`)).toBe(true);
     await expect(t.db.query("DELETE FROM storage.objects")).rejects.toThrow(/Storage API/);
     await expect(
-      t.db.query("INSERT INTO private.media_cleanup_items (job_id, bucket, path) VALUES (1, 'db-exports', 'x/y.sql')"),
+      t.db.query(
+        "INSERT INTO private.media_cleanup_items (job_id, bucket, path) VALUES (1, 'db-exports', 'x/y.sql')",
+      ),
     ).rejects.toThrow();
   });
 
@@ -678,14 +741,36 @@ describe("deleted members' files (0116)", () => {
     const t = await freshDb();
     await t.db.exec(UP);
     const re = /(url|photo|image|media|avatar|cover|logo|icon|path|thumb|video|file|attachment)/i;
-    for (const c of ["source_url", "cost_source_url", "action_url", "url", "cta_url", "booking_url",
-      "coverage_url", "logo_url", "supplier_url", "tracking_url", "media_type", "image_path"])
+    for (const c of [
+      "source_url",
+      "cost_source_url",
+      "action_url",
+      "url",
+      "cta_url",
+      "booking_url",
+      "coverage_url",
+      "logo_url",
+      "supplier_url",
+      "tracking_url",
+      "media_type",
+      "image_path",
+    ])
       expect(re.test(c) || c === "url").toBe(true);
-    expect(UP).toContain("(url|photo|image|media|avatar|cover|logo|icon|path|thumb|video|file|attachment)");
-    const got = (await t.q<{ tbl: string; col: string }>("SELECT tbl, col FROM private.media_reference_targets()"))
-      .map((r) => `${r.tbl}.${r.col}`);
-    for (const x of ["car_faults.source_url", "notifications.action_url",
-      "business_foundation_backup_20261115.logo_url", "messages.image_path", "posts.image_url"])
+    expect(UP).toContain(
+      "(url|photo|image|media|avatar|cover|logo|icon|path|thumb|video|file|attachment)",
+    );
+    const got = (
+      await t.q<{ tbl: string; col: string }>(
+        "SELECT tbl, col FROM private.media_reference_targets()",
+      )
+    ).map((r) => `${r.tbl}.${r.col}`);
+    for (const x of [
+      "car_faults.source_url",
+      "notifications.action_url",
+      "business_foundation_backup_20261115.logo_url",
+      "messages.image_path",
+      "posts.image_url",
+    ])
       expect(got).toContain(x);
     // A listed column that doesn't exist here (like swap_proposals.offered_photo_url live) is skipped, not an error.
     expect(got.some((x) => x.startsWith("swap_proposals."))).toBe(false);

@@ -100,8 +100,8 @@ export function PushLimitsView({
       {ROWS.map(({ key, icon: Icon, tone, title, text }) => {
         const on = prefs[key];
         return (
-          // A normal row; only the track on the right is the switch (the global
-          // switch styles in styles.css apply to anything with role="switch").
+          // A normal row; only the track on the right is the switch (shared
+          // <Switch>, styled by the scoped .rm-switch rules in styles.css).
           <div key={key} className="flex w-full items-center gap-3 rounded-2xl p-2">
             <span
               aria-hidden

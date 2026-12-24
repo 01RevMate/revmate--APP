@@ -9,6 +9,7 @@ import { useAuthModal } from "@/hooks/useAuthModal";
 import { Avatar } from "@/components/Avatar";
 import { RichText } from "@/components/RichText";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { ReportSheet } from "@/components/ReportSheet";
 import { useSocialFeatures } from "@/lib/features";
 import { addComment, type CommentWithAuthor } from "@/lib/posts";
 import {
@@ -185,6 +186,8 @@ function CommentRow({
   const { open: openAuthModal } = useAuthModal();
   const [optimistic, setOptimistic] = useState<{ liked: boolean; count: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const queryClient = useQueryClient();
   const isLiked = optimistic?.liked ?? liked;
   const likes = optimistic?.count ?? comment.likes_count ?? 0;
 
@@ -247,6 +250,16 @@ function CommentRow({
               </button>
             </>
           )}
+          {user && user.id !== comment.user_id && (
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="font-medium hover:text-foreground"
+              aria-label={`Report comment by ${displayUsernameWithoutAt(comment.profiles?.username)}`}
+            >
+              Report
+            </button>
+          )}
           {threaded && canDelete && (
             <button
               type="button"
@@ -259,6 +272,18 @@ function CommentRow({
           )}
         </div>
       </div>
+      {user && reportOpen && (
+        <ReportSheet
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          type="comment"
+          targetId={comment.id}
+          me={user.id}
+          authorId={comment.user_id}
+          authorName={displayUsernameWithoutAt(comment.profiles?.username) || "this member"}
+          onBlocked={() => void queryClient.invalidateQueries({ queryKey: ["feed"] })}
+        />
+      )}
     </div>
   );
 }

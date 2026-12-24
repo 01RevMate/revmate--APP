@@ -271,3 +271,9 @@ editor, paste `sql-to-run/70_media_cleanup.sql`, press Run. Rollback:
 `drizzle/migrations/0116_media_cleanup_down.sql`. Don't press "Remove now"
 in Admin until the first real deletion has been reviewed.
 
+## Prompt E14 — Report profiles, comments and stories (step 71) — NOT YET APPROVED
+
+Wait for Vale's review and Jordan's approval. Lovable Cloud → Database → SQL
+editor, paste `sql-to-run/71_content_reports.sql`, press Run. Rollback:
+`drizzle/migrations/0117_content_reports_down.sql`.
+

@@ -42,6 +42,26 @@ Before running, read-only checks:
 before running.
 Rollback: `drizzle/migrations/0116_media_cleanup_down.sql`.
 
+### 71. Report profiles, comments and stories — `sql-to-run/71_content_reports.sql`
+
+New `public.content_reports` (RLS: reporters see their own, admins see all;
+no direct inserts/updates), `report_content()` (server works out who is
+reported; public content only, with the same visibility as the live read
+policies: profiles as 0014, stories as 0033 (live, author active, no block
+either way), comments only on public, non-group, published posts; anything
+else = "Not found"; no self-reports; one per item; 10 a day, serialised per
+reporter with a transaction lock), and admin-only `admin_content_reports()`
+(previews only while the item is still public: a comment while its post is
+published, public, not in a group and both people are active; a story while
+live and its author active; otherwise just a reason code such as `ended` or
+`private`, never the text, media or link; a profile shows only its existing
+`username` — live `profiles` has no `display_name`; the report stays actionable) /
+`admin_review_content_report()`. No private messages are read or stored.
+Needs branch `claude/public-reports`. Tested in a disposable database
+(`tests/content-reports.test.ts`) and for parallel requests on a throwaway
+Postgres 16 (`scripts/sql-tests/content_reports_concurrency.test.mjs`). Independent of
+steps 69 and 70. Rollback: `drizzle/migrations/0117_content_reports_down.sql`.
+
 ## Applied
 
 ### 68. Protect Posts whitespace fix — applied 2026-12-24

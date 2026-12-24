@@ -1,3 +1,4 @@
+import { NEAR_END, shouldFollowChat } from "@/lib/chatScroll";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isSameDay, isSameYear, isToday, isYesterday } from "date-fns";
@@ -17,6 +18,8 @@ import {
   Trash2,
   Undo2,
   X,
+  Flag,
+  UserX,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -56,6 +59,8 @@ import {
 import { validateImageFile } from "@/lib/uploads";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar } from "@/components/Avatar";
+import { ReportSheet } from "@/components/ReportSheet";
+import { blockProfile, fetchBlock, unblockProfile } from "@/lib/moderation";
 import { MessageImageViewer } from "@/components/MessageImageViewer";
 import { displayUsernameWithoutAt } from "@/lib/usernames";
 import { ThreadSkeleton } from "@/components/PageSkeletons";
@@ -92,9 +97,12 @@ function dayLabel(date: Date) {
 }
 
 function MessageThreadPage() {
+  const { username } = Route.useParams();
   const oldEnough = useOldEnough(AGE_LIMITS.messages);
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.messages} feature="Messaging" />;
-  return <MessageThreadPageContent />;
+  // A fresh thread per person: scroll position, "opened at newest", the typed
+  // draft and a picked photo never carry over into someone else's chat.
+  return <MessageThreadPageContent key={username.toLowerCase()} />;
 }
 
 function MessageThreadPageContent() {
@@ -111,11 +119,47 @@ function MessageThreadPageContent() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
+  const openedChat = useRef(false);
+  // How far up the chat someone has scrolled, from the newest message.
+  const fromEnd = useRef(0);
 
   const { data: otherProfile } = useQuery({
     queryKey: ["profile-by-username", username],
     queryFn: () => fetchProfileByUsername(username),
   });
+
+  // Chat block/report (R2): reuses the existing block list; message text is never sent.
+  const [reportOpen, setReportOpen] = useState(false);
+  const { data: chatBlock } = useQuery({
+    queryKey: ["user-block", user?.id, otherProfile?.user_id],
+    queryFn: () => fetchBlock(user!.id, otherProfile!.user_id),
+    enabled: !!user && !!otherProfile && user.id !== otherProfile.user_id,
+  });
+  async function toggleChatBlock() {
+    if (!user || !otherProfile) return;
+    const name = displayUsernameWithoutAt(otherProfile.username);
+    try {
+      if (chatBlock) {
+        await unblockProfile(user.id, otherProfile.user_id);
+        toast.success(`${name} unblocked.`);
+      } else {
+        if (
+          !window.confirm(
+            `Block ${name}? They won't be able to message you and their posts will disappear.`,
+          )
+        )
+          return;
+        await blockProfile(user.id, otherProfile.user_id);
+        toast.success(`${name} blocked.`);
+      }
+      void queryClient.invalidateQueries({
+        queryKey: ["user-block", user.id, otherProfile.user_id],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't update this block");
+    }
+  }
 
   const { data: conversationId } = useQuery({
     queryKey: ["conversation-id", user?.id, otherProfile?.user_id],
@@ -222,11 +266,39 @@ function MessageThreadPageContent() {
       .catch(() => toast.error("Couldn't mark these messages as seen"));
   }, [conversationId, messages, queryClient, user]);
 
+  // The messages aren't on the page until the skeleton goes.
+  const showSkeleton = useMinSkeleton(!otherProfile);
+  useEffect(() => {
+    const viewport = messagesViewportRef.current;
+    const last = messages?.at(-1);
+    if (!viewport || !last) return;
+    const opening = !openedChat.current;
+    openedChat.current = true;
+    const follow = shouldFollowChat({
+      opening,
+      mine: last.sender_id === user?.id,
+      fromEnd: fromEnd.current,
+    });
+    if (!follow) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: opening || still ? "auto" : "smooth",
+    });
+    // Only when a message arrives, not each time the list is fetched again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages?.length, showSkeleton]);
+
+  // The keyboard shouldn't cover the newest message.
   useEffect(() => {
     const viewport = messagesViewportRef.current;
     if (!viewport) return;
-    viewport.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
-  }, [messages?.length]);
+    const observer = new ResizeObserver(() => {
+      if (fromEnd.current < NEAR_END) viewport.scrollTop = viewport.scrollHeight;
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [showSkeleton]);
 
   // On phones the chat covers the whole screen (app bars hidden), so stop the
   // page underneath from scrolling while it's open.
@@ -282,7 +354,6 @@ function MessageThreadPageContent() {
     }
   }
 
-  const showSkeleton = useMinSkeleton(!otherProfile);
   if (showSkeleton || !otherProfile) {
     return <ThreadSkeleton />;
   }
@@ -321,7 +392,7 @@ function MessageThreadPageContent() {
             </span>
           </span>
         </Link>
-        {user && conversationId && (
+        {user && otherProfile && otherProfile.user_id !== user.id && (
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="Chat options"
@@ -330,25 +401,65 @@ function MessageThreadPageContent() {
               <Info className="size-[22px] text-[#0a84ff]" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem onSelect={() => void toggleMute()}>
-                {muted ? <Bell className="size-4" /> : <BellOff className="size-4" />}
-                {muted ? "Unmute notifications" : "Mute notifications"}
+              {conversationId && (
+                <>
+                  <DropdownMenuItem onSelect={() => void toggleMute()}>
+                    {muted ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+                    {muted ? "Unmute notifications" : "Mute notifications"}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem onSelect={() => void toggleChatBlock()}>
+                <UserX className="size-4" />
+                {chatBlock ? "Unblock" : "Block"}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => setConfirmDelete(true)}
-                className="text-destructive focus:text-destructive"
-              >
-                <Trash2 className="size-4" />
-                Delete chat
+              <DropdownMenuItem onSelect={() => setReportOpen(true)}>
+                <Flag className="size-4" />
+                Report profile
               </DropdownMenuItem>
+              {conversationId && (
+                <DropdownMenuItem
+                  onSelect={() => setConfirmDelete(true)}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                  Delete chat
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       </header>
+      {user && otherProfile && reportOpen && (
+        <ReportSheet
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          type="profile"
+          targetId={otherProfile.user_id}
+          me={user.id}
+          authorId={otherProfile.user_id}
+          authorName={displayUsernameWithoutAt(otherProfile.username) || "this member"}
+          offerBlock={!chatBlock}
+          onBlocked={() =>
+            void queryClient.invalidateQueries({
+              queryKey: ["user-block", user.id, otherProfile.user_id],
+            })
+          }
+        />
+      )}
+      {chatBlock && (
+        <p className="border-b bg-muted/50 px-4 py-2 text-center text-xs text-muted-foreground">
+          You&apos;ve blocked {displayUsernameWithoutAt(otherProfile?.username)}. Neither of you can
+          send messages until you unblock them.
+        </p>
+      )}
 
       <div
         ref={messagesViewportRef}
+        onScroll={({ currentTarget: el }) => {
+          fromEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight;
+        }}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5"
       >
         {user &&
@@ -417,6 +528,12 @@ function MessageThreadPageContent() {
                           <img
                             src={message.imageUrl}
                             alt="Shared in this conversation"
+                            onLoad={() => {
+                              // Its height wasn't known when the chat opened at the end.
+                              const viewport = messagesViewportRef.current;
+                              if (viewport && fromEnd.current < NEAR_END)
+                                viewport.scrollTop = viewport.scrollHeight;
+                            }}
                             className="max-h-80 w-full object-cover"
                           />
                         </button>

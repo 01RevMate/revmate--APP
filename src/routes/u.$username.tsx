@@ -1,3 +1,5 @@
+import { LoadProblem } from "@/components/LoadProblem";
+import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ProfileProgress } from "@/components/ProfileProgress";
 import { profileSteps } from "@/lib/profileProgress";
@@ -9,7 +11,7 @@ import { profileHead } from "@/lib/seoHeads";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, MessageCircle, UserPlus, UserX } from "lucide-react";
+import { CheckCircle2, Flag, Loader2, MessageCircle, UserPlus, UserX } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { PERSONA_LABELS } from "@/hooks/useProfile";
@@ -56,6 +58,7 @@ import { VehicleCatalogPicker } from "@/components/VehicleCatalogPicker";
 import { Button } from "@/components/ui/button";
 import { carLabel, type Car } from "@/lib/cars";
 import { blockProfile, fetchBlock, unblockProfile } from "@/lib/moderation";
+import { ReportSheet } from "@/components/ReportSheet";
 import { displayUsername } from "@/lib/usernames";
 import {
   EMPTY_VEHICLE_CATALOG_SELECTION,
@@ -81,7 +84,14 @@ function GarageProfilePage() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
 
-  const { data: profile, isLoading } = useQuery({
+  const {
+    data: profile,
+    isLoading,
+    refetch: refetchProfile,
+    isError: profileError,
+    isPending: profilePending,
+    fetchStatus: profileFetchStatus,
+  } = useQuery({
     queryKey: ["profile-by-username", username],
     queryFn: () => fetchProfileByUsername(username),
   });
@@ -161,6 +171,8 @@ function GarageProfilePage() {
     queryClient.invalidateQueries({ queryKey: ["garage", profile?.user_id] });
   }
 
+  const [reportOpen, setReportOpen] = useState(false);
+
   async function toggleBlock() {
     if (!user || !profile) return openAuthModal("Create a free account to block profiles.");
     try {
@@ -187,6 +199,21 @@ function GarageProfilePage() {
 
   const showSkeleton = useMinSkeleton(isLoading);
   if (showSkeleton) {
+    return <ProfileSkeleton />;
+  }
+
+  if (
+    profile === undefined &&
+    loadFailed({
+      isError: profileError,
+      isPending: profilePending,
+      fetchStatus: profileFetchStatus,
+    })
+  ) {
+    return <LoadProblem what="this profile" onRetry={refetchProfile} />;
+  }
+  // Not fetched yet (e.g. the server render): a skeleton, never "Not found".
+  if (profile === undefined && profilePending) {
     return <ProfileSkeleton />;
   }
 
@@ -304,6 +331,32 @@ function GarageProfilePage() {
                 >
                   <UserX className="size-3.5" /> {block ? "Unblock" : "Block"}
                 </button>
+              )}
+              {user && (
+                <button
+                  onClick={() => setReportOpen(true)}
+                  className="flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"
+                >
+                  <Flag className="size-3.5" /> Report
+                </button>
+              )}
+              {user && (
+                <ReportSheet
+                  open={reportOpen}
+                  onOpenChange={setReportOpen}
+                  type="profile"
+                  targetId={profile.user_id}
+                  me={user.id}
+                  authorId={profile.user_id}
+                  authorName={displayUsername(profile.username)}
+                  offerBlock={!block}
+                  onBlocked={() => {
+                    queryClient.invalidateQueries({
+                      queryKey: ["user-block", user.id, profile.user_id],
+                    });
+                    queryClient.invalidateQueries({ queryKey: ["feed"] });
+                  }}
+                />
               )}
             </div>
           )}

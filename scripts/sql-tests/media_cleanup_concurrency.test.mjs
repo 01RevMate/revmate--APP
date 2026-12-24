@@ -143,7 +143,9 @@ try {
   const fresh = async (n) => {
     round++;
     await sql`TRUNCATE private.media_cleanup_items, private.media_cleanup_jobs CASCADE`;
-    await sql.unsafe(`SET session_replication_role = replica; DELETE FROM storage.objects; SET session_replication_role = DEFAULT`);
+    await sql.unsafe(
+      `SET session_replication_role = replica; DELETE FROM storage.objects; SET session_replication_role = DEFAULT`,
+    );
     await sql.unsafe(`INSERT INTO storage.objects (bucket_id, name, owner, owner_id)
       SELECT 'post-images', '${B}/' || md5(${round * 1000} + g || '')::uuid || '.jpg', '${B}', '${B}' FROM generate_series(1, ${n}) g`);
     await sql.unsafe(`SELECT private.queue_media_cleanup('${B}')`);
@@ -165,23 +167,35 @@ try {
     await new Promise((r) => setTimeout(r, 100));
     const got = await confirm([c]).then((r) => ((confirmedAt = Date.now()), r));
     await writer;
-    const st = (await sql`SELECT status FROM private.media_cleanup_items WHERE id = ${c.id}`)[0].status;
-    ok("link being written as the check runs: check waits, then keeps the file", got.length === 0 && st === "kept_shared" && confirmedAt - t0 >= 350, `got=${got.length} st=${st} waited=${confirmedAt - t0}`);
+    const st = (await sql`SELECT status FROM private.media_cleanup_items WHERE id = ${c.id}`)[0]
+      .status;
+    ok(
+      "link being written as the check runs: check waits, then keeps the file",
+      got.length === 0 && st === "kept_shared" && confirmedAt - t0 >= 350,
+      `got=${got.length} st=${st} waited=${confirmedAt - t0}`,
+    );
   }
   // 2. Check passes first (held open, like the worker removing); a writer
   //    trying to add a link waits, then is refused.
   {
     const [c] = await fresh(1);
     const held = sql.begin(async (tx) => {
-      const r = await tx`SELECT item_id FROM public.media_cleanup_confirm(${tx.json([{ id: c.id, lease: c.lease }])})`;
+      const r =
+        await tx`SELECT item_id FROM public.media_cleanup_confirm(${tx.json([{ id: c.id, lease: c.lease }])})`;
       await tx`SELECT pg_sleep(0.4)`;
       return r;
     });
     await new Promise((r) => setTimeout(r, 100));
     let err = "";
-    await sql`INSERT INTO public.messages (sender_id, image_path) VALUES (${ALICE}, ${c.path})`.catch((e) => (err = e.message));
+    await sql`INSERT INTO public.messages (sender_id, image_path) VALUES (${ALICE}, ${c.path})`.catch(
+      (e) => (err = e.message),
+    );
     const r = await held;
-    ok("link written just after the check passed is refused, file not shared", r.length === 1 && err.includes("MEDIA_REMOVED"), err);
+    ok(
+      "link written just after the check passed is refused, file not shared",
+      r.length === 1 && err.includes("MEDIA_REMOVED"),
+      err,
+    );
   }
   // 3. Unrelated writes are not held up while a check holds its locks.
   {
@@ -198,14 +212,23 @@ try {
     await sql`INSERT INTO public.messages (sender_id, body) VALUES (${ALICE}, 'hi')`;
     const took = Date.now() - t0;
     await held;
-    ok("other members' uploads, likes and messages don't wait for a check", took < 300, `took=${took}ms`);
+    ok(
+      "other members' uploads, likes and messages don't wait for a check",
+      took < 300,
+      `took=${took}ms`,
+    );
   }
   // 4. Two workers confirming overlapping files in opposite orders: no deadlock.
   {
     const cs = await fresh(40);
-    const a = cs.slice(0, 30), b = cs.slice(10).reverse();
+    const a = cs.slice(0, 30),
+      b = cs.slice(10).reverse();
     const both = await Promise.allSettled([confirm(a), confirm(b)]);
-    ok("overlapping confirms don't deadlock", both.every((x) => x.status === "fulfilled"), JSON.stringify(both.map((x) => x.reason?.message)));
+    ok(
+      "overlapping confirms don't deadlock",
+      both.every((x) => x.status === "fulfilled"),
+      JSON.stringify(both.map((x) => x.reason?.message)),
+    );
   }
   // 5. Size: 20,000 posts + 20,000 messages + 5,000 other links.
   {
@@ -219,7 +242,11 @@ try {
     let t0 = Date.now();
     const got = await confirm(cs);
     const confirmMs = Date.now() - t0;
-    ok("final check of 100 files across 45,000 rows is quick", got.length === 100 && confirmMs < 3000, `${confirmMs}ms, ${got.length}`);
+    ok(
+      "final check of 100 files across 45,000 rows is quick",
+      got.length === 100 && confirmMs < 3000,
+      `${confirmMs}ms, ${got.length}`,
+    );
     const ins = async () => {
       const t = Date.now();
       await sql.unsafe(`INSERT INTO public.posts (user_id, image_url)
@@ -230,8 +257,14 @@ try {
     await sql`ALTER TABLE public.posts DISABLE TRIGGER media_ref_guard`;
     const without = await ins();
     await sql`ALTER TABLE public.posts ENABLE TRIGGER media_ref_guard`;
-    console.log(`  info: 2,000 inserts with guard ${withGuard}ms, without ${without}ms; confirm(100) ${confirmMs}ms`);
-    ok("link guard adds little to ordinary uploads (< 1ms a row)", withGuard - without < 2000, `${withGuard} vs ${without}`);
+    console.log(
+      `  info: 2,000 inserts with guard ${withGuard}ms, without ${without}ms; confirm(100) ${confirmMs}ms`,
+    );
+    ok(
+      "link guard adds little to ordinary uploads (< 1ms a row)",
+      withGuard - without < 2000,
+      `${withGuard} vs ${without}`,
+    );
   }
 } finally {
   await sql.end();

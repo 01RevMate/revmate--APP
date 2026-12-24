@@ -1,6 +1,6 @@
 import { isInvitePath } from "@/lib/invitePages";
 import { COMMUNITY_WRITE_URL } from "@/lib/communityHome";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Warehouse, MessageCircle, Plus, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -93,17 +93,45 @@ function ComposeButton() {
 // everything else (Cars, Settings, Groups) lives behind the
 // hamburger menu next to the logo instead. Garage/Messages intercept the
 // click and open the sign-in prompt instead of navigating when logged out.
+/**
+ * Publishes how much of the screen bottom the tab bar covers right now as
+ * `--bottom-nav-offset` on <html> (0px when it's slid away, not shown on
+ * desktop, or not rendered), so page-level bottom bars can sit above it.
+ */
+function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, hidden: boolean) {
+  useEffect(() => {
+    const root = document.documentElement;
+    const update = () => {
+      const el = nav.current;
+      root.style.setProperty("--bottom-nav-offset", `${el && !hidden ? el.offsetHeight : 0}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (nav.current) observer.observe(nav.current);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      root.style.setProperty("--bottom-nav-offset", "0px");
+    };
+  });
+}
+
 export function BottomNav() {
   const hidden = useHideOnScroll();
+  const navRef = useRef<HTMLElement>(null);
   useUnreadMessagesSync();
   const unread = useUnreadMessages();
   const { user } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const shown = !(!user && isInvitePath(pathname));
+  useBottomNavOffset(navRef, hidden || !shown);
   // Guests on an invite link see just the invite (src/lib/invitePages.ts).
-  if (!user && isInvitePath(pathname)) return null;
+  if (!shown) return null;
 
   return (
     <nav
+      ref={navRef}
       className={`fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 backdrop-blur transition-transform duration-300 ease-out supports-[backdrop-filter]:bg-card/80 md:hidden md:translate-y-0 ${
         hidden ? "translate-y-full" : "translate-y-0"
       }`}
