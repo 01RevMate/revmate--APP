@@ -78,19 +78,25 @@ export function RepostedPost({ postId }: { postId: string }) {
         )}
       </div>
       {isForSale && visibleImages.length > 0 ? (
-        <div className={`grid gap-0.5 ${visibleImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+        <div
+          className={`media-grid grid gap-0.5 ${visibleImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}
+        >
           {visibleImages.map((image, index) => {
             const isLastTile = index === visibleImages.length - 1;
             return (
               <div
                 key={image.id}
-                className={`relative overflow-hidden bg-muted ${visibleImages.length > 1 ? "aspect-square" : ""}`}
+                className={`media-tile relative overflow-hidden ${visibleImages.length > 1 ? "aspect-square" : ""}`}
               >
                 <SkeletonImage
                   src={image.image_url}
                   alt=""
                   placeholderClassName={visibleImages.length > 1 ? "" : "min-h-48"}
-                  className={visibleImages.length > 1 ? "size-full object-cover" : "h-auto w-full object-contain"}
+                  className={
+                    visibleImages.length > 1
+                      ? "size-full object-cover"
+                      : "h-auto w-full object-contain"
+                  }
                 />
                 {isLastTile && hiddenImageCount > 0 && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/60">
@@ -122,7 +128,14 @@ export function RepostedPost({ postId }: { postId: string }) {
           />
         ))
       )}
-      {isForSale && <ForSaleListingBox post={original} viewerId={user?.id} edgeClassName="" />}
+      {isForSale && (
+        <ForSaleListingBox
+          post={original}
+          viewerId={user?.id}
+          edgeClassName=""
+          attached={visibleImages.length > 0 || !!media}
+        />
+      )}
     </div>
   );
 }

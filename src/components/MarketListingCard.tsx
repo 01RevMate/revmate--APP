@@ -95,7 +95,7 @@ export function MarketListingCard({
       <Link
         to="/marketplace/$listingId"
         params={{ listingId: listing.id }}
-        className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow ${featured ? "border-amber-400 ring-1 ring-amber-400" : "border-border"}`}
+        className={`media-card group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow ${featured ? "border-amber-400 ring-1 ring-amber-400" : "border-border"}`}
       >
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {listing.photos?.[0] ? (

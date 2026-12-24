@@ -179,6 +179,10 @@ export function PostCard({
   // in PostImageViewer, which the "+N" tile still opens into.
   const MAX_VISIBLE_IMAGES = 4;
   const visibleImages = postImages.slice(0, MAX_VISIBLE_IMAGES);
+  // The advert box joins straight onto the last photo/video (no poll between).
+  const lastMedia = postImages.length > 0 ? "images" : postVideos.length > 0 ? "video" : null;
+  const priceAttached =
+    isForSale && !!post.listings && lastMedia !== null && !(social && post.has_poll);
 
   // Like state arrives asynchronously (and some pages load it late), so keep
   // the heart in sync with the server data instead of freezing the first value.
@@ -848,16 +852,16 @@ export function PostCard({
         <FeedVideo
           key={video.id}
           src={video.image_url}
-          className={`mt-3 ${immersive ? "-mx-3 w-[calc(100%+1.5rem)] sm:mx-0 sm:w-full sm:rounded-md" : "w-full rounded-md"}`}
+          className={`mt-3 ${immersive ? "-mx-3 w-[calc(100%+1.5rem)] sm:mx-0 sm:w-full sm:rounded-md" : "w-full rounded-md"} ${priceAttached && lastMedia === "video" ? (immersive ? "sm:rounded-b-none" : "rounded-b-none") : ""}`}
         />
       ))}
 
       {postImages.length > 0 && (
         <div className="mt-3">
           <div
-            className={`grid gap-1 overflow-hidden ${immersive ? "-mx-3 rounded-none sm:mx-0 sm:rounded-md" : "rounded-md"} ${
-              postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"
-            }`}
+            className={`media-grid grid gap-0.5 overflow-hidden ${immersive ? "-mx-3 rounded-none sm:mx-0 sm:rounded-md" : "rounded-md"} ${
+              priceAttached ? (immersive ? "sm:rounded-b-none" : "rounded-b-none") : ""
+            } ${postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}
           >
             {visibleImages.map((image, index) => {
               const isLastTile = index === visibleImages.length - 1;
@@ -872,13 +876,17 @@ export function PostCard({
                       ? `Open photo ${index + 1} of ${postImages.length}, ${remaining} more`
                       : `Open photo ${index + 1} of ${postImages.length}`
                   }
-                  className={`relative overflow-hidden bg-muted ${postImages.length > 1 ? "aspect-square" : ""}`}
+                  className={`media-tile relative overflow-hidden ${postImages.length > 1 ? "aspect-square" : ""}`}
                 >
                   <SkeletonImage
                     src={image.image_url}
                     alt={`Post photo ${index + 1}`}
                     placeholderClassName={postImages.length > 1 ? "" : "min-h-64"}
-                    className={`${postImages.length > 1 ? "size-full object-cover" : "h-auto w-full object-contain"} transition-transform hover:scale-[1.01]`}
+                    className={
+                      postImages.length > 1
+                        ? "size-full object-cover"
+                        : "h-auto w-full object-contain"
+                    }
                   />
                   {isLastTile && remaining > 0 && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/60">
@@ -898,7 +906,19 @@ export function PostCard({
         <ForSaleListingBox
           post={post}
           viewerId={user?.id}
-          edgeClassName={immersive ? "-mx-3 sm:-mx-4" : "-mx-4"}
+          attached={priceAttached}
+          // Attached: same edges as the photo/video above (edge to edge on phones,
+          // inside the card padding on wider screens) with matching bottom corners.
+          edgeClassName={
+            priceAttached
+              ? immersive
+                ? "-mx-3 sm:mx-0"
+                : ""
+              : immersive
+                ? "-mx-3 sm:-mx-4"
+                : "-mx-4"
+          }
+          bottomClassName={priceAttached ? (immersive ? "sm:rounded-b-md" : "rounded-b-md") : ""}
         />
       )}
 
