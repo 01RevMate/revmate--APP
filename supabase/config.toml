@@ -22,3 +22,7 @@ verify_jwt = true
 # RevMate Store checkout — signed-in members only.
 [functions.store-checkout]
 verify_jwt = true
+
+# Deleted members' files (0116). The function checks the caller is an admin itself.
+[functions.media-cleanup]
+verify_jwt = true

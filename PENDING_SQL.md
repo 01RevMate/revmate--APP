@@ -11,7 +11,25 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-Nothing pending.
+### 70. Remove deleted members' own files — `sql-to-run/70_media_cleanup.sql`
+
+Adds a durable queue (`private.media_cleanup_jobs/items`) that account
+deletion fills with the member's own uploads (storage owner = them AND in
+their folder, supported buckets only, max 5,000), plus service-key-only
+`media_cleanup_claim`/`media_cleanup_report` for the `media-cleanup` edge
+function and admin-only counts/retry. Files still used anywhere are kept;
+"done" only once the storage record is gone; failures retry 6 times then
+show as failed. Changes `private.delete_account` by one line (lists files
+first). Needs branch `claude/media-cleanup` (edge function + Admin → People
+panel). Tested in a disposable database with fake storage
+(`tests/media-cleanup.test.ts`). Independent of step 69 (separate branch).
+
+Before running, read-only checks:
+`SELECT pg_get_functiondef('private.delete_account(uuid)'::regprocedure);`
+(should match 0040) and
+`SELECT column_name FROM information_schema.columns WHERE table_schema = 'storage' AND table_name = 'objects' AND column_name IN ('owner', 'owner_id');`
+(both present).
+Rollback: `drizzle/migrations/0116_media_cleanup_down.sql`.
 
 ## Applied
 

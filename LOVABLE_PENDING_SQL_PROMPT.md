@@ -262,3 +262,12 @@ record at `sql-to-run/applied/67_breaking.sql`; rollback is
 Already run once and verified. Do not run it again. The file is kept for the
 record at `sql-to-run/applied/68_moderation_whitespace.sql`; rollback is
 `drizzle/migrations/0114_moderation_whitespace_down.sql`.
+
+## Prompt E13 — Remove deleted members' files (step 70) — NOT YET APPROVED
+
+Wait for Vale's review and Jordan's approval. Run the read-only checks in
+`PENDING_SQL.md` (step 70) first. Then: Lovable Cloud → Database → SQL
+editor, paste `sql-to-run/70_media_cleanup.sql`, press Run. Rollback:
+`drizzle/migrations/0116_media_cleanup_down.sql`. Don't press "Remove now"
+in Admin until the first real deletion has been reviewed.
+

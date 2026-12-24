@@ -231,7 +231,9 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
       await deleteMyAccount();
       await supabase.auth.signOut();
       queryClient.clear();
-      toast.success("Your account and data have been deleted.");
+      toast.success(
+        "Your account has been deleted. Your photos and videos are being removed from storage.",
+      );
       navigate({ to: "/" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete your account.");
@@ -259,7 +261,7 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
             <p className="font-medium">This permanently removes:</p>
             <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
               <li>Your account and profile</li>
-              <li>Your garage and car photos</li>
+              <li>Your garage and car photos (removed from storage shortly after)</li>
               <li>Your posts, comments and adverts</li>
               <li>Messages you sent</li>
             </ul>

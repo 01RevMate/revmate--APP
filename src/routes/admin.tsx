@@ -71,6 +71,7 @@ import { useMarketplaceFeatures } from "@/lib/marketplace";
 import { setVerifiedType, type VerifiedType } from "@/lib/social";
 import { useVerifiedProfiles } from "@/components/VerifiedBadge";
 import { AdminPeople } from "@/components/AdminPeople";
+import { AdminMediaCleanup } from "@/components/AdminMediaCleanup";
 import { AdminSayHi } from "@/components/AdminDailyFind";
 
 export const Route = createFileRoute("/admin")({
@@ -732,6 +733,7 @@ function AdminPage() {
         </section>
       )}
 
+      {section === "people" && <AdminMediaCleanup />}
       {section === "people" && <AdminSayHi />}
       {section === "people" && (
         <AdminPeople
