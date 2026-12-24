@@ -1,3 +1,4 @@
+import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { absoluteUrl, DEFAULT_DESCRIPTION, seo, SITE_NAME, SITE_TAGLINE } from "@/lib/seo";
 import { useQuery, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
@@ -170,6 +171,8 @@ function HomeContent() {
     data: pages,
     isLoading: feedLoading,
     error: feedError,
+    isPending: feedPending,
+    fetchStatus: feedFetchStatus,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -238,6 +241,12 @@ function HomeContent() {
   });
   const ads = adFree ? undefined : adsData;
   const isLoading = useMinSkeleton(feedLoading);
+  // With no connection the first load waits (paused) instead of failing.
+  const feedFailed = loadFailed({
+    isError: !!feedError,
+    isPending: feedPending,
+    fetchStatus: feedFetchStatus,
+  });
   const feedWithAds = useMemo(() => {
     type Item = (typeof feedItems)[number] | { kind: "ad"; ad: AdForMe };
     if (!ads?.length) return feedItems as Item[];
@@ -416,7 +425,7 @@ function HomeContent() {
                   </Link>
                 )}
 
-                {feedError && (
+                {feedFailed && (
                   <p role="alert" className="rounded-lg border p-4 text-sm">
                     Could not load discussions.{" "}
                     <button
@@ -448,14 +457,14 @@ function HomeContent() {
                   ))}
 
                 {!isLoading &&
-                  !feedError &&
+                  !feedFailed &&
                   filteredPosts.length === 0 &&
                   (scope === "all" || scope === "for_you" || scope === "popular") &&
                   category === "all" && (
                     <QuietFeed onWrite={user ? () => setComposerOpen(true) : undefined} />
                   )}
                 {!isLoading &&
-                  !feedError &&
+                  !feedFailed &&
                   filteredPosts.length === 0 &&
                   !(
                     (scope === "all" || scope === "for_you" || scope === "popular") &&
@@ -508,7 +517,7 @@ function HomeContent() {
                     </button>
                   </div>
                 )}
-                {!isLoading && !feedError && filteredPosts.length > 0 && hasNextPage === false && (
+                {!isLoading && !feedFailed && filteredPosts.length > 0 && hasNextPage === false && (
                   <div className="bg-background px-4 py-8 text-center sm:rounded-lg sm:border sm:border-border">
                     <span
                       aria-hidden="true"

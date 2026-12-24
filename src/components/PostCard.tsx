@@ -179,6 +179,10 @@ export function PostCard({
   // in PostImageViewer, which the "+N" tile still opens into.
   const MAX_VISIBLE_IMAGES = 4;
   const visibleImages = postImages.slice(0, MAX_VISIBLE_IMAGES);
+  // The advert box joins straight onto the last photo/video (no poll between).
+  const lastMedia = postImages.length > 0 ? "images" : postVideos.length > 0 ? "video" : null;
+  const priceAttached =
+    isForSale && !!post.listings && lastMedia !== null && !(social && post.has_poll);
 
   // Like state arrives asynchronously (and some pages load it late), so keep
   // the heart in sync with the server data instead of freezing the first value.
@@ -561,9 +565,9 @@ export function PostCard({
                 username: post.profiles?.username ?? "",
                 carId: post.posted_as_garage_car.id,
               }}
-              className="flex items-center gap-3 hover:opacity-80"
+              className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
-              <div className="relative">
+              <div className="relative shrink-0">
                 <Avatar
                   photoUrl={post.posted_as_garage_car.photo_url}
                   fallback={post.posted_as_garage_car.nickname}
@@ -573,9 +577,11 @@ export function PostCard({
                   className="absolute -bottom-1 -right-1 size-4 border border-background"
                 />
               </div>
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-medium">
-                  {post.posted_as_garage_car.nickname}
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                  <span className="min-w-0 max-w-full truncate">
+                    {post.posted_as_garage_car.nickname}
+                  </span>
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
                     <FollowButton myId={user.id} otherId={post.user_id} variant="link" />
@@ -591,12 +597,16 @@ export function PostCard({
             <Link
               to="/u/$username"
               params={{ username: post.profiles?.username ?? "" }}
-              className="flex items-center gap-3 hover:opacity-80"
+              className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
-              <Avatar photoUrl={post.profiles?.avatar_url} fallback={post.profiles?.username} />
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-medium">
-                  {displayUsernameWithoutAt(post.profiles?.username)}
+              <span className="shrink-0">
+                <Avatar photoUrl={post.profiles?.avatar_url} fallback={post.profiles?.username} />
+              </span>
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                  <span className="min-w-0 max-w-full truncate">
+                    {displayUsernameWithoutAt(post.profiles?.username)}
+                  </span>
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
                     <FollowButton myId={user.id} otherId={post.user_id} variant="link" />
@@ -764,7 +774,7 @@ export function PostCard({
       )}
 
       {shownBody && !editing && (
-        <div className="mt-3 text-[15px]">
+        <div className="mt-3 text-[15px] [overflow-wrap:anywhere]">
           <p className="whitespace-pre-wrap">
             <RichText
               text={
@@ -848,16 +858,16 @@ export function PostCard({
         <FeedVideo
           key={video.id}
           src={video.image_url}
-          className={`mt-3 ${immersive ? "-mx-3 w-[calc(100%+1.5rem)] sm:mx-0 sm:w-full sm:rounded-md" : "w-full rounded-md"}`}
+          className={`mt-3 ${immersive ? "-mx-3 w-[calc(100%+1.5rem)] sm:mx-0 sm:w-full sm:rounded-md" : "w-full rounded-md"} ${priceAttached && lastMedia === "video" ? (immersive ? "sm:rounded-b-none" : "rounded-b-none") : ""}`}
         />
       ))}
 
       {postImages.length > 0 && (
         <div className="mt-3">
           <div
-            className={`grid gap-1 overflow-hidden ${immersive ? "-mx-3 rounded-none sm:mx-0 sm:rounded-md" : "rounded-md"} ${
-              postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"
-            }`}
+            className={`media-grid grid gap-0.5 overflow-hidden ${immersive ? "-mx-3 rounded-none sm:mx-0 sm:rounded-md" : "rounded-md"} ${
+              priceAttached ? (immersive ? "sm:rounded-b-none" : "rounded-b-none") : ""
+            } ${postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}
           >
             {visibleImages.map((image, index) => {
               const isLastTile = index === visibleImages.length - 1;
@@ -872,13 +882,17 @@ export function PostCard({
                       ? `Open photo ${index + 1} of ${postImages.length}, ${remaining} more`
                       : `Open photo ${index + 1} of ${postImages.length}`
                   }
-                  className={`relative overflow-hidden bg-muted ${postImages.length > 1 ? "aspect-square" : ""}`}
+                  className={`media-tile relative overflow-hidden ${postImages.length > 1 ? "aspect-square" : ""}`}
                 >
                   <SkeletonImage
                     src={image.image_url}
                     alt={`Post photo ${index + 1}`}
                     placeholderClassName={postImages.length > 1 ? "" : "min-h-64"}
-                    className={`${postImages.length > 1 ? "size-full object-cover" : "h-auto w-full object-contain"} transition-transform hover:scale-[1.01]`}
+                    className={
+                      postImages.length > 1
+                        ? "size-full object-cover"
+                        : "h-auto w-full object-contain"
+                    }
                   />
                   {isLastTile && remaining > 0 && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/60">
@@ -898,7 +912,19 @@ export function PostCard({
         <ForSaleListingBox
           post={post}
           viewerId={user?.id}
-          edgeClassName={immersive ? "-mx-3 sm:-mx-4" : "-mx-4"}
+          attached={priceAttached}
+          // Attached: same edges as the photo/video above (edge to edge on phones,
+          // inside the card padding on wider screens) with matching bottom corners.
+          edgeClassName={
+            priceAttached
+              ? immersive
+                ? "-mx-3 sm:mx-0"
+                : ""
+              : immersive
+                ? "-mx-3 sm:-mx-4"
+                : "-mx-4"
+          }
+          bottomClassName={priceAttached ? (immersive ? "sm:rounded-b-md" : "rounded-b-md") : ""}
         />
       )}
 
@@ -956,6 +982,7 @@ export function PostCard({
         )}
         <button
           onClick={toggleComments}
+          aria-label={commentsCount > 0 ? `Comments, ${commentsCount}` : "Comment"}
           className="flex items-center gap-1.5 hover:text-foreground"
         >
           <MessageCircle className="size-4" />

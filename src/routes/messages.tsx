@@ -1,3 +1,5 @@
+import { LoadProblem } from "@/components/LoadProblem";
+import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -59,7 +61,14 @@ function MessagesPageContent() {
   const { user, loading } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: conversations, isLoading } = useQuery({
+  const {
+    data: conversations,
+    isLoading,
+    refetch,
+    isError: chatsError,
+    isPending: chatsPending,
+    fetchStatus: chatsFetchStatus,
+  } = useQuery({
     queryKey: ["conversations", user?.id],
     enabled: !!user,
     queryFn: () => fetchConversations(user!.id),
@@ -151,6 +160,14 @@ function MessagesPageContent() {
           ))}
         </ul>
       )}
+
+      {user &&
+        !conversations &&
+        loadFailed({
+          isError: chatsError,
+          isPending: chatsPending,
+          fetchStatus: chatsFetchStatus,
+        }) && <LoadProblem what="your chats" onRetry={refetch} />}
 
       {user && !isLoading && conversations?.length === 0 && !teamMessages?.length && (
         <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">

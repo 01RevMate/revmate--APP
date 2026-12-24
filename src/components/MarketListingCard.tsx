@@ -91,11 +91,11 @@ export function MarketListingCard({
   const photoCount = listing.photos?.length ?? 0;
 
   return (
-    <div className="h-full">
+    <div className="relative h-full">
       <Link
         to="/marketplace/$listingId"
         params={{ listingId: listing.id }}
-        className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow ${featured ? "border-amber-400 ring-1 ring-amber-400" : "border-border"}`}
+        className={`media-card group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow ${featured ? "border-amber-400 ring-1 ring-amber-400" : "border-border"}`}
       >
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {listing.photos?.[0] ? (
@@ -162,23 +162,6 @@ export function MarketListingCard({
               <CarConditionBadge condition={condition} className="absolute bottom-1.5 left-1.5" />
             ) : null;
           })()}
-          {canWatch && !isMine && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onToggleWatch();
-              }}
-              aria-label={watched ? "Remove from watchlist" : "Add to watchlist"}
-              className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform active:scale-90"
-            >
-              <Heart
-                className={`size-4 ${watched ? "text-red-500" : ""}`}
-                fill={watched ? "currentColor" : "none"}
-              />
-            </button>
-          )}
           {photoCount > 1 && (
             <span className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">
               <Camera className="size-3" /> {photoCount}
@@ -241,6 +224,23 @@ export function MarketListingCard({
           </div>
         </div>
       </Link>
+      {/* Beside the link, not inside it, so each can be reached on its own. */}
+      {canWatch && !isMine && (
+        <button
+          type="button"
+          onClick={onToggleWatch}
+          aria-label={watched ? "Remove from watchlist" : "Add to watchlist"}
+          // 44×44 tap area; the visible 32px circle stays where it always was.
+          className="group/watch absolute right-px top-px flex size-11 items-center justify-center focus-visible:outline-none"
+        >
+          <span className="flex size-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition-transform group-active/watch:scale-90 group-focus-visible/watch:ring-2 group-focus-visible/watch:ring-white group-focus-visible/watch:ring-offset-2 group-focus-visible/watch:ring-offset-black/40">
+            <Heart
+              className={`size-4 ${watched ? "text-red-500" : ""}`}
+              fill={watched ? "currentColor" : "none"}
+            />
+          </span>
+        </button>
+      )}
     </div>
   );
 }

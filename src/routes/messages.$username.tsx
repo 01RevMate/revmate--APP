@@ -1,3 +1,4 @@
+import { NEAR_END, shouldFollowChat } from "@/lib/chatScroll";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, isSameDay, isSameYear, isToday, isYesterday } from "date-fns";
@@ -96,9 +97,12 @@ function dayLabel(date: Date) {
 }
 
 function MessageThreadPage() {
+  const { username } = Route.useParams();
   const oldEnough = useOldEnough(AGE_LIMITS.messages);
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.messages} feature="Messaging" />;
-  return <MessageThreadPageContent />;
+  // A fresh thread per person: scroll position, "opened at newest", the typed
+  // draft and a picked photo never carry over into someone else's chat.
+  return <MessageThreadPageContent key={username.toLowerCase()} />;
 }
 
 function MessageThreadPageContent() {
@@ -115,6 +119,9 @@ function MessageThreadPageContent() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
+  const openedChat = useRef(false);
+  // How far up the chat someone has scrolled, from the newest message.
+  const fromEnd = useRef(0);
 
   const { data: otherProfile } = useQuery({
     queryKey: ["profile-by-username", username],
@@ -259,11 +266,39 @@ function MessageThreadPageContent() {
       .catch(() => toast.error("Couldn't mark these messages as seen"));
   }, [conversationId, messages, queryClient, user]);
 
+  // The messages aren't on the page until the skeleton goes.
+  const showSkeleton = useMinSkeleton(!otherProfile);
+  useEffect(() => {
+    const viewport = messagesViewportRef.current;
+    const last = messages?.at(-1);
+    if (!viewport || !last) return;
+    const opening = !openedChat.current;
+    openedChat.current = true;
+    const follow = shouldFollowChat({
+      opening,
+      mine: last.sender_id === user?.id,
+      fromEnd: fromEnd.current,
+    });
+    if (!follow) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: opening || still ? "auto" : "smooth",
+    });
+    // Only when a message arrives, not each time the list is fetched again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages?.length, showSkeleton]);
+
+  // The keyboard shouldn't cover the newest message.
   useEffect(() => {
     const viewport = messagesViewportRef.current;
     if (!viewport) return;
-    viewport.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
-  }, [messages?.length]);
+    const observer = new ResizeObserver(() => {
+      if (fromEnd.current < NEAR_END) viewport.scrollTop = viewport.scrollHeight;
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [showSkeleton]);
 
   // On phones the chat covers the whole screen (app bars hidden), so stop the
   // page underneath from scrolling while it's open.
@@ -319,7 +354,6 @@ function MessageThreadPageContent() {
     }
   }
 
-  const showSkeleton = useMinSkeleton(!otherProfile);
   if (showSkeleton || !otherProfile) {
     return <ThreadSkeleton />;
   }
@@ -423,6 +457,9 @@ function MessageThreadPageContent() {
 
       <div
         ref={messagesViewportRef}
+        onScroll={({ currentTarget: el }) => {
+          fromEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight;
+        }}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 sm:px-5"
       >
         {user &&
@@ -491,6 +528,12 @@ function MessageThreadPageContent() {
                           <img
                             src={message.imageUrl}
                             alt="Shared in this conversation"
+                            onLoad={() => {
+                              // Its height wasn't known when the chat opened at the end.
+                              const viewport = messagesViewportRef.current;
+                              if (viewport && fromEnd.current < NEAR_END)
+                                viewport.scrollTop = viewport.scrollHeight;
+                            }}
                             className="max-h-80 w-full object-cover"
                           />
                         </button>

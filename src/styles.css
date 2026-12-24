@@ -653,7 +653,7 @@ body:not(.charge-theme) [class*="bg-card"][class*="rounded-"]:not(
 body:not(.charge-theme)
   :is(button, a, [role="button"]):is([class*="bg-card"], [class*="bg-background"]):not(
     nav *, aside *, .charge-theme *, [class*="bg-card/"], [class*="bg-background/"],
-    [class*="absolute"], [class*="fixed"], .glow-card > *
+    [class*="absolute"], [class*="fixed"], .glow-card > *, .media-tile, .media-card
   ) {
   border-color: transparent;
   box-shadow: var(--neu-btn);
@@ -662,7 +662,7 @@ body:not(.charge-theme)
   :is(button, a, [role="button"]):is(
     [class*="bg-primary"], [class*="bg-secondary"], [class*="bg-card"],
     [class*="bg-background"], [class*="bg-muted"]
-  ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"]) {
+  ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"], .media-tile, .media-card) {
   transition:
     opacity 0.15s ease,
     background-color 0.15s ease,
@@ -673,7 +673,7 @@ body:not(.charge-theme)
   :is(button, a, [role="button"]):is(
     [class*="bg-primary"], [class*="bg-secondary"], [class*="bg-card"],
     [class*="bg-background"], [class*="bg-muted"]
-  ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"]):active {
+  ):not(nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"], .media-tile, .media-card):active {
   opacity: 0.85;
   transform: scale(0.98);
 }
@@ -911,7 +911,8 @@ body:not(.charge-theme)
   ):not(
     nav *, aside *, .charge-theme *, [class*="bg-primary/"], [class*="bg-secondary/"],
     [class*="bg-card/"], [class*="bg-background/"], [class*="bg-muted/"], [class*="absolute"],
-    [class*="fixed"], :disabled, [aria-disabled="true"], .sticky *, [class*="overflow-x-auto"] *
+    [class*="fixed"], :disabled, [aria-disabled="true"], .sticky *, [class*="overflow-x-auto"] *,
+    .media-tile, .media-card
   ):hover {
   box-shadow:
     var(--neu-btn),
@@ -923,7 +924,7 @@ body:not(.charge-theme)
     [class*="bg-background"], [class*="bg-muted"]
   ):not(
     nav *, aside *, .charge-theme *, [class*="absolute"], [class*="fixed"], :disabled, .sticky *,
-    [class*="overflow-x-auto"] *
+    [class*="overflow-x-auto"] *, .media-tile, .media-card
   ):active {
   box-shadow:
     var(--neu-btn-down),
@@ -935,9 +936,36 @@ body:not(.charge-theme)
   }
 }
 
-/* Toggle switches (adapted from a Uiverse.io switch): a pressed-in pill track and a
- * round thumb that slides across and turns green, with a soft glow, when on. This
- * restyles every role="switch" in the app (the shared Switch and custom toggles). */
+/* Feed/advert photos: the photo is never dimmed, scaled or glowed by the
+ * generic button effects above (they skip .media-tile, and .media-card for
+ * whole cards whose top is a photo, e.g. Buy & Sell advert cards). Tiles sit on a quiet
+ * neutral gutter with a hairline edge so bright or white photos keep a clear
+ * outline against a white card. The picture itself is never filtered. */
+.media-grid {
+  position: relative;
+  background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.media-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  pointer-events: none;
+}
+.media-tile {
+  background-color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.media-tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Toggle switches: only the shared <Switch> (src/components/ui/switch.tsx) uses
+ * these. The thumb has one owner: a fixed left plus `transform`, set here from
+ * Radix's data-state. Scoped to .rm-switch so nothing else with role="switch"
+ * is restyled and no other rule moves the thumb. */
 :root:not(.dark) {
   --sw-off: #d4d4d8;
   --sw-off-thumb: #8e8e93;
@@ -950,53 +978,70 @@ body:not(.charge-theme)
   --sw-on: #3a4b39;
   --sw-on-thumb: #84da89;
 }
-[role="switch"] {
-  position: relative !important;
-  flex: 0 0 3.5rem !important;
-  min-width: 3.5rem !important;
-  max-width: 3.5rem !important;
-  box-sizing: border-box !important;
-  overflow: visible !important;
-  margin-right: 0.25rem;
-  width: 3.5rem !important;
-  height: 1.75rem !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 9999px !important;
-  background: var(--sw-off) !important;
-  /* Inset only: scrolling lists clip anything painted outside the switch. */
-  box-shadow: inset 3px 3px 7px var(--neu-dark), inset -2px -2px 5px var(--neu-light) !important;
-  transition: background-color 0.2s ease !important;
+.rm-switch {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 3.5rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--sw-off);
+  box-shadow: inset 3px 3px 7px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-[role="switch"][aria-checked="true"] {
-  background: var(--sw-on) !important;
+/* 44px-tall tap area without changing the drawn size. */
+.rm-switch::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.25rem;
 }
-[role="switch"] > span {
-  position: absolute !important;
-  top: 0.25rem !important;
-  left: 0.25rem !important;
-  display: block !important;
-  width: 1.25rem !important;
-  height: 1.25rem !important;
-  border-radius: 9999px !important;
-  background: var(--sw-off-thumb) !important;
-  box-shadow: none !important;
-  translate: none !important;
-  transform: none !important;
+.rm-switch[data-state="checked"] {
+  background: var(--sw-on);
+}
+.rm-switch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.rm-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.rm-switch[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.rm-switch-thumb {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: var(--sw-off-thumb);
+  pointer-events: none;
+  transform: translateX(0);
   transition:
-    left 0.3s ease,
-    background-color 0.3s ease,
-    box-shadow 0.3s ease !important;
+    transform 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
-[role="switch"][aria-checked="true"] > span {
-  background: var(--sw-on-thumb) !important;
-  box-shadow: 0 0 5px var(--sw-on-thumb) !important;
-  left: calc(100% - 1.5rem) !important;
+.rm-switch-thumb[data-state="checked"] {
+  /* track 3.5rem - thumb 1.25rem - 2 x 0.25rem inset */
+  transform: translateX(1.75rem);
+  background: var(--sw-on-thumb);
+  box-shadow: 0 0 4px var(--sw-on-thumb);
 }
 @media (prefers-reduced-motion: reduce) {
-  [role="switch"],
-  [role="switch"] > span {
-    transition: none !important;
+  .rm-switch,
+  .rm-switch-thumb {
+    transition: none;
   }
 }
 
