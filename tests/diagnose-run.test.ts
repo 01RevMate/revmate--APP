@@ -63,30 +63,52 @@ describe("AI requests fit the server's limits", () => {
     expect(fitted.followups[0].answer.length).toBeLessThanOrEqual(120);
   });
 
-  test("a follow-up built from a long AI question/option is accepted when sent back", async () => {
+  test("a too-long AI question or choice is dropped, never shortened", async () => {
     const { RequestSchema, tidyResult } = await serverPrompt();
-    const fromModel = tidyResult(
-      {
-        next_question: { text: long(400), options: [long(300), long(300), "No"] },
-        causes: [],
-        summary: "",
-        safety_warning: null,
-        confident: false,
-        community_post: "",
-      } as never,
+    const base = {
+      causes: [],
+      summary: "",
+      safety_warning: null,
+      confident: false,
+      community_post: "",
+    };
+    const longOpt = "Yes, but only when the engine is cold and not " + "x".repeat(100);
+    // Server: no question (so the app falls back to its own guide).
+    expect(
+      tidyResult(
+        { ...base, next_question: { text: long(400), options: ["Yes", "No"] } } as never,
+        0,
+      ).next_question,
+    ).toBeNull();
+    expect(
+      tidyResult(
+        { ...base, next_question: { text: "Is it hot?", options: [longOpt, "No"] } } as never,
+        0,
+      ).next_question,
+    ).toBeNull();
+    // App: the same.
+    expect(fitNextQuestion({ text: long(201), options: ["Yes", "No"] })).toBeNull();
+    expect(fitNextQuestion({ text: "Is it hot?", options: [longOpt, "No"] })).toBeNull();
+    // Within limits: shown exactly as written, and accepted when answered.
+    const q = "Does the smell only appear when the engine is NOT warmed up?";
+    const opt = "No, not when it's cold";
+    const ok = fitNextQuestion({ text: q, options: [opt, "Yes", "Not sure"] })!;
+    expect(ok).toEqual({ text: q, options: [opt, "Yes", "Not sure"] });
+    const server = tidyResult(
+      { ...base, next_question: { text: q, options: [opt, "Yes"] } } as never,
       0,
     );
-    // Server clips what it returns…
-    expect(fromModel.next_question!.text.length).toBeLessThanOrEqual(200);
-    expect(fromModel.next_question!.options.every((o) => o.length <= 120)).toBe(true);
-    // …and the app clips again before showing (an older server, or a proxy).
-    const shown = fitNextQuestion({ text: long(400), options: [long(300), "No"] })!;
+    expect(server.next_question!.text).toBe(q);
+    expect(server.next_question!.options).toContain(opt);
     const req = fitRequest({
       area: "Overheating",
       answers: [],
-      followups: [{ question: shown.text, answer: shown.options[0] }],
+      followups: [{ question: ok.text, answer: ok.options[0]! }],
     });
+    expect(req.followups[0]).toEqual({ question: q, answer: opt });
     expect(RequestSchema.safeParse(req).success).toBe(true);
+    // The prompt asks for short wording.
+    expect(src("supabase/functions/diagnose/prompt.ts")).toContain("under 150 characters");
   });
 
   test("limits match the server schema exactly", () => {
@@ -103,10 +125,9 @@ describe("AI requests fit the server's limits", () => {
     expect(n(/MAX_ROUNDS = (\d+)/)).toBe(AI_LIMITS.followups);
   });
 
-  test("clip and fitNextQuestion", () => {
+  test("clip (request side) and fitNextQuestion", () => {
     expect(clip("  a   b  ", 10)).toBe("a b");
     expect(clip(long(300), 120).length).toBeLessThanOrEqual(120);
-    expect(clip(long(300), 120).endsWith("…")).toBe(true);
     expect(fitNextQuestion({ text: "Q?", options: ["Yes"] })).toBeNull();
     expect(fitNextQuestion({ text: " ", options: ["Yes", "No"] })).toBeNull();
     expect(fitNextQuestion({ text: "Q?", options: ["Yes", "Yes", " ", "No"] })).toEqual({
@@ -201,13 +222,36 @@ describe("late AI answers never show for another symptom or account", () => {
   });
 
   test("sign-out, another account, expired login and AI turned off clear it", () => {
-    expect(d).toMatch(
-      /useEffect\(\(\) => \{[\s\S]*?if \(prev === null \|\| prev === uid\) return;\s*reset\(\);/,
-    );
-    expect(run).toMatch(/err instanceof AiAuthError\) \{[\s\S]*?reset\(\);/);
+    const forget = d.slice(d.indexOf("function forgetPrivate()"), d.indexOf("// Another account"));
+    for (const x of [
+      "reset();",
+      "setCar(null);",
+      "setPowertrain(null);",
+      "setGearbox(null);",
+      "setPostOpen(false);",
+      'setPickMake("");',
+      "forgetOneOffConsent();",
+    ])
+      expect(forget).toContain(x);
+    expect(d).toMatch(/if \(prev === null \|\| prev === uid\) return;\s*forgetPrivate\(\);/);
+    expect(run).toMatch(/err instanceof AiAuthError\) \{[\s\S]*?forgetPrivate\(\);/);
     expect(d).toMatch(
       /onConsentChange\(\(\) => \{[\s\S]*?hasConsent\("ai-diagnose", uid\)[\s\S]*?clearResult\(\);/,
     );
     expect(src("src/lib/aiDiagnosis.ts")).toContain("context?.status === 401");
+  });
+});
+
+describe("leaving the page and unusable AI answers", () => {
+  const d = src("src/routes/diagnose.tsx");
+  test("unmount cancels the request without touching state", () => {
+    expect(d).toMatch(
+      /useEffect\(\s*\(\) => \(\) => \{\s*runRef\.current \+= 1;\s*abortRef\.current\?\.abort\(\);\s*abortRef\.current = null;\s*\},\s*\[\],?\s*\)/,
+    );
+  });
+  test("no question and no causes → RevMate's own guide, not an empty AI card", () => {
+    expect(d).toMatch(
+      /if \(!res\.next_question && res\.causes\.length === 0\) \{[\s\S]*?setAi\(null\);[\s\S]*?return;/,
+    );
   });
 });

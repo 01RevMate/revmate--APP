@@ -84,7 +84,7 @@ export const SYSTEM_PROMPT = `You are RevMate's car fault assistant for drivers 
 
 How to work:
 - You get the area of the problem, the answers to RevMate's built-in questions, an optional description in the driver's own words, any follow-up questions you already asked with their answers, the built-in tool's best guesses, and problems other owners of the same model reported on RevMate.
-- If one more question would clearly change which cause is most likely, ask it: set next_question with one short, plain-English question and 2 to 5 short tap-to-answer options, always including "Not sure". Leave causes empty while asking. Never repeat a question that has already been answered.
+- If one more question would clearly change which cause is most likely, ask it: set next_question with one short, plain-English question (under 150 characters) and 2 to 5 short tap-to-answer options (each under 60 characters), always including "Not sure". If you can't word it that briefly, give your result instead. Leave causes empty while asking. Never repeat a question that has already been answered.
 - Otherwise give your result: next_question null, and 1 to 4 likely causes, most likely first, with likelihood percentages that add up to 100 or less.
 - When the request says no questions are left, you must give a result.
 
@@ -143,31 +143,23 @@ export function buildUserMessage(req: DiagnoseRequest): string {
   return lines.join("\n");
 }
 
-/** Shortens to `max` characters (with an ellipsis) so it fits RequestSchema when sent back. */
-export function clip(text: string, max: number): string {
-  const t = text.replace(/\s+/g, " ").trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
-  const space = cut.lastIndexOf(" ");
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
-}
-
 /** Tidies the model's answer: caps list sizes and forces a result on the last round. */
 export function tidyResult(result: DiagnoseResult, rounds: number): DiagnoseResult {
   const lastRound = rounds >= MAX_ROUNDS;
   let next = result.next_question;
   if (next) {
     // Follow-up questions and choices come back to us in `followups`
-    // (question ≤200, answer ≤120), so they're clipped to fit here.
-    const options = [...new Set(next.options.map((o) => clip(o, 120)).filter(Boolean))].slice(
-      0,
-      5,
-    );
+    // (question ≤200, answer ≤120). Too long → no question (never cut: that
+    // could drop a "not" from a choice); the app then uses its own guide.
+    const tidy = (t: string) => t.replace(/\s+/g, " ").trim();
+    const raw = next.options.map(tidy).filter(Boolean);
+    const tooLong = tidy(next.text).length > 200 || raw.some((o) => o.length > 120);
+    const options = [...new Set(raw)].slice(0, 5);
     if (!options.some((o) => /not sure/i.test(o))) options.push("Not sure");
     next =
-      lastRound || options.length < 2 || !next.text.trim()
+      lastRound || tooLong || options.length < 2 || !next.text.trim()
         ? null
-        : { text: clip(next.text, 200), options };
+        : { text: tidy(next.text), options };
   }
   return {
     ...result,

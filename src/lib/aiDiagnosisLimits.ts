@@ -72,14 +72,24 @@ export function fitRequest(req: AiRequest): AiRequest {
   };
 }
 
-/** An AI follow-up question made to fit what we can send back; null if nothing usable is left. */
+/**
+ * An AI follow-up question, only if it fits what we can send back unchanged.
+ * Too long (question or any choice) → null, and the built-in guide is used
+ * instead: shortening could cut "not", "only when", "since" etc. and change
+ * the meaning of a safety-relevant choice. Whitespace is tidied, exact
+ * duplicates dropped; nothing is cut.
+ */
 export function fitNextQuestion(next: AiResult["next_question"]): AiResult["next_question"] {
   if (!next) return null;
-  const text = clip(next.text ?? "", AI_LIMITS.followupQuestion);
-  const options = [
-    ...new Set(
-      (next.options ?? []).map((o) => clip(String(o ?? ""), AI_LIMITS.answer)).filter(Boolean),
-    ),
-  ].slice(0, AI_LIMITS.options);
-  return text && options.length >= 2 ? { text, options } : null;
+  const tidy = (t: unknown) =>
+    String(t ?? "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const text = tidy(next.text);
+  const raw = (next.options ?? []).map(tidy).filter(Boolean);
+  if (!text || text.length > AI_LIMITS.followupQuestion) return null;
+  if (raw.some((o) => o.length > AI_LIMITS.answer)) return null;
+  const options = [...new Set(raw)];
+  if (options.length < 2 || options.length > AI_LIMITS.options) return null;
+  return { text, options };
 }

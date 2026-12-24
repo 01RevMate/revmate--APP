@@ -94,7 +94,7 @@ import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib
 import { readDescription } from "@/lib/describeIt";
 import { causesFor, type CodeInfo } from "@/lib/faultCodes";
 import { ConsentGate } from "@/components/FeatureConsent";
-import { hasConsent, mayCall, onConsentChange } from "@/lib/featureConsent";
+import { forgetOneOffConsent, hasConsent, mayCall, onConsentChange } from "@/lib/featureConsent";
 
 const GEARBOX_CHOICES: Choice<Gearbox>[] = [
   { id: "manual", label: "Manual", sub: "Clutch pedal", icon: Cog, tile: "bg-slate-500" },
@@ -557,6 +557,15 @@ function DiagnosePage() {
         ctl.signal,
       );
       if (!current()) return;
+      if (!res.next_question && res.causes.length === 0) {
+        // Nothing usable (e.g. a question too long to send back unchanged):
+        // keep RevMate's own guide rather than guess or shorten it.
+        setAi(null);
+        setFollowups([]);
+        toast("RevMate AI couldn't give a clear answer, so here's RevMate's own guide.");
+        top();
+        return;
+      }
       setFollowups(nextFollowups);
       setAi(res);
       setOpenCause(null);
@@ -564,8 +573,8 @@ function DiagnosePage() {
     } catch (err) {
       if (!current()) return;
       if (err instanceof AiAuthError) {
-        // Login expired on the server: don't keep this draft or the AI answers on screen.
-        reset();
+        // Login expired on the server: nothing private stays on screen.
+        forgetPrivate();
         toast.error("Your login has expired. Log in again to use RevMate AI.");
         return;
       }
@@ -578,6 +587,20 @@ function DiagnosePage() {
     }
   }
 
+  /** Clears everything about the last person's car and problem (sign-out, another account, expired login). */
+  function forgetPrivate() {
+    reset();
+    setCar(null);
+    setOtherCar(false);
+    setPickMake("");
+    setPickModel("");
+    setPowertrain(null);
+    setGearbox(null);
+    setEditPower(false);
+    setPostOpen(false);
+    forgetOneOffConsent();
+  }
+
   // Another account (or signing out, or an expired login) on this device:
   // nothing typed, picked or answered by the last person stays on screen.
   // A guest who signs in keeps their own answers.
@@ -587,16 +610,19 @@ function DiagnosePage() {
     const prev = lastUid.current;
     lastUid.current = uid;
     if (prev === null || prev === uid) return;
-    reset();
-    setCar(null);
-    setOtherCar(false);
-    setPickMake("");
-    setPickModel("");
-    setGearbox(null);
-    setEditPower(false);
-    setPostOpen(false);
+    forgetPrivate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  // Leaving the page: cancel any AI request; nothing (result, toast) lands later.
+  useEffect(
+    () => () => {
+      runRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    },
+    [],
+  );
 
   // AI turned off (here, in another tab, or the saved choice removed): stop and clear AI.
   useEffect(
