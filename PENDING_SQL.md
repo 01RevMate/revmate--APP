@@ -20,7 +20,12 @@ their folder, supported buckets only, max 5,000), plus service-key-only
 function and admin-only counts/retry. Files still used anywhere are kept;
 "done" only once the storage record is gone; failures retry 6 times then
 show as failed. Each claim gets a lease token; reports for a lease that was
-re-claimed are ignored. Errors are stored as fixed codes only (no raw storage
+re-claimed are ignored. Right before removal the worker calls
+`media_cleanup_confirm`, which re-checks ownership and every link (raw,
+public, signed, encoded, name-only; any media/URL-like column, backups read
+only) under per-id locks; an unreadable link keeps the batch for review. A
+narrow `media_ref_guard` trigger on the known media columns refuses new links
+to a file while it is being removed. Errors are stored as fixed codes only (no raw storage
 text, paths or ids). Changes `private.delete_account` by one line (lists files
 first). Parallel workers tested on a throwaway Postgres 16
 (`scripts/sql-tests/media_cleanup_concurrency.test.mjs`). Automatic
@@ -32,7 +37,9 @@ Before running, read-only checks:
 `SELECT pg_get_functiondef('private.delete_account(uuid)'::regprocedure);`
 (should match 0040) and
 `SELECT column_name FROM information_schema.columns WHERE table_schema = 'storage' AND table_name = 'objects' AND column_name IN ('owner', 'owner_id');`
-(both present).
+(both present). If the live `private.delete_account` differs from 0040
+(live `profiles` has no `role` column), re-base 0116's copy on the live body
+before running.
 Rollback: `drizzle/migrations/0116_media_cleanup_down.sql`.
 
 ## Applied

@@ -15,6 +15,8 @@ not applied. No real files have been deleted.
   ownership and shared use for every file at claim time. It then hands out a
   10-minute lease with a fresh `lease` token per file (`FOR UPDATE SKIP
   LOCKED`).
+- `public.media_cleanup_confirm(items)` (service role only) is the final
+  check right before removal (see Ownership and references below).
 - `public.media_cleanup_report(done, failed)` (service role only) accepts
   only `{id, lease}` pairs that match the current holder. Late reports from a
   worker whose lease ran out and was re-claimed are ignored. "Done" counts
@@ -54,12 +56,16 @@ access than today.
      `scripts/sql-tests/media_cleanup_concurrency.test.mjs` on real
      Postgres 16.
 4. **Ownership and references.**
-   - Unchanged, and re-checked by the database at every claim, never trusted
-     from the queue or the worker.
-   - Shared files (still referenced in any of the 25 media columns) are
-     marked `kept_shared` and never removed.
-   - Files uploaded by someone else, or sitting in another member's folder,
-     are marked `not_owned`.
+   - Checked at claim and again by `media_cleanup_confirm` immediately
+     before each removal, under per-id locks; only confirmed files are
+     removed, never trusted from the queue or the worker.
+   - Shared files (linked from any media/URL-like column, in any link
+     format) are `kept_shared`; unreadable links make the batch
+     `needs_review`; others' files are `not_owned`.
+   - While a file is being removed, `media_ref_guard` refuses new links to it.
+   - Removal is only through the Storage API (service role):
+     `protect_objects_delete` blocks SQL deletes, and D2 never changes the
+     `storage` schema.
 5. **Monitoring.**
    - Admin → People shows counts, due-now and the top error codes.
    - A job that reaches `failed` or `needs_review` stays visible until an

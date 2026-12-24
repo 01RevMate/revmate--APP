@@ -47,6 +47,25 @@ BEGIN
 END; $$;
 REVOKE ALL ON FUNCTION private.delete_account(uuid) FROM PUBLIC, anon, authenticated;
 
+-- The link guard first (its tables may be gone already; that's fine).
+DO $unguard$
+DECLARE t record;
+BEGIN
+  FOR t IN SELECT c.relname FROM pg_catalog.pg_trigger tg
+    JOIN pg_catalog.pg_class c ON c.oid = tg.tgrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+    WHERE tg.tgname = 'media_ref_guard'
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS media_ref_guard ON public.%I', t.relname);
+  END LOOP;
+END $unguard$;
+DROP FUNCTION IF EXISTS private.media_ref_guard();
+DROP FUNCTION IF EXISTS public.media_cleanup_confirm(jsonb);
+DROP FUNCTION IF EXISTS private.media_lock_key(text);
+DROP FUNCTION IF EXISTS private.media_uuids(text);
+DROP FUNCTION IF EXISTS private.media_usage(text[]);
+DROP FUNCTION IF EXISTS private.media_reference_targets();
+DROP FUNCTION IF EXISTS private.media_url_decode(text);
 DROP FUNCTION IF EXISTS public.admin_retry_media_cleanup();
 DROP FUNCTION IF EXISTS public.admin_media_cleanup_status();
 DROP FUNCTION IF EXISTS public.media_cleanup_report(jsonb, jsonb);

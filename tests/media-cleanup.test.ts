@@ -40,6 +40,21 @@ async function freshDb() {
     CREATE TABLE public.posts (user_id uuid REFERENCES public.profiles ON DELETE CASCADE, image_url text);
     CREATE TABLE public.messages (sender_id uuid REFERENCES public.profiles ON DELETE CASCADE, image_path text);
     CREATE TABLE public.stories (user_id uuid REFERENCES public.profiles ON DELETE CASCADE, media_url text);
+    -- Columns outside the known media list (like the live ones), and a backup table.
+    CREATE TABLE public.car_faults (source_url text);
+    CREATE TABLE public.notifications (action_url text);
+    CREATE TABLE public.business_foundation_backup_20261115 (logo_url text, covers_areas text[]);
+    -- Like Supabase's protect_objects_delete: SQL can't delete storage rows;
+    -- only the Storage API path (emulated by the fake remover) can.
+    CREATE FUNCTION storage.protect_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      IF coalesce(current_setting('storage.allow_delete_query', true), '') <> 'true' THEN
+        RAISE EXCEPTION 'Direct deletion from storage tables is not allowed. Use the Storage API instead.';
+      END IF;
+      RETURN OLD;
+    END $$;
+    CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects
+      FOR EACH ROW EXECUTE FUNCTION storage.protect_delete();
     ${OLD_DELETE}
   `);
   for (const id of [GONE, ALICE, ADMIN]) {
@@ -62,6 +77,12 @@ async function freshDb() {
       ])
     ).rows.length > 0;
   const q = async <T>(sql: string, args: unknown[] = []) => (await db.query<T>(sql, args)).rows;
+  /** What the Storage API (service role) does; plain SQL deletes are refused by the trigger. */
+  const apiDelete = (bucket: string, name: string) =>
+    db.transaction(async (tx) => {
+      await tx.query("SELECT set_config('storage.allow_delete_query', 'true', true)");
+      await tx.query("DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2", [bucket, name]);
+    });
   const items = () =>
     q<{
       bucket: string;
@@ -86,6 +107,13 @@ async function freshDb() {
         q("SELECT item_id::int, bucket, path, lease::text FROM public.media_cleanup_claim($1)", [
           limit,
         ]),
+      confirm: async (items) =>
+        (
+          await q<{ item_id: number; lease: string }>(
+            "SELECT item_id::int, lease::text FROM public.media_cleanup_confirm($1::jsonb)",
+            [JSON.stringify(items)],
+          )
+        ).map((r) => ({ id: r.item_id, lease: r.lease })),
       remove: async (bucket, paths) => {
         calls.push(paths);
         if (opts.throwAll) throw new Error("Storage unavailable");
@@ -93,10 +121,7 @@ async function freshDb() {
         for (const p of paths) {
           if (opts.fail?.has(p)) continue;
           if (!opts.lie?.has(p))
-            await db.query("DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2", [
-              bucket,
-              p,
-            ]);
+            await apiDelete(bucket, p);
           ok.push(p);
         }
         return ok;
@@ -112,7 +137,7 @@ async function freshDb() {
   };
   const ageRetries = () =>
     db.exec("UPDATE private.media_cleanup_items SET next_attempt_at = now() - interval '1 second'");
-  return { db, put, exists, q, items, job, storage, ageRetries };
+  return { db, put, exists, q, items, job, storage, ageRetries, apiDelete };
 }
 
 /** Typical member: own files, a file in a group they hand on, someone else's file, an impostor file. */
@@ -273,9 +298,9 @@ describe("deleted members' files (0116)", () => {
   test("a late report from a worker whose lease ran out and was re-claimed is ignored", async () => {
     const t = await seeded();
     await deleteAccount(t);
-    type C = { item_id: number; path: string; lease: string };
+    type C = { item_id: number; bucket: string; path: string; lease: string };
     const slow = await t.q<C>(
-      "SELECT item_id::int, path, lease::text FROM public.media_cleanup_claim(50)",
+      "SELECT item_id::int, bucket, path, lease::text FROM public.media_cleanup_claim(50)",
     );
     expect(slow.length).toBe(3);
     // Slow worker stalls past the lease; a second worker claims the same files.
@@ -283,7 +308,7 @@ describe("deleted members' files (0116)", () => {
       "UPDATE private.media_cleanup_items SET lease_until = now() - interval '1 second' WHERE status = 'working'",
     );
     const fresh = await t.q<C>(
-      "SELECT item_id::int, path, lease::text FROM public.media_cleanup_claim(50)",
+      "SELECT item_id::int, bucket, path, lease::text FROM public.media_cleanup_claim(50)",
     );
     expect(fresh.map((c) => c.item_id).sort()).toEqual(slow.map((c) => c.item_id).sort());
     expect(
@@ -297,8 +322,7 @@ describe("deleted members' files (0116)", () => {
     expect(ignored[0]!.n).toBe(0);
     expect((await t.items()).filter((i) => i.status === "working").length).toBe(3);
     // The current holder's report counts, once.
-    for (const c of fresh)
-      await t.db.query("DELETE FROM storage.objects WHERE name = $1", [c.path]);
+    for (const c of fresh) await t.apiDelete(c.bucket, c.path);
     const counted = await t.q<{ n: number }>(
       "SELECT public.media_cleanup_report($1::jsonb, '[]'::jsonb) AS n",
       [JSON.stringify(fresh.map((c) => ({ id: c.item_id, lease: c.lease })))],
@@ -358,6 +382,7 @@ describe("deleted members' files (0116)", () => {
           { item_id: 2, bucket: "weird", path: "u/b.jpg", lease: "l2" },
         ];
       },
+      confirm: async (items) => items,
       remove: async () => {
         throw new Error("403 for u/a.jpg token=abc");
       },
@@ -464,6 +489,206 @@ describe("deleted members' files (0116)", () => {
     await t.db.exec(DOWN);
     expect(await def()).toBe(before);
     expect((await t.q("SELECT 1 FROM pg_proc WHERE proname LIKE 'media_cleanup%'")).length).toBe(0);
+  });
+
+  // ---- Pre-removal check, link formats and races (Vale D2 review) ----
+
+  /** One owned file, account deleted, nothing linking to it yet. */
+  async function one(name = "11111111-2222-4333-8444-555555555555.jpg") {
+    const t = await freshDb();
+    await t.db.exec(UP);
+    const path = `${GONE}/${name}`;
+    await t.put("post-images", path, GONE);
+    await deleteAccount(t);
+    return { t, path, name };
+  }
+  const statusOf = async (t: Awaited<ReturnType<typeof freshDb>>, path: string) =>
+    (await t.items()).find((i) => i.path === path)?.status;
+
+  for (const [label, link] of [
+    ["public URL", (p: string) => `https://h/storage/v1/object/public/post-images/${p}`],
+    ["signed URL", (p: string) => `https://h/storage/v1/object/sign/post-images/${p}?token=eyJx.y.z`],
+    ["image-transform URL", (p: string) => `https://h/storage/v1/render/image/public/post-images/${p}?width=400`],
+    ["raw path", (p: string) => p],
+    ["bucket:path", (p: string) => `post-images:${p}`],
+    ["percent-encoded URL", (p: string) => `https://h/storage/v1/object/public/post-images/${encodeURIComponent(p)}`],
+    ["upper-case encoded", (p: string) => `https://h/x/${encodeURIComponent(p).replace(/%2f/gi, "%2F").toUpperCase()}`],
+    ["file name only", (p: string) => p.split("/").pop()!],
+  ] as const) {
+    test(`a ${label} link keeps the file`, async () => {
+      const { t, path } = await one();
+      await t.db.query("INSERT INTO public.messages (sender_id, image_path) VALUES ($1, $2)", [ALICE, link(path)]);
+      await runCleanup(t.storage().deps);
+      expect(await statusOf(t, path)).toBe("kept_shared");
+      expect(await t.exists("post-images", path)).toBe(true);
+    });
+  }
+
+  test("links in columns outside the known list (and in backups) still keep the file; backups are never changed", async () => {
+    for (const [table, col] of [
+      ["car_faults", "source_url"],
+      ["notifications", "action_url"],
+      ["business_foundation_backup_20261115", "logo_url"],
+    ]) {
+      const { t, path } = await one();
+      await t.db.query(`INSERT INTO public.${table} (${col}) VALUES ($1)`, [`https://h/p/${path}`]);
+      await runCleanup(t.storage().deps);
+      expect(await statusOf(t, path)).toBe("kept_shared");
+      expect(await t.exists("post-images", path)).toBe(true);
+      expect((await t.q(`SELECT 1 FROM public.${table}`)).length).toBe(1);
+    }
+  });
+
+  test("an unreadable link fails closed: nothing in the batch is removed, job needs review", async () => {
+    // Bad escape in a known media column, anyone's row.
+    const a = await one();
+    await a.t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [ALICE, "https://h/x/%E0%A4%A"]);
+    const s1 = await runCleanup(a.t.storage().deps);
+    expect(await statusOf(a.t, a.path)).toBe("needs_review");
+    expect(await a.t.exists("post-images", a.path)).toBe(true);
+    expect((await a.t.job())!.status).toBe("needs_review");
+    expect(s1.removed).toBe(0);
+    // Invalid UTF-8 mentioning the member's folder in some other column.
+    const b = await one();
+    await b.t.db.query("INSERT INTO public.notifications (action_url) VALUES ($1)", [`/x/${GONE}/%FF%FE`]);
+    await runCleanup(b.t.storage().deps);
+    expect(await statusOf(b.t, b.path)).toBe("needs_review");
+    expect(await b.t.exists("post-images", b.path)).toBe(true);
+    // An unrelated odd value elsewhere (no storage, bucket or member id) doesn't block.
+    const c = await one();
+    await c.t.db.query("INSERT INTO public.car_faults (source_url) VALUES ('https://h/100%')");
+    await runCleanup(c.t.storage().deps);
+    expect(await statusOf(c.t, c.path)).toBe("done");
+  });
+
+  test("a link added after claim but before removal is caught by the final check", async () => {
+    const { t, path } = await one();
+    const base = t.storage().deps;
+    const sum = await runCleanup({
+      ...base,
+      claim: async (n) => {
+        const got = await base.claim(n);
+        if (got.length) await t.db.query("INSERT INTO public.stories (user_id, media_url) VALUES ($1, $2)", [ALICE, path]);
+        return got;
+      },
+    });
+    expect(sum).toMatchObject({ claimed: 1, removed: 0, kept: 1 });
+    expect(await statusOf(t, path)).toBe("kept_shared");
+    expect(await t.exists("post-images", path)).toBe(true);
+  });
+
+  test("ownership changed after claim: final check keeps it", async () => {
+    const { t, path } = await one();
+    const base = t.storage().deps;
+    await runCleanup({
+      ...base,
+      claim: async (n) => {
+        const got = await base.claim(n);
+        if (got.length)
+          await t.db.query("UPDATE storage.objects SET owner = $1::uuid, owner_id = $1::text WHERE name = $2", [ALICE, path]);
+        return got;
+      },
+    });
+    expect(await statusOf(t, path)).toBe("not_owned");
+    expect(await t.exists("post-images", path)).toBe(true);
+  });
+
+  test("while a file is being removed, new links to it are refused; other writes still work", async () => {
+    const { t, path, name } = await one();
+    let refused = "";
+    const base = t.storage().deps;
+    await runCleanup({
+      ...base,
+      remove: async (bucket, paths) => {
+        for (const link of [path, `https://h/storage/v1/object/public/post-images/${encodeURIComponent(path)}`, name]) {
+          try {
+            await t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, $2)", [ALICE, link]);
+          } catch (e) {
+            refused += (e as Error).message.includes("MEDIA_REMOVED") ? "x" : "?";
+          }
+        }
+        // Unrelated writes, and rows whose link didn't change, are untouched.
+        await t.db.query("INSERT INTO public.posts (user_id, image_url) VALUES ($1, 'https://h/other.jpg')", [ALICE]);
+        await t.db.query("UPDATE public.posts SET user_id = user_id");
+        return base.remove(bucket, paths);
+      },
+    });
+    expect(refused).toBe("xxx");
+    expect(await statusOf(t, path)).toBe("done");
+    expect(await t.exists("post-images", path)).toBe(false);
+  });
+
+  test("confirm only returns files the caller still holds", async () => {
+    const { t, path } = await one();
+    const [c] = await t.storage().deps.claim(10);
+    const wrong = await t.q("SELECT * FROM public.media_cleanup_confirm($1::jsonb)", [
+      JSON.stringify([{ id: c!.item_id, lease: "00000000-0000-4000-8000-000000000000" }, { id: "1; x" }, 7]),
+    ]);
+    expect(wrong).toEqual([]);
+    await t.db.exec("UPDATE private.media_cleanup_items SET lease_until = now() - interval '1 second'");
+    const late = await t.q("SELECT * FROM public.media_cleanup_confirm($1::jsonb)", [
+      JSON.stringify([{ id: c!.item_id, lease: c!.lease }]),
+    ]);
+    expect(late).toEqual([]);
+    expect(await t.exists("post-images", path)).toBe(true);
+  });
+
+  test("worker never starts a removal long after the final check", async () => {
+    const { t, path } = await one();
+    let clock = 0;
+    const base = t.storage().deps;
+    const sum = await runCleanup(
+      { ...base, confirm: async (i) => { const r = await base.confirm(i); clock += 61_000; return r; } },
+      { now: () => clock, maxBatches: 1 },
+    );
+    expect(sum).toMatchObject({ removed: 0, kept: 1 });
+    expect(await t.exists("post-images", path)).toBe(true);
+    expect(await statusOf(t, path)).toBe("removing"); // lease runs out, checked again next run
+  });
+
+  test("if confirm fails, nothing is removed", async () => {
+    const { t, path } = await one();
+    const s = t.storage();
+    await expect(
+      runCleanup({ ...s.deps, confirm: async () => { throw new Error("db down"); } }),
+    ).rejects.toThrow();
+    expect(s.calls).toEqual([]);
+    expect(await t.exists("post-images", path)).toBe(true);
+  });
+
+  test("scope: unowned files, other buckets and private exports are never queued; SQL can't delete storage rows", async () => {
+    const t = await freshDb();
+    await t.db.exec(UP);
+    await t.put("post-images", `${GONE}/no-owner.jpg`, null);
+    await t.put("db-exports", `${GONE}/dump.sql`, GONE);
+    await t.put("backups", `${GONE}/b.tar`, GONE);
+    await t.put("post-images", `${GONE}/mine.jpg`, GONE);
+    await deleteAccount(t);
+    expect((await t.items()).map((i) => i.path)).toEqual([`${GONE}/mine.jpg`]);
+    await runCleanup(t.storage().deps);
+    for (const [b, n] of [["post-images", "no-owner.jpg"], ["db-exports", "dump.sql"], ["backups", "b.tar"]])
+      expect(await t.exists(b!, `${GONE}/${n}`)).toBe(true);
+    await expect(t.db.query("DELETE FROM storage.objects")).rejects.toThrow(/Storage API/);
+    await expect(
+      t.db.query("INSERT INTO private.media_cleanup_items (job_id, bucket, path) VALUES (1, 'db-exports', 'x/y.sql')"),
+    ).rejects.toThrow();
+  });
+
+  test("live C7 extras and every media/URL column in types.ts are scanned", async () => {
+    const t = await freshDb();
+    await t.db.exec(UP);
+    const re = /(url|photo|image|media|avatar|cover|logo|icon|path|thumb|video|file|attachment)/i;
+    for (const c of ["source_url", "cost_source_url", "action_url", "url", "cta_url", "booking_url",
+      "coverage_url", "logo_url", "supplier_url", "tracking_url", "media_type", "image_path"])
+      expect(re.test(c) || c === "url").toBe(true);
+    expect(UP).toContain("(url|photo|image|media|avatar|cover|logo|icon|path|thumb|video|file|attachment)");
+    const got = (await t.q<{ tbl: string; col: string }>("SELECT tbl, col FROM private.media_reference_targets()"))
+      .map((r) => `${r.tbl}.${r.col}`);
+    for (const x of ["car_faults.source_url", "notifications.action_url",
+      "business_foundation_backup_20261115.logo_url", "messages.image_path", "posts.image_url"])
+      expect(got).toContain(x);
+    // A listed column that doesn't exist here (like swap_proposals.offered_photo_url live) is skipped, not an error.
+    expect(got.some((x) => x.startsWith("swap_proposals."))).toBe(false);
   });
 
   test("every media-looking column in the app's tables is checked for shared use", () => {

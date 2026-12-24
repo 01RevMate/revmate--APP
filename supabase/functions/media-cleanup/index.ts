@@ -1,9 +1,10 @@
 // Removes deleted members' own uploaded files from storage (SQL 0116).
 //
 // POST, admins only (checked against the caller's sign-in with is_admin).
-// Runs a few bounded batches: media_cleanup_claim hands out files the
-// database has re-checked (still owned by the deleted member, in their own
-// folder, nothing else pointing at them), the Storage API removes them, and
+// Runs a few bounded batches: media_cleanup_claim hands out due files,
+// media_cleanup_confirm re-checks them under the member's lock right before
+// removal (still owned, own folder, nothing linking to them), the Storage
+// API removes only the confirmed ones (never SQL DELETE), and
 // media_cleanup_report records what really went. Failures retry later; the
 // result says honestly how many are still pending or failed.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -41,6 +42,14 @@ Deno.serve(async (req) => {
         const { data, error } = await service.rpc("media_cleanup_claim", { p_limit: limit });
         if (error) throw new Error(error.message);
         return data ?? [];
+      },
+      confirm: async (items) => {
+        const { data, error } = await service.rpc("media_cleanup_confirm", { p_items: items });
+        if (error) throw new Error(error.message);
+        return (data ?? []).map((r: { item_id: number; lease: string }) => ({
+          id: Number(r.item_id),
+          lease: r.lease,
+        }));
       },
       remove: async (bucket, paths) => {
         const { data, error } = await service.storage.from(bucket).remove(paths);
