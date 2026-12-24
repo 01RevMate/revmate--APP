@@ -565,7 +565,7 @@ export function PostCard({
                 username: post.profiles?.username ?? "",
                 carId: post.posted_as_garage_car.id,
               }}
-              className="flex items-center gap-3 hover:opacity-80"
+              className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
               <div className="relative">
                 <Avatar
@@ -577,8 +577,8 @@ export function PostCard({
                   className="absolute -bottom-1 -right-1 size-4 border border-background"
                 />
               </div>
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-medium">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {post.posted_as_garage_car.nickname}
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
@@ -595,11 +595,11 @@ export function PostCard({
             <Link
               to="/u/$username"
               params={{ username: post.profiles?.username ?? "" }}
-              className="flex items-center gap-3 hover:opacity-80"
+              className="flex min-w-0 items-center gap-3 hover:opacity-80"
             >
               <Avatar photoUrl={post.profiles?.avatar_url} fallback={post.profiles?.username} />
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-medium">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                   {displayUsernameWithoutAt(post.profiles?.username)}
                   <VerifiedBadge userId={post.user_id} />
                   {user && user.id !== post.user_id && (
@@ -768,7 +768,7 @@ export function PostCard({
       )}
 
       {shownBody && !editing && (
-        <div className="mt-3 text-[15px]">
+        <div className="mt-3 text-[15px] [overflow-wrap:anywhere]">
           <p className="whitespace-pre-wrap">
             <RichText
               text={
