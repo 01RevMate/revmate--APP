@@ -93,9 +93,12 @@ function dayLabel(date: Date) {
 }
 
 function MessageThreadPage() {
+  const { username } = Route.useParams();
   const oldEnough = useOldEnough(AGE_LIMITS.messages);
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.messages} feature="Messaging" />;
-  return <MessageThreadPageContent />;
+  // A fresh thread per person: scroll position, "opened at newest", the typed
+  // draft and a picked photo never carry over into someone else's chat.
+  return <MessageThreadPageContent key={username.toLowerCase()} />;
 }
 
 function MessageThreadPageContent() {
