@@ -158,6 +158,8 @@ export function ReactionButton({
           setPickerOpen(true);
         }}
         disabled={busy}
+        aria-label={liked ? "Remove your reaction" : "Like"}
+        aria-pressed={liked}
         title={enabled ? "Tap to like · press and hold for more reactions" : undefined}
         style={{ WebkitTouchCallout: "none", touchAction: "manipulation" }}
         className={`flex select-none items-center gap-1.5 hover:text-foreground ${liked ? "text-red-500 hover:text-red-500" : ""}`}

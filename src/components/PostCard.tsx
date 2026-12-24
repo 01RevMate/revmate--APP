@@ -976,6 +976,7 @@ export function PostCard({
         )}
         <button
           onClick={toggleComments}
+          aria-label={commentsCount > 0 ? `Comments, ${commentsCount}` : "Comment"}
           className="flex items-center gap-1.5 hover:text-foreground"
         >
           <MessageCircle className="size-4" />
