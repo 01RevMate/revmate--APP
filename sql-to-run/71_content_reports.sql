@@ -146,12 +146,26 @@ BEGIN
         r.reported_user_id, tp.username AS reported_username, tp.account_status AS reported_status,
         (SELECT count(*) FROM public.content_reports o
           WHERE o.reported_user_id = r.reported_user_id AND o.status = 'open') AS open_on_person,
+        -- The preview shows the item only while it is still public; otherwise
+        -- just why it isn't (no text, media or link), so the report itself
+        -- (reason, words, people, status) stays actionable. NULL = deleted.
         CASE r.target_type
-          WHEN 'comment' THEN (SELECT jsonb_build_object('text', left(c.body, 280), 'post_id', c.post_id)
-            FROM public.post_comments c JOIN public.posts po ON po.id = c.post_id
-            WHERE c.id = r.target_id AND po.group_id IS NULL AND po.audience = 'public')
-          WHEN 'story' THEN (SELECT jsonb_build_object('text', left(coalesce(s.caption, ''), 280),
-              'media_url', s.media_url, 'media_type', s.media_type, 'ended', s.expires_at <= now())
+          WHEN 'comment' THEN (SELECT CASE
+              WHEN po.id IS NULL OR NOT private.is_active_account(po.user_id) THEN jsonb_build_object('hidden', 'removed')
+              WHEN NOT private.is_active_account(c.user_id) THEN jsonb_build_object('hidden', 'account')
+              WHEN po.moderation_status <> 'published' THEN jsonb_build_object('hidden', 'removed')
+              WHEN po.group_id IS NOT NULL THEN jsonb_build_object('hidden', 'group')
+              WHEN po.audience <> 'public' THEN jsonb_build_object('hidden', 'private')
+              ELSE jsonb_build_object('text', left(c.body, 280), 'post_id', c.post_id)
+            END
+            FROM public.post_comments c LEFT JOIN public.posts po ON po.id = c.post_id
+            WHERE c.id = r.target_id)
+          WHEN 'story' THEN (SELECT CASE
+              WHEN s.expires_at IS NULL OR s.expires_at <= now() THEN jsonb_build_object('hidden', 'ended')
+              WHEN NOT private.is_active_account(s.user_id) THEN jsonb_build_object('hidden', 'account')
+              ELSE jsonb_build_object('text', left(coalesce(s.caption, ''), 280),
+                'media_url', s.media_url, 'media_type', s.media_type)
+            END
             FROM public.stories s WHERE s.id = r.target_id)
           ELSE (SELECT jsonb_build_object('text', coalesce(p.display_name, ''))
             FROM public.profiles p WHERE p.user_id = r.target_id)

@@ -334,27 +334,104 @@ describe("reporting profiles, comments and stories (0117)", () => {
     expect(after.find((r) => r.target_type === "comment")!.item).toBeNull();
   });
 
-  test("admin preview hides a reported comment once its post is no longer public", async () => {
+  test("admin preview follows the item: public → hidden, group, private, account, back", async () => {
     const t = await freshDb();
     await t.as(ME);
-    expect(await t.report("comment", COMMENT)).toBe("reported");
-    await t.db.query("UPDATE public.posts SET audience = 'friends' WHERE id = $1", [POST]);
+    expect(await t.report("comment", COMMENT, "harassment", "keeps doing this")).toBe("reported");
     await t.as(ADMIN);
-    const list = (
-      await t.q<{ j: { target_type: string; item: unknown }[] }>(
-        "SELECT public.admin_content_reports('all') AS j",
-      )
-    )[0]!.j;
-    expect(list[0]!.item).toBeNull();
-    expect(JSON.stringify(list)).not.toContain("rude comment");
-    await t.db.query("UPDATE public.posts SET audience = 'public', group_id = $2 WHERE id = $1", [
+    type Row = {
+      id: string;
+      reason: string;
+      details: string;
+      status: string;
+      reported_username: string;
+      item: Record<string, unknown> | null;
+    };
+    const row = async () =>
+      (await t.q<{ j: Row[] }>("SELECT public.admin_content_reports('all') AS j"))[0]!.j[0]!;
+    const set = (sql: string, args: unknown[] = []) => t.db.query(sql, args);
+    const seen: Record<string, unknown>[] = [];
+    const step = async () => {
+      const r = await row();
+      // Whatever happens to the item, the report itself stays actionable.
+      expect(r.reason).toBe("harassment");
+      expect(r.details).toBe("keeps doing this");
+      expect(r.reported_username).toBe("bob");
+      seen.push(r.item!);
+      return r;
+    };
+    expect((await step()).item).toEqual({ text: "rude comment", post_id: POST });
+    await set("UPDATE public.posts SET moderation_status = 'hidden' WHERE id = $1", [POST]);
+    expect((await step()).item).toEqual({ hidden: "removed" });
+    await set(
+      "UPDATE public.posts SET moderation_status = 'published', group_id = $2 WHERE id = $1",
+      [POST, U(900)],
+    );
+    expect((await step()).item).toEqual({ hidden: "group" });
+    await set("UPDATE public.posts SET group_id = NULL, audience = 'friends' WHERE id = $1", [
       POST,
-      U(900),
     ]);
-    const again = (
-      await t.q<{ j: { item: unknown }[] }>("SELECT public.admin_content_reports('all') AS j")
-    )[0]!.j;
-    expect(again[0]!.item).toBeNull();
+    expect((await step()).item).toEqual({ hidden: "private" });
+    await set("UPDATE public.posts SET audience = 'public' WHERE id = $1", [POST]);
+    await set("UPDATE public.profiles SET account_status = 'suspended' WHERE user_id = $1", [BOB]);
+    expect((await step()).item).toEqual({ hidden: "account" });
+    await set("UPDATE public.profiles SET account_status = 'active' WHERE user_id = $1", [BOB]);
+    await set("UPDATE public.profiles SET account_status = 'suspended' WHERE user_id = $1", [
+      CAROL,
+    ]);
+    expect((await step()).item).toEqual({ hidden: "removed" }); // post author gone
+    await set("UPDATE public.profiles SET account_status = 'active' WHERE user_id = $1", [CAROL]);
+    expect((await step()).item).toEqual({ text: "rude comment", post_id: POST }); // public again
+    // Hidden states never carry the comment's words or a link to the post.
+    for (const item of seen.filter((i) => "hidden" in i)) {
+      expect(JSON.stringify(item)).not.toContain("rude comment");
+      expect(JSON.stringify(item)).not.toContain(POST);
+    }
+    // Still reviewable while hidden.
+    await set("UPDATE public.posts SET audience = 'friends' WHERE id = $1", [POST]);
+    const r = await row();
+    await t.q("SELECT public.admin_review_content_report($1, 'actioned')", [r.id]);
+    expect((await row()).status).toBe("actioned");
+    expect((await row()).item).toEqual({ hidden: "private" });
+  });
+
+  test("admin preview: a story's media and caption go once it ends or its author is inactive", async () => {
+    const t = await freshDb();
+    await t.as(ME);
+    expect(await t.report("story", STORY, "sexual_spam")).toBe("reported");
+    await t.as(ADMIN);
+    const row = async () =>
+      (
+        await t.q<{
+          j: { reason: string; status: string; item: Record<string, unknown> | null }[];
+        }>("SELECT public.admin_content_reports('all') AS j")
+      )[0]!.j[0]!;
+    expect((await row()).item).toEqual({
+      text: "story caption",
+      media_url: "https://x/s.jpg",
+      media_type: "image",
+    });
+    await t.db.query("UPDATE public.profiles SET account_status = 'suspended' WHERE user_id = $1", [
+      BOB,
+    ]);
+    expect((await row()).item).toEqual({ hidden: "account" });
+    await t.db.query("UPDATE public.profiles SET account_status = 'active' WHERE user_id = $1", [
+      BOB,
+    ]);
+    // Expires: no media URL, no caption, just "ended"; the report is still there to act on.
+    await t.db.query(
+      "UPDATE public.stories SET expires_at = now() - interval '1 second' WHERE id = $1",
+      [STORY],
+    );
+    const ended = await row();
+    expect(ended.item).toEqual({ hidden: "ended" });
+    expect(JSON.stringify(ended)).not.toContain("s.jpg");
+    expect(JSON.stringify(ended)).not.toContain("story caption");
+    expect(ended.reason).toBe("sexual_spam");
+    expect(ended.status).toBe("open");
+    // Deleted entirely: the report stays with no item.
+    await t.db.query("DELETE FROM public.stories WHERE id = $1", [STORY]);
+    expect((await row()).item).toBeNull();
   });
 
   test("admin review: dismiss/action/reopen; members can't", async () => {

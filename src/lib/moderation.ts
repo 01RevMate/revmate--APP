@@ -287,8 +287,20 @@ export type ContentReport = {
     post_id?: string;
     media_url?: string;
     media_type?: string;
-    ended?: boolean;
+    /** Set instead of any content once the item is no longer public. */
+    hidden?: HiddenReason;
   } | null;
+};
+
+export type HiddenReason = "ended" | "removed" | "account" | "group" | "private";
+
+/** Why a reported item's preview is hidden from the admin queue. */
+export const HIDDEN_LABELS: Record<HiddenReason, string> = {
+  ended: "This Pit Stop has ended, so it isn't shown.",
+  removed: "The post it was on has been removed or hidden, so it isn't shown.",
+  account: "This account is no longer active, so it isn't shown.",
+  group: "It's now in a group, so it isn't shown here.",
+  private: "The post is no longer public, so it isn't shown.",
 };
 
 /** Admins only. Null when the SQL hasn't run yet. */

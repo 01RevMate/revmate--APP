@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   REASON_LABELS,
   fetchContentReports,
+  HIDDEN_LABELS,
   reviewContentReport,
   type ContentReport,
 } from "@/lib/moderation";
@@ -23,7 +24,9 @@ const VIEWS = [
 
 /**
  * Reports on profiles, comments and Pit Stops (SQL 0117). Shows the reporter's
- * reason and words plus a live look at the public item; no private messages.
+ * reason and words plus a look at the item while it is still public (never
+ * once it has ended, gone private, moved to a group or been removed); no
+ * private messages.
  * Hidden until the SQL has run.
  */
 export function AdminContentReports() {
@@ -101,6 +104,11 @@ export function AdminContentReports() {
               <div className="mt-2 rounded-xl bg-muted/50 p-3 text-sm dark:bg-white/[0.06]">
                 {r.item === null ? (
                   <span className="text-muted-foreground">It has since been deleted.</span>
+                ) : r.item.hidden ? (
+                  <span className="text-muted-foreground">
+                    {HIDDEN_LABELS[r.item.hidden] ?? "It's no longer public, so it isn't shown."}{" "}
+                    You can still dismiss or act on the report.
+                  </span>
                 ) : (
                   <>
                     {r.item.text ? <p className="break-words">{r.item.text}</p> : null}
@@ -113,7 +121,6 @@ export function AdminContentReports() {
                           className="mt-2 max-h-48 rounded-lg object-contain"
                         />
                       )}
-                    {r.item.ended && <p className="mt-1 text-xs text-muted-foreground">Ended</p>}
                     {r.target_type === "comment" && r.item.post_id && (
                       <Link
                         to="/posts/$postId"
