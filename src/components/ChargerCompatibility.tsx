@@ -23,7 +23,7 @@ export function useChargerCompat(hosts: NearbyHost[] | null, garageCarId?: strin
     staleTime: 10 * 60_000,
     retry: false,
     queryFn: () =>
-      fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits, notes: h.notes })), garageCarId, vehicle: garageCarId ? null : vehicle, connector } }),
+      fn({ data: { hosts: (hosts ?? []).map((h) => ({ host_id: h.host_id, connector: h.connector, kw: h.kw, fits: h.fits })), garageCarId, vehicle: garageCarId ? null : vehicle, connector } }),
   });
   return { data: q.data, loading: q.isLoading, failed: q.isError };
 }

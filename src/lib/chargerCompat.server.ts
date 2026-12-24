@@ -4,7 +4,9 @@ import { z } from "zod";
 import { createLovableAiGatewayRunIdFetch } from "./ai/run-id.server";
 import type { ChargingVehicle } from "./evVehicle";
 
-export type CompatHost = { host_id: string; connector: string; kw: number; fits: string; notes: string | null };
+// Only the host's structured charger fields. Free-text host notes are never
+// sent to the AI provider: the host hasn't agreed to share them with a third party.
+export type CompatHost = { host_id: string; connector: string; kw: number; fits: string };
 export type DriverEv = (ChargingVehicle & { connector?: string }) | null;
 
 const schema = z.object({

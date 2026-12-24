@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   CONSENT_FEATURES,
@@ -38,14 +38,26 @@ export function ConsentGate({
   const [asking, setAsking] = useState(false);
   const f = CONSENT_FEATURES[feature];
   const open = () => (ok ? onConfirmed() : setAsking(true));
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Bring the question into view above the phone tab bar and put focus on it,
+  // so it can't open unseen below the fold.
+  useEffect(() => {
+    if (!asking) return;
+    boxRef.current?.scrollIntoView({ block: "nearest" });
+    // Focus the question, not Send: a stray Enter must never count as consent.
+    boxRef.current?.focus({ preventScroll: true });
+  }, [asking]);
   return (
     <>
       {children(open)}
       {asking && (
         <div
+          ref={boxRef}
+          tabIndex={-1}
           role="group"
           aria-label={`Before using ${f.name}`}
-          className="mt-2 rounded-xl border border-border bg-card p-3 text-left text-sm"
+          style={{ scrollMarginBottom: "calc(var(--bottom-nav-offset, 0px) + 12px)" }}
+          className="mt-2 rounded-xl border border-border bg-card p-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <p>
             This sends {f.sends} to {f.to}. Don't include personal details.{" "}

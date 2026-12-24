@@ -27,7 +27,7 @@ export const CONSENT_FEATURES: Record<
   },
   "ai-charger-compat": {
     name: "AI charger compatibility check",
-    sends: "your car's details and the chosen host's charger details and notes",
+    sends: "your car's details and the chosen host's charger type, power and fit (never the host's own notes)",
     to: "the Lovable AI gateway, which uses OpenAI",
     provider: "Lovable AI gateway",
   },

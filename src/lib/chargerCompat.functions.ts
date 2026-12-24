@@ -19,7 +19,7 @@ export const getChargerCompatibility = createServerFn({ method: "POST" })
       connector: String(h.connector).slice(0, 20),
       kw: Number(h.kw) || 0,
       fits: String(h.fits).slice(0, 20),
-      notes: h.notes ? String(h.notes).slice(0, 200) : null,
+      // Host notes are dropped here too, whatever a client sends.
     })),
   }))
   .handler(async ({ data, context }) => {

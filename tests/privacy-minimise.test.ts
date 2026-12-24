@@ -109,3 +109,26 @@ describe("AI features ask first, per feature", () => {
     expect(policy).toContain("rounded to about 1 km on your device");
   });
 });
+
+describe("charger host notes never go to the AI provider", () => {
+  test("client, server validator and AI input carry no notes", () => {
+    expect(src("src/components/ChargerCompatibility.tsx")).not.toMatch(/notes: h\.notes/);
+    expect(src("src/lib/chargerCompat.functions.ts")).not.toMatch(/notes:\s*h\.notes/);
+    expect(src("src/lib/chargerCompat.server.ts")).toMatch(
+      /export type CompatHost = \{ host_id: string; connector: string; kw: number; fits: string \};/,
+    );
+  });
+  test("consent text and policy say notes aren't sent", () => {
+    expect(CONSENT_FEATURES["ai-charger-compat"].sends).toContain("never the host's own notes");
+    expect(src("src/routes/legal/privacy.tsx")).not.toContain("details and notes");
+  });
+});
+
+describe("consent prompt", () => {
+  test("opens in view and focuses the question, never Send", () => {
+    const g = src("src/components/FeatureConsent.tsx");
+    expect(g).toContain('boxRef.current?.scrollIntoView({ block: "nearest" })');
+    expect(g).toContain("boxRef.current?.focus({ preventScroll: true })");
+    expect(g).not.toMatch(/querySelector\("button"\)\?\.focus/);
+  });
+});

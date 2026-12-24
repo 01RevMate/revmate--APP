@@ -96,8 +96,8 @@ function PrivacyPage() {
             such as "2–5 mi". If you approve a request, the meeting place you type is shown to that
             driver only and deleted after 4 hours. When you search for a charger, your location is
             rounded to about 1 km and not stored. If a driver chooses the AI compatibility check,
-            your charger details and notes are sent to our AI provider for that check. You can pause
-            or delete your details at any time.
+            your charger type, power and fit are sent to our AI provider for that check (never your
+            notes). You can pause or delete your details at any time.
           </li>
           <li>
             <strong>Charger reports — only if you send one:</strong> which public charger it was,
@@ -250,7 +250,7 @@ function PrivacyPage() {
             The Lovable AI gateway, which uses OpenAI — only if you tap "Ask AI to read my wording"
             on a swap advert (the wording, with phone numbers, emails, @handles and links taken out)
             or choose the AI charger compatibility check (your car's details and the host's charger
-            details and notes).
+            type, power and fit; never the host's notes).
           </li>
           <li>
             Each AI feature asks before it sends anything the first time, and you can turn it off in
