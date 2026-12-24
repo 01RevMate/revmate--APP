@@ -449,14 +449,25 @@ function MarketplacePage() {
             <Plus className="size-4" /> List a breaker
           </Link>
         ) : (
-          <button
-            type="button"
+          // Visitors selling a car start on /sell-free or /swap-free; members
+          // (and parts) go to the sell form. guardSell asks visitors to join for parts.
+          <Link
+            to={!user && type !== "part" ? (swaps ? "/swap-free" : "/sell-free") : "/sell"}
+            search={
+              !user && type !== "part"
+                ? {}
+                : swaps
+                  ? { garageCarId: undefined, swap: true }
+                  : type === "part"
+                    ? { garageCarId: undefined, part: true }
+                    : { garageCarId: undefined }
+            }
             onClick={guardSell}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-sm active:scale-95"
           >
             <Plus className="size-4" />{" "}
             {swaps ? "Swap yours" : type === "part" ? "Sell a part" : "Sell"}
-          </button>
+          </Link>
         )}
       </header>
 

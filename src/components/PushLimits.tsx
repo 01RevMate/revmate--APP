@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BellOff, Heart, Moon } from "lucide-react";
 import { looseDb } from "@/lib/looseDb";
+import { Switch } from "@/components/ui/switch";
 
 type Prefs = { quiet_hours: boolean; limit_nudges: boolean; limit_likes: boolean };
 const OFF: Prefs = { quiet_hours: false, limit_nudges: false, limit_likes: false };
@@ -61,7 +62,9 @@ export function PushLimits({ userId }: { userId: string }) {
   if (!prefs) return null;
 
   async function flip(key: keyof Prefs) {
-    if (!prefs) return;
+    // One save at a time; extra taps while saving are ignored (keeps focus,
+    // unlike disabling the switch).
+    if (!prefs || busy) return;
     const next = { ...prefs, [key]: !prefs[key] };
     setPrefs(next);
     setBusy(key);
@@ -75,6 +78,19 @@ export function PushLimits({ userId }: { userId: string }) {
     }
   }
 
+  return <PushLimitsView prefs={prefs} busy={busy} onFlip={(key) => void flip(key)} />;
+}
+
+/** The rows themselves (no data loading), so they can be checked on their own. */
+export function PushLimitsView({
+  prefs,
+  busy,
+  onFlip,
+}: {
+  prefs: Prefs;
+  busy: keyof Prefs | null;
+  onFlip: (key: keyof Prefs) => void;
+}) {
   return (
     <div className="mt-4 space-y-1 border-t border-border pt-4">
       <p className="text-sm font-semibold">Calm my phone</p>
@@ -84,32 +100,38 @@ export function PushLimits({ userId }: { userId: string }) {
       {ROWS.map(({ key, icon: Icon, tone, title, text }) => {
         const on = prefs[key];
         return (
-          <button
-            key={key}
-            type="button"
-            role="switch"
-            aria-checked={on}
-            disabled={busy === key}
-            onClick={() => void flip(key)}
-            className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors active:bg-muted"
-          >
+          // A normal row; only the track on the right is the switch (the global
+          // switch styles in styles.css apply to anything with role="switch").
+          <div key={key} className="flex w-full items-center gap-3 rounded-2xl p-2">
             <span
+              aria-hidden
               className={`flex size-9 shrink-0 items-center justify-center rounded-xl text-white transition-transform duration-300 ${tone} ${on ? "scale-105" : "opacity-60 grayscale"}`}
             >
               <Icon className="size-4" />
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{title}</span>
-              <span className="block text-xs text-muted-foreground">{text}</span>
-            </span>
-            <span
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-primary" : "bg-muted-foreground/30"}`}
-            >
+            <label htmlFor={`push-limit-${key}`} className="min-w-0 flex-1 cursor-pointer">
               <span
-                className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200 ${on ? "translate-x-[22px]" : "translate-x-0.5"}`}
-              />
-            </span>
-          </button>
+                id={`push-limit-${key}-title`}
+                className="block text-sm font-semibold break-words"
+              >
+                {title}
+              </span>
+              <span
+                id={`push-limit-${key}-text`}
+                className="block text-xs text-muted-foreground break-words"
+              >
+                {text}
+              </span>
+            </label>
+            <Switch
+              id={`push-limit-${key}`}
+              checked={on}
+              aria-busy={busy === key}
+              onCheckedChange={() => onFlip(key)}
+              aria-labelledby={`push-limit-${key}-title`}
+              aria-describedby={`push-limit-${key}-text`}
+            />
+          </div>
         );
       })}
     </div>
