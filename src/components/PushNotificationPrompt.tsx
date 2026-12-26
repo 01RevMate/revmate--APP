@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { X, BellRing, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { fenceFor } from "@/lib/accountFence";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -151,13 +152,17 @@ export function PushNotificationPrompt() {
       openInstallPrompt();
       return;
     }
+    const fence = fenceFor(user.id);
+    const uid = user.id;
     setBusy(true);
     try {
-      await enablePush(user.id);
-      writeNudges(user.id, { pushDoneAt: Date.now() });
+      await enablePush(uid);
+      if (!fence.alive()) return;
+      writeNudges(uid, { pushDoneAt: Date.now() });
       close();
       toast.success("Notifications are on");
     } catch (error) {
+      if (!fence.alive()) return;
       toast.error(
         error instanceof Error
           ? error.message

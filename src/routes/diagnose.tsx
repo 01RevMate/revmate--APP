@@ -393,8 +393,13 @@ function DiagnosePage() {
   const abortRef = useRef<AbortController | null>(null);
   const uidRef = useRef<string | null>(user?.id ?? null);
   uidRef.current = user?.id ?? null;
+  // The login check after a 401 has its own token: Start again, another
+  // symptom, back and leaving the page cancel it; clearing private fields
+  // for the ended login (forgetPrivate) doesn't.
+  const loginCheckRef = useRef(0);
   function stopAi() {
     runRef.current += 1;
+    loginCheckRef.current += 1;
     abortRef.current?.abort();
     abortRef.current = null;
     setAsking(false);
@@ -576,10 +581,15 @@ function DiagnosePage() {
       if (!current()) return;
       if (err instanceof AiAuthError) {
         // Refused as "not logged in": nothing private stays on screen, then
-        // ask the auth server. Only a login it says has ended signs out here;
-        // an old token that refreshes fine or a network problem doesn't.
+        // ask the auth server about this login (no refresh). Only an answer
+        // that says it has ended signs out; a network problem never does.
         forgetPrivate();
+        const check = ++loginCheckRef.current;
         const login = await checkLoginAfterRejection(queryClient, uid);
+        // After Start again, another symptom, back or leaving the page: say
+        // and open nothing. "stale" means another account is signed in now.
+        if (check !== loginCheckRef.current || login === "stale") return;
+        if (login !== "expired" && uidRef.current !== uid) return;
         if (login === "expired") {
           toast.error("Your login has expired. Log in again to use RevMate AI.");
           openAuthModal("Your login has expired. Log in again to use RevMate AI.");
@@ -601,6 +611,7 @@ function DiagnosePage() {
 
   /** Clears everything about the last person's car and problem (sign-out, another account, expired login). */
   function forgetPrivate() {
+    const check = loginCheckRef.current;
     reset();
     setCar(null);
     setOtherCar(false);
@@ -611,6 +622,7 @@ function DiagnosePage() {
     setEditPower(false);
     setPostOpen(false);
     forgetOneOffConsent();
+    loginCheckRef.current = check;
   }
 
   // Another account (or signing out, or an expired login) on this device:
@@ -630,6 +642,7 @@ function DiagnosePage() {
   useEffect(
     () => () => {
       runRef.current += 1;
+      loginCheckRef.current += 1;
       abortRef.current?.abort();
       abortRef.current = null;
     },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { toast } from "sonner";
+import { fenceFor } from "@/lib/accountFence";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useEngagementFeatures } from "@/lib/features";
@@ -64,11 +65,14 @@ export function ReactionButton({
     setPickerOpen(false);
     if (!user) return openAuthModal("Create a free account to react to posts.");
     const wasLiked = liked;
+    const fence = fenceFor(user.id);
     queryClient.setQueryData(reactionKey, reaction);
     try {
       await setReaction(postId, user.id, reaction, wasLiked);
+      if (!fence.alive()) return; // signed out or switched account meanwhile
       onReacted(wasLiked);
     } catch (err) {
+      if (!fence.alive()) return;
       queryClient.invalidateQueries({ queryKey: reactionKey });
       toast.error(err instanceof Error ? err.message : "Couldn't save your reaction");
     }

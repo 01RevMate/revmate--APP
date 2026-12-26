@@ -3,6 +3,7 @@ import { BellRing, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { usePushFeature } from "@/lib/features";
+import { fenceFor } from "@/lib/accountFence";
 import {
   disablePush,
   enablePush,
@@ -19,9 +20,11 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (!available) return;
+    const fence = fenceFor(userId);
+    setEnabled(null);
     void isPushEnabledOnThisDevice(userId)
-      .then(setEnabled)
-      .catch(() => setEnabled(false));
+      .then((on) => fence.alive() && setEnabled(on))
+      .catch(() => fence.alive() && setEnabled(false));
   }, [available, userId]);
 
   if (!available) return null;
@@ -44,18 +47,23 @@ export function PushNotificationToggle({ userId }: { userId: string }) {
   }
 
   async function toggle() {
+    // Results that arrive after the account changed show and change nothing.
+    const fence = fenceFor(userId);
     setBusy(true);
     try {
       if (enabled) {
-        await disablePush();
+        await disablePush(userId);
+        if (!fence.alive()) return;
         setEnabled(false);
         toast.success("Phone notifications turned off on this device");
       } else {
         await enablePush(userId);
+        if (!fence.alive()) return;
         setEnabled(true);
         toast.success("Phone notifications turned on");
       }
     } catch (err) {
+      if (!fence.alive()) return;
       toast.error(err instanceof Error ? err.message : "Couldn't change notifications");
     } finally {
       setBusy(false);

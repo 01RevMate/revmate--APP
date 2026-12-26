@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { safeRedirect } from "@/lib/authRedirect";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SIGNED_OUT_NOTE_KEY, signOutMessage } from "@/lib/signOut";
 import { Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,21 @@ function LoginPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const { redirect } = Route.useSearch();
+  // After a sign-out that had to reload the page, say what couldn't be confirmed.
+  useEffect(() => {
+    let note: string | null = null;
+    try {
+      note = sessionStorage.getItem(SIGNED_OUT_NOTE_KEY);
+      sessionStorage.removeItem(SIGNED_OUT_NOTE_KEY);
+    } catch {
+      return;
+    }
+    const msg =
+      note === "push" || note === "server"
+        ? signOutMessage({ serverConfirmed: false, push: note === "push" ? "pending" : "stopped" })
+        : null;
+    if (msg) toast(msg);
+  }, []);
   function goOn() {
     if (redirect) router.history.push(redirect);
     else navigate({ to: "/garage" });

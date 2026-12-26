@@ -246,7 +246,7 @@ describe("leaving the page and unusable AI answers", () => {
   const d = src("src/routes/diagnose.tsx");
   test("unmount cancels the request without touching state", () => {
     expect(d).toMatch(
-      /useEffect\(\s*\(\) => \(\) => \{\s*runRef\.current \+= 1;\s*abortRef\.current\?\.abort\(\);\s*abortRef\.current = null;\s*\},\s*\[\],?\s*\)/,
+      /useEffect\(\s*\(\) => \(\) => \{\s*runRef\.current \+= 1;\s*loginCheckRef\.current \+= 1;\s*abortRef\.current\?\.abort\(\);\s*abortRef\.current = null;\s*\},\s*\[\],?\s*\)/,
     );
   });
   test("no question and no causes → RevMate's own guide, not an empty AI card", () => {

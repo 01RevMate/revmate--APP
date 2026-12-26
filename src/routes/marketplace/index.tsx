@@ -60,6 +60,7 @@ import {
 } from "@/lib/carFilters";
 import { useListingDetailsFeature } from "@/lib/vehicleSpecs";
 import { toast } from "sonner";
+import { fenceFor } from "@/lib/accountFence";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useAuth } from "@/hooks/useAuth";
 import { seo } from "@/lib/seo";
@@ -406,14 +407,18 @@ function MarketplacePage() {
       else next.add(listing.id);
       return next;
     });
+    const fence = fenceFor(user.id);
     try {
       if (watching) await unwatchListing(listing.id, user.id);
       else {
         await watchListing(listing.id, user.id);
+        if (!fence.alive()) return; // signed out or switched account meanwhile
         toast.success("Watching — we'll tell you if the price drops");
       }
+      if (!fence.alive()) return;
       queryClient.invalidateQueries({ queryKey: ["listings", "market"] });
     } catch (err) {
+      if (!fence.alive()) return;
       queryClient.invalidateQueries({ queryKey: watchKey });
       toast.error(err instanceof Error ? err.message : "Couldn't update your watchlist");
     }

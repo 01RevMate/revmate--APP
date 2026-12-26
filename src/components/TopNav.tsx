@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { signOutEverywhere } from "@/lib/signOut";
+import { signOutEverywhere, signOutMessage } from "@/lib/signOut";
 import { toast } from "sonner";
 import { useProfile } from "@/hooks/useProfile";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
@@ -47,9 +47,10 @@ export function TopNav() {
   });
 
   async function handleSignOut() {
-    const { serverConfirmed } = await signOutEverywhere(queryClient, { userId: user?.id });
-    if (!serverConfirmed)
-      toast("Signed out on this device. We couldn't reach RevMate to end the login everywhere.");
+    const result = await signOutEverywhere(queryClient, { userId: user?.id });
+    if (result.skipped) return;
+    const msg = signOutMessage(result);
+    if (msg) toast(msg);
     navigate({ to: "/login", replace: true });
   }
 
