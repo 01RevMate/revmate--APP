@@ -5,6 +5,7 @@ import type { Json, Tables } from "@/integrations/supabase/types";
 import { listingMake, listingModel, listingYear, type CarFilters } from "@/lib/carFilters";
 import { postcodeDistrict } from "@/lib/businesses";
 import type { MarketListing } from "@/lib/marketplace";
+import { personalGet, personalSet } from "@/lib/accountFence";
 
 // Buy & Sell upgrade (0051_marketplace_upgrade.sql): parts details,
 // distance, saved searches, offers, seller reviews and trust stats — plus
@@ -129,7 +130,7 @@ const PLACE_KEY = "revmate:marketPlace";
 
 export function readSavedPlace(): PlaceFix | null {
   try {
-    const parsed = JSON.parse(localStorage.getItem(PLACE_KEY) ?? "null") as PlaceFix | null;
+    const parsed = JSON.parse(personalGet(PLACE_KEY) ?? "null") as PlaceFix | null;
     return parsed && typeof parsed.lat === "number" && typeof parsed.lng === "number"
       ? parsed
       : null;
@@ -140,8 +141,7 @@ export function readSavedPlace(): PlaceFix | null {
 
 export function savePlace(place: PlaceFix | null) {
   try {
-    if (place) localStorage.setItem(PLACE_KEY, JSON.stringify(place));
-    else localStorage.removeItem(PLACE_KEY);
+    personalSet(PLACE_KEY, place ? JSON.stringify(place) : null);
   } catch {
     // ignore
   }
@@ -477,7 +477,7 @@ export const MAX_COMPARE = 3;
 
 export function readCompare(): string[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(COMPARE_KEY) ?? "[]");
+    const parsed = JSON.parse(personalGet(COMPARE_KEY) ?? "[]");
     return Array.isArray(parsed)
       ? parsed.filter((id) => typeof id === "string").slice(0, MAX_COMPARE)
       : [];
@@ -488,7 +488,7 @@ export function readCompare(): string[] {
 
 export function writeCompare(ids: string[]) {
   try {
-    localStorage.setItem(COMPARE_KEY, JSON.stringify(ids.slice(0, MAX_COMPARE)));
+    personalSet(COMPARE_KEY, JSON.stringify(ids.slice(0, MAX_COMPARE)));
     window.dispatchEvent(new Event("revmate:compare"));
   } catch {
     // ignore

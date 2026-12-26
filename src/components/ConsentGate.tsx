@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { useAuth } from "@/hooks/useAuth";
-import { signOutEverywhere } from "@/lib/signOut";
+import { signOutEverywhere, signOutMessage } from "@/lib/signOut";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_AGE, recordConsents, TERMS_VERSION, useAccountConsents } from "@/lib/legal";
 
@@ -49,8 +49,11 @@ export function ConsentGate() {
     try {
       const result = await recordConsents({ birthDate: born, marketing });
       if (result === "under_age") {
-        await signOutEverywhere(queryClient, { userId: user?.id });
+        const out = await signOutEverywhere(queryClient, { userId: user?.id });
+        if (out.state === "skipped") return; // someone else is signed in now
         toast.error(`RevMate is for people ${MIN_AGE} and over, so your account has been deleted.`);
+        const msg = signOutMessage(out);
+        if (msg) toast(msg);
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ["account-consents"] });
@@ -141,7 +144,13 @@ export function ConsentGate() {
           </Button>
           <button
             type="button"
-            onClick={() => void signOutEverywhere(queryClient, { userId: user?.id })}
+            onClick={() =>
+              void signOutEverywhere(queryClient, { userId: user?.id }).then((out) => {
+                const msg = signOutMessage(out);
+                if (msg && out.state === "blocked") toast.error(msg);
+                else if (msg) toast(msg);
+              })
+            }
             className="w-full text-center text-xs text-muted-foreground underline"
           >
             Log out instead

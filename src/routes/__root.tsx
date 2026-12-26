@@ -234,13 +234,13 @@ function RootComponent() {
     // first. Here, in the same tick: stop every request for the old account
     // and drop all cached pages, so a late answer can't be written back and
     // nothing of theirs can show for the next person.
-    const offFence = onAccountChange(({ to }) => {
+    const offFence = onAccountChange(() => {
       void queryClient.cancelQueries();
       queryClient.getMutationCache().clear();
       queryClient.clear();
-      void retryPushCleanup(to);
+      void retryPushCleanup().catch(() => {});
     });
-    void retryPushCleanup(currentAccount());
+    void retryPushCleanup().catch(() => {});
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();

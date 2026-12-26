@@ -1,7 +1,9 @@
 // Pins how the installed Supabase auth client really behaves on sign-out and
 // refresh failures, using the real GoTrueClient against a fake server (no
-// network, no real accounts). src/lib/signOut.ts relies on each of these; if
-// an SDK upgrade changes one, this fails and the sign-out code must be rechecked.
+// network, no real accounts). src/lib/authSession.ts and signOut.ts depend on
+// these facts (and avoid the SDK's own signOut/getUser because of the ones in
+// tests/auth-late-results.test.ts); if an SDK upgrade changes one, this fails
+// and the sign-out code must be rechecked.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { AuthClient } from "@supabase/auth-js";

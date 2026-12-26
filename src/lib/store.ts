@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { looseDb as db } from "@/lib/looseDb";
 import { useMoneySettings } from "@/lib/money";
+import { currentAccount, onAccountChange, personalGet, personalSet } from "@/lib/accountFence";
 
 // RevMate Store (0067): car products RevMate sells and delivers (drop-shipped
 // or sent by a UK partner). Payment via the store-checkout edge function and
@@ -102,16 +103,26 @@ export type BasketLine = { product_id: string; qty: number };
 const BASKET_KEY = "revmate:basket";
 const BASKET_EVENT = "revmate:basketChange";
 let memoryBasket: BasketLine[] = [];
+let memoryOwner: string | null = null;
+let storageWorks = true;
+// The in-memory copy and the parsed cache belong to one member; an account
+// change drops them so the next person never sees the last one's basket.
+if (typeof window !== "undefined") {
+  onAccountChange(() => {
+    memoryBasket = [];
+    cachedRaw = null;
+    cachedBasket = [];
+    storageWorks = true;
+    window.dispatchEvent(new Event(BASKET_EVENT));
+  });
+}
 let cachedRaw: string | null = null;
 let cachedBasket: BasketLine[] = [];
 
 function readBasket(): BasketLine[] {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(BASKET_KEY);
-  } catch {
-    return memoryBasket;
-  }
+  if (!storageWorks) return memoryOwner === currentAccount() ? memoryBasket : [];
+  // Not this member's (or unreadable): empty, never someone else's lines.
+  const raw = personalGet(BASKET_KEY);
   if (raw === cachedRaw) return cachedBasket;
   cachedRaw = raw;
   try {
@@ -129,11 +140,9 @@ function readBasket(): BasketLine[] {
 
 function writeBasket(lines: BasketLine[]) {
   memoryBasket = lines;
-  try {
-    localStorage.setItem(BASKET_KEY, JSON.stringify(lines));
-  } catch {
-    // Private browsing: kept in memory for this visit.
-  }
+  memoryOwner = currentAccount();
+  // Private browsing: kept in memory for this visit (for this member only).
+  storageWorks = personalSet(BASKET_KEY, JSON.stringify(lines));
   window.dispatchEvent(new Event(BASKET_EVENT));
 }
 

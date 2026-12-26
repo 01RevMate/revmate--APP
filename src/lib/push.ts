@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import { fenceFor } from "@/lib/accountFence";
+import { currentAccount, fenceFor, type Fence } from "@/lib/accountFence";
+import { storedUidNow } from "@/lib/authSession";
 
 // Phone push notifications (Web Push). On iPhone this only works once
 // RevMate has been added to the Home Screen (iOS 16.4+); Android and
@@ -38,11 +39,18 @@ async function getRegistration() {
 }
 
 // ---- This device's subscription -------------------------------------------
-// Everything that reads or changes it runs one at a time (`serial`), and
-// every step is time-limited (`bounded`) so a stuck browser or server can't
-// block sign-out. A step that timed out may still finish later: while one
-// is outstanding, turning notifications on for someone waits rather than
-// risk the late step undoing the new subscription.
+// Rules, because a phone is often shared:
+//   - Work on the subscription holds a device-wide lock (Web Locks: every
+//     tab), so two tabs never race. A step that timed out but may still
+//     finish (unsubscribe) keeps the lock until it settles, so nothing new
+//     can be subscribed underneath it.
+//   - Every step is time-limited, and after every await the work checks it's
+//     still for the same member (this tab's fence and the stored login).
+//   - A subscription is only removed when it is confirmed to be the leaving
+//     member's (their row on the server, or this device's own note that they
+//     turned it on), still has the same address, and no one has subscribed
+//     since (a device-wide generation number). Anything ambiguous is left
+//     alone and reported as not confirmed.
 
 export const STEP_TIMEOUT_MS = 4000;
 let stepTimeout = STEP_TIMEOUT_MS;
@@ -56,43 +64,105 @@ export class PushStepTimeout extends Error {
   }
 }
 let outstanding = 0;
-/** Steps that timed out but haven't finished yet. */
+/** Risky steps (unsubscribe) that timed out but haven't finished yet, in this tab. */
 export const outstandingPushSteps = () => outstanding;
 
-/**
- * Time-limits one step. `risky` steps (unsubscribe) are counted while they
- * run on after timing out, because finishing late could remove the next
- * member's subscription; lookups and owner-scoped deletes can't, so a hung
- * one never blocks anything.
- */
-export async function bounded<T>(step: string, p: Promise<T>, risky = false): Promise<T> {
+type Keep = (late: Promise<unknown>) => void;
+
+/** Time-limits one step. A risky step that times out is handed to `keep` so the lock waits for it. */
+export async function bounded<T>(step: string, p: Promise<T>, keep?: Keep): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
   const tracked = p.finally(() => {
-    if (timedOut && risky) outstanding -= 1;
+    if (timedOut && keep) outstanding -= 1;
   });
+  tracked.catch(() => {});
   try {
     return await Promise.race([
       tracked,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           timedOut = true;
-          if (risky) outstanding += 1;
+          if (keep) {
+            outstanding += 1;
+            keep(tracked);
+          }
           reject(new PushStepTimeout(step));
         }, stepTimeout);
       }),
     ]);
   } finally {
     clearTimeout(timer);
-    tracked.catch(() => {});
   }
 }
 
 let queue: Promise<unknown> = Promise.resolve();
+/** One at a time in this tab (the fallback where Web Locks aren't available). */
 export function serial<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(fn, fn);
   queue = run.catch(() => {});
   return run;
+}
+
+/** Test helper: a fresh tab (forgets this tab's queue and late-step count). */
+export function resetPushForTests() {
+  queue = Promise.resolve();
+  outstanding = 0;
+}
+
+const LOCK = "revmate:push-device";
+type LockManagerLike = {
+  request: (
+    name: string,
+    opts: { signal?: AbortSignal },
+    cb: () => Promise<void>,
+  ) => Promise<unknown>;
+};
+/** Swappable for tests (null = no Web Locks: per-tab queue only). */
+export const lockApi: { get: () => LockManagerLike | null } = {
+  get: () =>
+    typeof navigator !== "undefined" && "locks" in navigator
+      ? (navigator.locks as unknown as LockManagerLike)
+      : null,
+};
+
+/**
+ * Runs `fn` holding the device-wide lock; gives up waiting for it after
+ * `waitMs`. The caller gets `fn`'s result as soon as it's ready; the lock
+ * is held on until any late risky step has settled.
+ */
+export function exclusive<T>(fn: (keep: Keep) => Promise<T>, waitMs = stepTimeout * 2): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const body = async () => {
+      const late: Promise<unknown>[] = [];
+      try {
+        resolve(await fn((p) => late.push(p)));
+      } catch (e) {
+        reject(e);
+      }
+      await Promise.allSettled(late);
+    };
+    const locks = lockApi.get();
+    if (!locks) {
+      void serial(body);
+      return;
+    }
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), waitMs);
+    locks
+      .request(LOCK, { signal: ctl.signal }, async () => {
+        clearTimeout(timer);
+        await body();
+      })
+      .catch((e: unknown) => {
+        clearTimeout(timer);
+        reject(
+          (e as { name?: string })?.name === "AbortError"
+            ? new PushStepTimeout("wait for another tab")
+            : e,
+        );
+      });
+  });
 }
 
 type DeviceSub = {
@@ -102,6 +172,7 @@ type DeviceSub = {
 };
 /** Swappable for tests. */
 export const device = {
+  supported: () => isPushSupported(),
   async current(): Promise<DeviceSub | null> {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
     const reg = await navigator.serviceWorker.getRegistration("/sw.js");
@@ -117,136 +188,237 @@ export const device = {
     if (error) throw error;
     return !!data;
   },
-  async deleteRow(userId: string, endpoint: string): Promise<void> {
-    const { error } = await supabase
+  /** Deletes only `userId`'s row for `endpoint`; returns how many went. */
+  async deleteRow(userId: string, endpoint: string): Promise<number> {
+    const { data, error } = await supabase
       .from("push_subscriptions")
       .delete()
       .eq("endpoint", endpoint)
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .select("id");
     if (error) throw error;
+    return data?.length ?? 0;
+  },
+  storage: (): Pick<Storage, "getItem" | "setItem" | "removeItem"> | null => {
+    try {
+      return typeof localStorage === "undefined" ? null : localStorage;
+    } catch {
+      return null;
+    }
   },
 };
 
+// Device-wide notes (shared by every tab), each verified after writing.
+export const GEN_KEY = "revmate:push-gen"; // bumped whenever this device subscribes or unsubscribes
+export const MINE_KEY = "revmate:push-mine"; // {owner, endpoint, gen}: who turned the current one on
+export const CLEANUP_KEY = "revmate:push-cleanup"; // {owner, endpoint, gen}: confirmed theirs, not yet removed
+type Note = { owner: string; endpoint: string; gen: number };
+
+function readJson<T>(key: string): { ok: true; v: T | null } | { ok: false } {
+  const s = device.storage();
+  if (!s) return { ok: false };
+  try {
+    const raw = s.getItem(key);
+    return { ok: true, v: raw == null ? null : (JSON.parse(raw) as T) };
+  } catch {
+    return { ok: false };
+  }
+}
+function writeJson(key: string, v: unknown): boolean {
+  const s = device.storage();
+  if (!s) return false;
+  try {
+    const text = v == null ? null : JSON.stringify(v);
+    if (text == null) s.removeItem(key);
+    else s.setItem(key, text);
+    return s.getItem(key) === text;
+  } catch {
+    return false;
+  }
+}
+const isNote = (v: unknown): v is Note =>
+  !!v &&
+  typeof (v as Note).owner === "string" &&
+  typeof (v as Note).endpoint === "string" &&
+  typeof (v as Note).gen === "number";
+
+/** null = can't read it (then nothing is removed). */
+function readGen(): number | null {
+  const r = readJson<number>(GEN_KEY);
+  if (!r.ok) return null;
+  return typeof r.v === "number" ? r.v : 0;
+}
+function bumpGen(): boolean {
+  const g = readGen();
+  return g !== null && writeJson(GEN_KEY, g + 1);
+}
+function readNote(key: string): Note | null | undefined {
+  const r = readJson<unknown>(key);
+  if (!r.ok) return undefined;
+  return isNote(r.v) ? r.v : null;
+}
+
+/** Read-only view for tests and the sign-out message. */
+export const pendingPushCleanup = () => readNote(CLEANUP_KEY) ?? null;
+
+/** Still working for `who`: this tab's fence and the stored login (shared by tabs) agree. */
+function stillFor(who: string | null, fence: Fence): boolean {
+  if (!fence.alive()) return false;
+  const stored = storedUidNow();
+  return stored === undefined || stored === who;
+}
+
 const lookUp = () => bounded("find this device's subscription", device.current());
 
-/** Unsubscribes only if `endpoint` is still this device's subscription. */
-async function unsubscribeIfStill(endpoint: string): Promise<"done" | "gone"> {
+/** Unsubscribes `endpoint` only if it's still this device's and nobody subscribed since `gen`. */
+async function unsubscribeExactly(endpoint: string, gen: number, keep: Keep, ok: () => boolean) {
   const now = await lookUp();
-  if (!now || now.endpoint !== endpoint) return "gone";
-  const ok = await bounded("unsubscribe", now.unsubscribe(), true);
-  if (ok !== true) throw new Error("The browser didn't remove the subscription.");
-  return "done";
+  if (!ok()) throw new Error("account changed");
+  if (!now || now.endpoint !== endpoint) return "gone" as const;
+  if (readGen() !== gen) throw new Error("subscription changed");
+  const done = await bounded("unsubscribe", now.unsubscribe(), keep);
+  if (done !== true) throw new Error("The browser didn't remove the subscription.");
+  bumpGen();
+  return "done" as const;
 }
-
-// A cleanup that couldn't finish, retried on the next start. Bound to the
-// member it was for and the exact subscription address.
-export const CLEANUP_KEY = "revmate:push-cleanup";
-type Cleanup = { owner: string; endpoint: string | null };
-function readCleanup(): Cleanup | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(CLEANUP_KEY) ?? "null") as Cleanup | null;
-    return v && typeof v.owner === "string" ? v : null;
-  } catch {
-    return null;
-  }
-}
-function writeCleanup(v: Cleanup | null) {
-  try {
-    if (v) localStorage.setItem(CLEANUP_KEY, JSON.stringify(v));
-    else localStorage.removeItem(CLEANUP_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-}
-/** Read-only view for tests and the sign-out message. */
-export const pendingPushCleanup = () => readCleanup();
 
 export type CleanupResult = {
-  /** none: no subscription here; stopped: this device won't get their notifications; pending: couldn't confirm. */
-  device: "none" | "stopped" | "pending";
-  /** Their row on the server (send-push also deletes it once the browser has unsubscribed). */
-  row: "deleted" | "failed" | "skipped";
+  /**
+   * none: no subscription of theirs here; stopped: confirmed removed;
+   * pending: couldn't confirm (they may still get notifications here);
+   * unchanged: someone else is signed in now, nothing touched.
+   */
+  device: "none" | "stopped" | "pending" | "unchanged";
+  /** Their row on the server. */
+  row: "deleted" | "none" | "failed" | "skipped";
+  /** A retry is saved for the next start (only for a subscription confirmed theirs). */
+  retry: boolean;
 };
 
 /**
  * Stops this device's notifications for the member who is leaving. Call it
- * while they're still signed in: their row is deleted (only theirs, by
- * user id) and the browser unsubscribed, but only if it's still the same
- * subscription. Anything that can't be confirmed is left for a retry.
+ * while they're still signed in. Only their row (by user id + address) is
+ * deleted, and the browser is unsubscribed only if the subscription is
+ * confirmed theirs and unchanged.
  */
-export function stopPushFor(owner: string): Promise<CleanupResult> {
-  return serial(async () => {
-    let sub: DeviceSub | null;
+export function stopPushFor(owner: string, fence: Fence = fenceFor(owner)): Promise<CleanupResult> {
+  const ok = () => stillFor(owner, fence);
+  const unchanged: CleanupResult = { device: "unchanged", row: "skipped", retry: false };
+  return exclusive(async (keep) => {
+    if (!ok()) return unchanged;
+    const gen = readGen();
+    const mine = readNote(MINE_KEY);
+    let sub: DeviceSub | null | undefined;
     try {
       sub = await lookUp();
     } catch {
-      writeCleanup({ owner, endpoint: null });
-      return { device: "pending", row: "skipped" };
+      sub = undefined; // can't tell
     }
-    if (!sub) {
-      if (readCleanup()?.owner === owner) writeCleanup(null);
-      return { device: "none", row: "skipped" };
+    if (!ok()) return unchanged;
+    if (sub === null) {
+      if (mine?.owner === owner) writeJson(MINE_KEY, null);
+      return { device: "none", row: "skipped", retry: false };
     }
-    const endpoint = sub.endpoint;
-    let row: CleanupResult["row"] = "deleted";
+    // Which address: the browser's answer, else this device's note of theirs.
+    const endpoint = sub?.endpoint ?? (mine?.owner === owner ? mine.endpoint : null);
+    if (!endpoint) return { device: "pending", row: "skipped", retry: false };
+
+    let owned = !!mine && mine.owner === owner && mine.endpoint === endpoint && mine.gen === gen;
+    if (!owned) {
+      try {
+        owned = await bounded("check owner", device.ownedBy(owner, endpoint));
+      } catch {
+        /* unknown: treated as not theirs */
+      }
+      if (!ok()) return unchanged;
+    }
+    let row: CleanupResult["row"];
     try {
-      await bounded("delete row", device.deleteRow(owner, endpoint));
+      row =
+        (await bounded("delete row", device.deleteRow(owner, endpoint))) > 0 ? "deleted" : "none";
     } catch {
-      row = "failed"; // the browser unsubscribe below still stops delivery
+      row = "failed";
+    }
+    if (!ok()) return { ...unchanged, row };
+    if (row === "deleted") owned = true; // their row for this address existed
+    if (!owned) {
+      // Not confirmed theirs (someone else's, or the server couldn't say):
+      // never unsubscribe it. If it might be theirs, say so.
+      return { device: row === "none" ? "none" : "pending", row, retry: false };
+    }
+    if (gen === null || sub === undefined) {
+      const retry = gen !== null && writeJson(CLEANUP_KEY, { owner, endpoint, gen });
+      return { device: "pending", row, retry };
     }
     try {
-      await unsubscribeIfStill(endpoint);
-      writeCleanup(null);
-      return { device: "stopped", row };
+      await unsubscribeExactly(endpoint, gen, keep, ok);
+      if (readNote(MINE_KEY)?.endpoint === endpoint) writeJson(MINE_KEY, null);
+      if (readNote(CLEANUP_KEY)?.endpoint === endpoint) writeJson(CLEANUP_KEY, null);
+      return { device: "stopped", row, retry: false };
     } catch {
-      writeCleanup({ owner, endpoint });
-      return { device: "pending", row };
+      if (!ok()) return { ...unchanged, row };
+      const retry = writeJson(CLEANUP_KEY, { owner, endpoint, gen });
+      return { device: "pending", row, retry };
     }
   });
 }
 
 /**
- * On start (and after each account change): finish a cleanup that couldn't
- * complete. It only touches the exact subscription it was for, never one
- * the signed-in member owns, and keeps the retry if it can't tell.
+ * On start and after each account change: finish a cleanup that couldn't
+ * complete. Only the exact address recorded, only if nobody has subscribed
+ * on this device since, never one the signed-in member owns. Keeps the
+ * retry whenever it can't tell.
  */
-export function retryPushCleanup(signedIn: string | null): Promise<"none" | "done" | "kept"> {
-  return serial(async () => {
-    const job = readCleanup();
+export function retryPushCleanup(): Promise<"none" | "done" | "kept"> {
+  return exclusive(async (keep) => {
+    const job = readNote(CLEANUP_KEY);
+    if (job === undefined) return "kept";
     if (!job) return "none";
+    const who = currentAccount();
+    const fence = fenceFor(who);
+    const ok = () => stillFor(who, fence);
+    const gen = readGen();
+    if (gen === null) return "kept";
+    if (gen !== job.gen) {
+      writeJson(CLEANUP_KEY, null); // the device has subscribed/unsubscribed since: not ours to touch
+      return "done";
+    }
     let sub: DeviceSub | null;
     try {
       sub = await lookUp();
     } catch {
       return "kept";
     }
-    if (!sub || (job.endpoint !== null && sub.endpoint !== job.endpoint)) {
-      writeCleanup(null); // that subscription is already gone
+    if (!ok()) return "kept";
+    if (!sub || sub.endpoint !== job.endpoint) {
+      writeJson(CLEANUP_KEY, null);
       return "done";
     }
-    if (signedIn && signedIn !== job.owner) {
+    if (who && who !== job.owner) {
       try {
-        if (await bounded("check owner", device.ownedBy(signedIn, sub.endpoint))) {
-          writeCleanup(null); // it's the signed-in member's own
+        if (await bounded("check owner", device.ownedBy(who, sub.endpoint))) {
+          writeJson(CLEANUP_KEY, null); // now the signed-in member's own
           return "done";
         }
       } catch {
-        return "kept"; // can't tell: don't touch it
+        return "kept";
       }
+      if (!ok()) return "kept";
     }
-    if (signedIn && signedIn === job.owner) {
+    if (who === job.owner) {
       try {
-        await bounded("delete row", device.deleteRow(job.owner, sub.endpoint));
+        await bounded("delete row", device.deleteRow(job.owner, job.endpoint));
       } catch {
         /* unsubscribing still stops delivery */
       }
+      if (!ok()) return "kept";
     }
     try {
-      await unsubscribeIfStill(sub.endpoint);
-      writeCleanup(null);
+      await unsubscribeExactly(job.endpoint, job.gen, keep, ok);
+      writeJson(CLEANUP_KEY, null);
+      if (readNote(MINE_KEY)?.endpoint === job.endpoint) writeJson(MINE_KEY, null);
       return "done";
     } catch {
-      writeCleanup({ owner: job.owner, endpoint: sub.endpoint });
       return "kept";
     }
   });
@@ -258,11 +430,9 @@ export function retryPushCleanup(signedIn: string | null): Promise<"none" | "don
  */
 export async function isPushEnabledOnThisDevice(userId: string): Promise<boolean> {
   if (!isPushSupported() || Notification.permission !== "granted") return false;
-  return serial(async () => {
-    const sub = await lookUp();
-    if (!sub) return false;
-    return bounded("check owner", device.ownedBy(userId, sub.endpoint));
-  });
+  const sub = await lookUp();
+  if (!sub) return false;
+  return bounded("check owner", device.ownedBy(userId, sub.endpoint));
 }
 
 export class AccountChanged extends Error {
@@ -274,6 +444,7 @@ export class AccountChanged extends Error {
 export async function enablePush(userId: string) {
   if (!isPushSupported()) throw new Error("This browser doesn't support push notifications.");
   const fence = fenceFor(userId);
+  const ok = () => stillFor(userId, fence);
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     throw new Error("Notifications are blocked — allow them for RevMate in your phone's settings.");
@@ -285,32 +456,37 @@ export async function enablePush(userId: string) {
     throw new Error("Phone notifications aren't switched on for RevMate yet.");
   }
   const publicKey = data.publicKey;
-  return serial(async () => {
-    if (!fence.alive()) throw new AccountChanged();
+  return exclusive(async (keep) => {
+    if (!ok()) throw new AccountChanged();
     if (outstanding > 0) {
       throw new Error("Still finishing the last change on this device. Try again in a moment.");
     }
     const registration = await bounded("register", getRegistration());
     await bounded("service worker ready", navigator.serviceWorker.ready);
+    const gen = readGen();
+    if (gen === null) throw new Error("This browser's storage isn't available.");
     // A subscription here that isn't this member's (someone else used this
-    // device) is replaced, never taken over. Unsubscribing kills the old
-    // address; the push service rejects it and send-push deletes that row.
+    // device) is replaced, never taken over.
     let existing = (await lookUp()) as PushSubscription | null;
+    if (!ok()) throw new AccountChanged();
     if (existing && !(await bounded("check owner", device.ownedBy(userId, existing.endpoint)))) {
-      await unsubscribeIfStill(existing.endpoint);
+      if (!ok()) throw new AccountChanged();
+      await unsubscribeExactly(existing.endpoint, gen, keep, ok);
       existing = null;
     }
-    if (!fence.alive()) throw new AccountChanged();
-    const subscription =
-      existing ??
-      (await bounded(
+    if (!ok()) throw new AccountChanged();
+    let subscription = existing;
+    if (!subscription) {
+      subscription = await bounded(
         "subscribe",
         registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: base64UrlToUint8Array(publicKey),
         }),
-      ));
-    if (!fence.alive()) throw new AccountChanged();
+      );
+      bumpGen();
+    }
+    if (!ok()) throw new AccountChanged(); // a subscription with no row gets nothing
     const json = subscription.toJSON();
     const { error: saveError } = await bounded(
       "save",
@@ -328,18 +504,35 @@ export async function enablePush(userId: string) {
       ),
     );
     if (saveError) throw saveError;
-    const job = readCleanup();
-    if (job && job.endpoint !== subscription.endpoint) writeCleanup(null);
+    const now = readGen();
+    if (now !== null)
+      writeJson(MINE_KEY, { owner: userId, endpoint: subscription.endpoint, gen: now });
+    const job = readNote(CLEANUP_KEY);
+    if (job && job.endpoint !== subscription.endpoint) writeJson(CLEANUP_KEY, null);
   });
 }
 
-/** Settings switch off: delete this member's row and unsubscribe. Throws if either fails. */
+/**
+ * Settings switch off: delete this member's row and, if the subscription is
+ * confirmed theirs and unchanged, unsubscribe. Throws if that can't be done.
+ */
 export function disablePush(userId: string) {
-  if (!isPushSupported()) return Promise.resolve();
-  return serial(async () => {
+  if (!device.supported()) return Promise.resolve();
+  const fence = fenceFor(userId);
+  const ok = () => stillFor(userId, fence);
+  return exclusive(async (keep) => {
+    if (!ok()) throw new AccountChanged();
+    const gen = readGen();
     const sub = await lookUp();
+    if (!ok()) throw new AccountChanged();
     if (!sub) return;
+    const owned = await bounded("check owner", device.ownedBy(userId, sub.endpoint));
+    if (!ok()) throw new AccountChanged();
     await bounded("delete row", device.deleteRow(userId, sub.endpoint));
-    await unsubscribeIfStill(sub.endpoint);
+    if (!ok()) throw new AccountChanged();
+    if (!owned) return; // not theirs: nothing of theirs left to stop here
+    if (gen === null) throw new Error("This browser's storage isn't available.");
+    await unsubscribeExactly(sub.endpoint, gen, keep, ok);
+    if (readNote(MINE_KEY)?.endpoint === sub.endpoint) writeJson(MINE_KEY, null);
   });
 }

@@ -48,8 +48,13 @@ export function TopNav() {
 
   async function handleSignOut() {
     const result = await signOutEverywhere(queryClient, { userId: user?.id });
-    if (result.skipped) return;
+    // Someone else is signed in now: their screen, nothing to say or move.
+    if (result.state === "skipped") return;
     const msg = signOutMessage(result);
+    if (result.state === "blocked") {
+      toast.error(msg);
+      return;
+    }
     if (msg) toast(msg);
     navigate({ to: "/login", replace: true });
   }

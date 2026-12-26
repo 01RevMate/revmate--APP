@@ -35,6 +35,7 @@ import {
 import { FUEL_LABELS } from "@/lib/vehicleSpecs";
 import { describeLocationError } from "@/lib/geolocation";
 import { getCurrentArea } from "@/lib/locationArea";
+import { currentAccount, fenceFor } from "@/lib/accountFence";
 
 const RADIUS_OPTIONS = ["10", "25", "50", "100"] as const;
 
@@ -71,9 +72,11 @@ export function DistanceDialog({
       return;
     }
     setBusy(true);
+    const fence = fenceFor(currentAccount());
     try {
       const found =
         place && text.trim().toUpperCase() === place.district ? place : await lookupDistrict(text);
+      if (!fence.alive()) return; // signed out or switched account meanwhile
       onChange(found, pickedRadius);
       onOpenChange(false);
     } catch (err) {
@@ -85,8 +88,10 @@ export function DistanceDialog({
 
   async function locate() {
     setLocating(true);
+    const fence = fenceFor(currentAccount());
     try {
       const found = await getCurrentArea();
+      if (!fence.alive()) return;
       onChange(found, pickedRadius);
       onOpenChange(false);
     } catch (err) {

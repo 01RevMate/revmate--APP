@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { personalGet, personalSet } from "@/lib/accountFence";
 
 // Marketplace browsing: the grid, watchlist, price drops, views and
 // sponsored partners (0035_marketplace.sql). Watchlist, views, price drops,
@@ -166,7 +167,7 @@ const RECENT_KEY = "revmate:marketRecentlyViewed";
 /** When you last opened Buy & Sell, so new listings since then stand out. */
 export function readLastMarketVisit(): number | null {
   try {
-    const value = Number(localStorage.getItem(LAST_VISIT_KEY));
+    const value = Number(personalGet(LAST_VISIT_KEY));
     return value > 0 ? value : null;
   } catch {
     return null;
@@ -175,7 +176,7 @@ export function readLastMarketVisit(): number | null {
 
 export function markMarketVisited() {
   try {
-    localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
+    personalSet(LAST_VISIT_KEY, String(Date.now()));
   } catch {
     // ignore
   }
@@ -183,7 +184,7 @@ export function markMarketVisited() {
 
 export function readRecentlyViewed(): string[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    const parsed = JSON.parse(personalGet(RECENT_KEY) ?? "[]");
     return Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string").slice(0, 12) : [];
   } catch {
     return [];
@@ -193,7 +194,7 @@ export function readRecentlyViewed(): string[] {
 export function rememberViewedListing(listingId: string) {
   try {
     const next = [listingId, ...readRecentlyViewed().filter((id) => id !== listingId)].slice(0, 12);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    personalSet(RECENT_KEY, JSON.stringify(next));
   } catch {
     // ignore
   }

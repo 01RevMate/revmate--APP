@@ -1,42 +1,72 @@
 // Shared-device sign-out: the next person never sees or receives anything of
-// the last member's; a late answer for A never acts for B; an ended login
-// signs out properly, other errors don't. Fake members only, no network.
+// the last member's; a late answer for A never acts for B. Fake members, fake
+// device and fake storage only; no network. Late SDK answers against the real
+// auth client are in tests/auth-late-results.test.ts.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { execSync } from "child_process";
-import {
-  AuthApiError,
-  AuthRetryableFetchError,
-  AuthSessionMissingError,
-} from "@supabase/supabase-js";
 
+type Faults = {
+  set?: (k: string) => boolean;
+  remove?: (k: string) => boolean;
+  noop?: (k: string) => boolean;
+  get?: (k: string) => boolean;
+};
 const mem = (init: Record<string, string> = {}) => {
   const m = new Map(Object.entries(init));
+  const f: Faults = {};
   return {
     m,
-    getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
+    f,
+    getItem: (k: string) => {
+      if (f.get?.(k)) throw new Error("read failed");
+      return m.get(k) ?? null;
+    },
+    setItem: (k: string, v: string) => {
+      if (f.set?.(k)) throw new Error("quota");
+      m.set(k, v);
+    },
+    removeItem: (k: string) => {
+      if (f.remove?.(k)) throw new Error("remove failed");
+      if (!f.noop?.(k)) m.delete(k);
+    },
   };
 };
-// push.ts keeps its retry note in localStorage.
+// push.ts keeps its device notes in localStorage.
 const ls = mem();
 (globalThis as { localStorage?: unknown }).localStorage = ls;
 
 const fence = await import("../src/lib/accountFence");
 const push = await import("../src/lib/push");
 const so = await import("../src/lib/signOut");
-const { PERSONAL_KEYS, OWNER_KEY, forgetDeparting, settleOnStart, noteAccount, fenceFor } = fence;
+const {
+  PERSONAL_KEYS,
+  OWNER_KEY,
+  QUARANTINE,
+  forgetDeparting,
+  settleOnStart,
+  noteAccount,
+  fenceFor,
+  personalGet,
+  personalSet,
+} = fence;
 
 const src = (p: string) => readFileSync(`${import.meta.dir}/../${p}`, "utf8");
 const A = "00000000-0000-4000-8000-0000000000a1";
 const B = "00000000-0000-4000-8000-0000000000b2";
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const never = <T>() => new Promise<T>(() => {});
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
+  return { promise, resolve, reject };
+}
 
 beforeEach(() => {
   fence.resetFenceForTests();
   ls.m.clear();
+  for (const k of Object.keys(ls.f)) delete ls.f[k as keyof Faults];
 });
 
 describe("account fence", () => {
@@ -66,7 +96,7 @@ describe("account fence", () => {
   });
 });
 
-describe("departing member's device storage", () => {
+describe("member's device storage: owner-gated, fails closed", () => {
   const filled = (owner?: string) =>
     mem({
       ...Object.fromEntries(PERSONAL_KEYS.map((k) => [k, "x"])),
@@ -78,30 +108,31 @@ describe("departing member's device storage", () => {
 
   test("guest → A keeps the guest's draft and records A as owner", () => {
     const s = filled();
-    forgetDeparting(null, A, s);
+    expect(forgetDeparting(null, A, s)).toBe(true);
     expect(s.m.get("revmate-pending-advert")).toBe("x");
     expect(s.m.get(OWNER_KEY)).toBe(A);
   });
 
   test("A → guest removes A's things; theme and per-account consent stay", () => {
     const s = filled(A);
-    forgetDeparting(A, null, s);
+    expect(forgetDeparting(A, null, s)).toBe(true);
     expect(Object.fromEntries(s.m)).toEqual({
       "revmate:theme": "dark",
       [`revmate:consent:${A}:ai-diagnose`]: "1",
     });
   });
 
-  test("A → B removes A's things and makes B the owner", () => {
+  test("A → B removes A's things (A's draft included) and makes B the owner", () => {
     const s = filled(A);
-    forgetDeparting(A, B, s);
+    expect(forgetDeparting(A, B, s)).toBe(true);
     expect(s.m.has("revmate:basket")).toBe(false);
+    expect(s.m.has("revmate-pending-advert")).toBe(false);
     expect(s.m.get(OWNER_KEY)).toBe(B);
   });
 
   test("late 'A left' in another tab after B already owns the storage removes nothing of B's", () => {
-    const s = filled(B); // B signed in in tab 1 and has fresh things
-    forgetDeparting(A, null, s); // tab 2 hears about A late
+    const s = filled(B);
+    forgetDeparting(A, null, s);
     expect(s.m.get("revmate:basket")).toBe("x");
     expect(s.m.get(OWNER_KEY)).toBe(B);
     expect(s.m.has(`revmate:business-draft:${A}`)).toBe(false); // A's own key still goes
@@ -118,6 +149,102 @@ describe("departing member's device storage", () => {
     const s = filled(A);
     settleOnStart(A, s);
     expect(s.m.get("revmate-pending-advert")).toBe("x");
+  });
+
+  for (const [name, fault] of [
+    ["remove throws", { remove: (k: string) => k === "revmate:basket" }],
+    ["remove silently does nothing", { noop: (k: string) => k === "revmate:basket" }],
+  ] as const) {
+    test(`A → B when ${name}: never relabelled as B's; B reads and writes nothing until it's cleared`, () => {
+      const s = filled(A);
+      Object.assign(s.f, fault);
+      expect(forgetDeparting(A, B, s)).toBe(false);
+      expect(s.m.get(OWNER_KEY)).toBe(QUARANTINE);
+      noteAccount(B);
+      for (const k of PERSONAL_KEYS) expect(personalGet(k, s)).toBeNull();
+      expect(personalSet("revmate:basket", "B's", undefined, s)).toBe(false);
+      expect(s.m.get("revmate:basket")).toBe("x"); // A's line still there, but unreadable
+      // Storage works again: the first use clears A's leftovers, then B owns it.
+      for (const k of Object.keys(s.f)) delete s.f[k as keyof Faults];
+      expect(personalGet("revmate:basket", s)).toBeNull();
+      expect(s.m.get(OWNER_KEY)).toBe(B);
+      expect(personalSet("revmate:basket", "B's", undefined, s)).toBe(true);
+      expect(personalGet("revmate:basket", s)).toBe("B's");
+    });
+  }
+
+  test("A → B when the owner label itself can't be written: still unreadable for B", () => {
+    const s = filled(A);
+    s.f.remove = (k) => k === "revmate:basket";
+    s.f.set = (k) => k === OWNER_KEY;
+    expect(forgetDeparting(A, B, s)).toBe(false);
+    expect(s.m.get(OWNER_KEY)).toBe(A);
+    noteAccount(B);
+    expect(personalGet("revmate:basket", s)).toBeNull();
+  });
+
+  test("owner can't be read: everything reads as empty and nothing is written", () => {
+    const s = filled(A);
+    noteAccount(A);
+    s.f.get = (k) => k === OWNER_KEY;
+    expect(personalGet("revmate:basket", s)).toBeNull();
+    expect(personalSet("revmate:basket", "y", undefined, s)).toBe(false);
+    expect(s.m.get("revmate:basket")).toBe("x");
+  });
+
+  test("can't tell who is signed in yet: fails closed", () => {
+    const s = filled(A);
+    expect(personalGet("revmate:basket", s)).toBeNull();
+  });
+
+  test("a guest's draft survives into their login, but never into the next member's", () => {
+    const s = mem({ "revmate-pending-advert": "guest draft" });
+    noteAccount(null);
+    expect(personalGet("revmate-pending-advert", s)).toBe("guest draft");
+    forgetDeparting(null, A, s);
+    noteAccount(A);
+    expect(personalGet("revmate-pending-advert", s)).toBe("guest draft");
+    forgetDeparting(A, B, s);
+    noteAccount(B);
+    expect(personalGet("revmate-pending-advert", s)).toBeNull();
+    expect(s.m.has("revmate-pending-advert")).toBe(false);
+  });
+
+  test("a late write for A (fence captured before an await) never lands for B", () => {
+    const s = mem();
+    noteAccount(A);
+    const f = fenceFor(A);
+    noteAccount(B);
+    expect(personalSet("revmate:marketPlace", "A's area", f, s)).toBe(false);
+    expect(s.m.has("revmate:marketPlace")).toBe(false);
+  });
+
+  test("another tab's member owns the storage: this tab (still A) reads and writes nothing", () => {
+    const s = mem({ [OWNER_KEY]: B, "revmate:basket": "B's" });
+    noteAccount(A);
+    expect(personalGet("revmate:basket", s)).toBeNull();
+    expect(personalSet("revmate:basket", "A's", undefined, s)).toBe(false);
+    expect(s.m.get("revmate:basket")).toBe("B's");
+  });
+
+  test("every personal key is read and written only through the owner gate", () => {
+    for (const f of [
+      "src/lib/marketDeals.ts",
+      "src/lib/marketplace.ts",
+      "src/lib/pendingAdvert.ts",
+      "src/lib/store.ts",
+      "src/components/ProfileProgress.tsx",
+    ]) {
+      expect(src(f)).not.toMatch(
+        /localStorage\.(get|set|remove)Item\((PLACE_KEY|COMPARE_KEY|RECENT_KEY|LAST_VISIT_KEY|KEY|SELL_AFTER_ADD_KEY|BASKET_KEY|SNOOZE_KEY)\b/,
+      );
+    }
+    // The in-memory basket (private browsing) is dropped on an account change.
+    expect(src("src/lib/store.ts")).toMatch(/onAccountChange\(\(\) => \{\s*memoryBasket = \[\];/);
+    // The area lookup (awaits the network/GPS) is fenced.
+    expect(
+      src("src/components/MarketFinders.tsx").match(/if \(!fence\.alive\(\)\) return/g)?.length,
+    ).toBe(2);
   });
 });
 
@@ -147,345 +274,441 @@ describe("push cleanup on this device", () => {
         return r;
       },
     });
+    push.device.supported = () => true;
     push.device.current = () => st.lookup();
     push.device.ownedBy = (u, e) => st.owned(u, e);
     push.device.deleteRow = async (u, e) => {
       await st.del();
       st.deletes.push(`${u}|${e}`);
-      if (st.rows.get(e) === u) st.rows.delete(e);
+      if (st.rows.get(e) === u) {
+        st.rows.delete(e);
+        return 1;
+      }
+      return 0;
     };
     return st;
   }
-  beforeEach(() => push.setPushStepTimeoutForTests(60));
-
-  test("deletes only the leaver's row (by user id) and unsubscribes", async () => {
-    const d = fakeDevice({ owner: A });
-    const r = await push.stopPushFor(A);
-    expect(r).toEqual({ device: "stopped", row: "deleted" });
-    expect(d.deletes).toEqual([`${A}|${E1}`]);
-    expect(push.pendingPushCleanup()).toBeNull();
-  });
-
-  test("row delete error is honoured (reported), browser still unsubscribed", async () => {
-    const d = fakeDevice({ owner: A });
-    d.del = () => Promise.reject(new Error("permission denied"));
-    expect(await push.stopPushFor(A)).toEqual({ device: "stopped", row: "failed" });
-  });
-
-  test("hung lookup: bounded, nothing changed, retry kept for A with unknown endpoint", async () => {
-    const d = fakeDevice({ owner: A });
-    d.lookup = () => never();
-    const t0 = Date.now();
-    expect((await push.stopPushFor(A)).device).toBe("pending");
-    expect(Date.now() - t0).toBeLessThan(1000);
-    expect(push.pendingPushCleanup()).toEqual({ owner: A, endpoint: null });
-  });
-
-  test("browser says false / hangs / throws: pending, retry bound to A + endpoint", async () => {
-    for (const how of ["false", "hang", "throw"] as const) {
-      ls.m.clear();
-      const d = fakeDevice({ owner: A });
-      d.unsub = () =>
-        how === "false"
-          ? Promise.resolve(false)
-          : how === "hang"
-            ? never()
-            : Promise.reject(new Error("x"));
-      expect((await push.stopPushFor(A)).device).toBe("pending");
-      expect(push.pendingPushCleanup()).toEqual({ owner: A, endpoint: E1 });
-    }
-    await tick(10);
-  });
-
-  test("retry never touches a different subscription (B's new one) and clears itself", async () => {
-    ls.setItem(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1 }));
-    const d = fakeDevice({ owner: B, endpoint: E2 });
-    expect(await push.retryPushCleanup(B)).toBe("done");
-    expect(d.unsubs).toBe(0);
-    expect(d.deletes).toEqual([]);
-    expect(push.pendingPushCleanup()).toBeNull();
-  });
-
-  test("retry with unknown endpoint never removes the signed-in member's own subscription", async () => {
-    ls.setItem(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: null }));
-    const d = fakeDevice({ owner: B, endpoint: E2 });
-    expect(await push.retryPushCleanup(B)).toBe("done");
-    expect(d.unsubs).toBe(0);
-  });
-
-  test("retry: owner check fails → keeps the retry and touches nothing", async () => {
-    ls.setItem(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1 }));
-    const d = fakeDevice({ owner: A });
-    d.owned = () => Promise.reject(new Error("offline"));
-    expect(await push.retryPushCleanup(B)).toBe("kept");
-    expect(d.unsubs).toBe(0);
-  });
-
-  test("retry finishes A's own leftover subscription (guest or A back)", async () => {
-    for (const who of [null, A]) {
-      ls.setItem(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1 }));
-      const d = fakeDevice({ owner: A });
-      expect(await push.retryPushCleanup(who)).toBe("done");
-      expect(d.unsubs).toBe(1);
-    }
-  });
-
-  test("late A unsubscribe can't remove B's subscription: it re-checks the endpoint first", async () => {
-    const d = fakeDevice({ owner: A });
-    let releaseDelete!: () => void;
-    d.del = () => new Promise<void>((r) => (releaseDelete = r));
-    push.setPushStepTimeoutForTests(5000);
-    const leaving = push.stopPushFor(A);
-    await tick(10);
-    // Meanwhile the subscription on this device changes to B's.
-    d.sub = { endpoint: E2 };
-    d.rows.set(E2, B);
-    releaseDelete();
-    expect(await leaving).toEqual({ device: "stopped", row: "deleted" });
-    expect(d.sub).toEqual({ endpoint: E2 });
-    expect(d.unsubs).toBe(0);
-  });
-
-  test("steps run one at a time: B's status check waits for A's cleanup", async () => {
-    const d = fakeDevice({ owner: A });
-    const order: string[] = [];
-    d.del = async () => {
-      order.push("A delete start");
-      await tick(30);
-      order.push("A delete end");
+  const gen = () => Number(ls.m.get(push.GEN_KEY) ?? 0);
+  const mine = (owner: string, endpoint = E1) =>
+    ls.m.set(push.MINE_KEY, JSON.stringify({ owner, endpoint, gen: gen() }));
+  // A cross-tab lock like Web Locks (one holder at a time, FIFO, abortable wait).
+  function fakeLocks() {
+    let chain: Promise<void> = Promise.resolve();
+    const api = {
+      request: (_n: string, o: { signal?: AbortSignal }, cb: () => Promise<void>) =>
+        new Promise<void>((resolve, reject) => {
+          let started = false;
+          o.signal?.addEventListener("abort", () => {
+            if (!started) reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+          });
+          const prev = chain;
+          let release!: () => void;
+          chain = new Promise((r) => (release = r));
+          void prev.then(async () => {
+            if (o.signal?.aborted) return release();
+            started = true;
+            try {
+              await cb();
+              resolve();
+            } catch (e) {
+              reject(e);
+            } finally {
+              release();
+            }
+          });
+        }),
     };
-    const leaving = push.stopPushFor(A);
-    const status = push.serial(async () => void order.push("B status"));
-    await Promise.all([leaving, status]);
-    expect(order).toEqual(["A delete start", "A delete end", "B status"]);
+    push.lockApi.get = () => api;
+    return api;
+  }
+  beforeEach(() => {
+    push.resetPushForTests();
+    push.setPushStepTimeoutForTests(60);
+    push.lockApi.get = () => null;
   });
 
-  test("a timed-out unsubscribe is counted until it really finishes; a hung lookup isn't", async () => {
-    const before = push.outstandingPushSteps();
-    await expect(push.bounded("lookup", never())).rejects.toBeInstanceOf(push.PushStepTimeout);
-    expect(push.outstandingPushSteps()).toBe(before);
-    let release!: (v: boolean) => void;
-    const slow = new Promise<boolean>((r) => (release = r));
-    await expect(push.bounded("unsubscribe", slow, true)).rejects.toBeInstanceOf(
-      push.PushStepTimeout,
-    );
-    expect(push.outstandingPushSteps()).toBe(before + 1);
-    release(true);
-    await tick();
-    expect(push.outstandingPushSteps()).toBe(before);
+  test("A's own subscription: deletes only A's row (user id + address) and unsubscribes", async () => {
+    const st = fakeDevice({ owner: A });
+    noteAccount(A);
+    const r = await push.stopPushFor(A);
+    expect(r).toEqual({ device: "stopped", row: "deleted", retry: false });
+    expect(st.deletes).toEqual([`${A}|${E1}`]);
+    expect(st.unsubs).toBe(1);
+    expect(gen()).toBe(1);
+  });
+
+  test("subscription here is B's (A never turned it on): A's delete matches nothing, B's is untouched", async () => {
+    const st = fakeDevice({ owner: B });
+    noteAccount(A);
+    const r = await push.stopPushFor(A);
+    expect(r).toEqual({ device: "none", row: "none", retry: false });
+    expect(st.unsubs).toBe(0);
+    expect(st.rows.get(E1)).toBe(B);
+  });
+
+  test("owner check and delete both fail: not confirmed, nothing unsubscribed, says so", async () => {
+    const st = fakeDevice({ owner: A });
+    st.owned = () => Promise.reject(new Error("500"));
+    st.del = () => Promise.reject(new Error("500"));
+    noteAccount(A);
+    const r = await push.stopPushFor(A);
+    expect(r).toEqual({ device: "pending", row: "failed", retry: false });
+    expect(st.unsubs).toBe(0);
+    expect(push.pendingPushCleanup()).toBeNull();
+  });
+
+  test("owner check fails but A's row was deleted: that proves it's A's, so it's unsubscribed", async () => {
+    const st = fakeDevice({ owner: A });
+    st.owned = () => Promise.reject(new Error("500"));
+    noteAccount(A);
+    expect((await push.stopPushFor(A)).device).toBe("stopped");
+    expect(st.unsubs).toBe(1);
+  });
+
+  test("server unreachable but this device's own note says A turned it on: unsubscribed", async () => {
+    const st = fakeDevice({ owner: A });
+    mine(A);
+    st.owned = () => Promise.reject(new Error("offline"));
+    st.del = () => Promise.reject(new Error("offline"));
+    noteAccount(A);
+    expect(await push.stopPushFor(A)).toEqual({ device: "stopped", row: "failed", retry: false });
+    expect(st.unsubs).toBe(1);
+  });
+
+  test("hung lookup with A's note: A's row deleted by that address, exact retry saved, nothing unsubscribed", async () => {
+    const st = fakeDevice({ owner: A });
+    mine(A);
+    st.lookup = () => never();
+    noteAccount(A);
+    const r = await push.stopPushFor(A);
+    expect(r).toEqual({ device: "pending", row: "deleted", retry: true });
+    expect(push.pendingPushCleanup()).toEqual({ owner: A, endpoint: E1, gen: 0 });
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("hung lookup and no note: can't identify anything, no retry with a blank address", async () => {
+    const st = fakeDevice({ owner: A });
+    st.lookup = () => never();
+    noteAccount(A);
+    expect(await push.stopPushFor(A)).toEqual({ device: "pending", row: "skipped", retry: false });
+    expect(push.pendingPushCleanup()).toBeNull();
+    expect(st.deletes).toEqual([]);
+  });
+
+  for (const [name, unsub] of [
+    ["returns false", () => Promise.resolve(false)],
+    ["throws", () => Promise.reject(new Error("x"))],
+    ["hangs", () => never<boolean>()],
+  ] as const) {
+    test(`browser unsubscribe ${name}: pending, retry bound to A + address + generation`, async () => {
+      const st = fakeDevice({ owner: A });
+      st.unsub = unsub;
+      noteAccount(A);
+      expect(await push.stopPushFor(A)).toEqual({ device: "pending", row: "deleted", retry: true });
+      expect(push.pendingPushCleanup()).toEqual({ owner: A, endpoint: E1, gen: 0 });
+    });
+  }
+
+  test("retry note can't be saved (storage full): says no retry, never claims one", async () => {
+    const st = fakeDevice({ owner: A });
+    st.unsub = () => Promise.resolve(false);
+    ls.f.set = (k) => k === push.CLEANUP_KEY;
+    noteAccount(A);
+    expect(await push.stopPushFor(A)).toEqual({ device: "pending", row: "deleted", retry: false });
+  });
+
+  test("storage unreadable: the generation can't be checked, so nothing is unsubscribed", async () => {
+    const st = fakeDevice({ owner: A });
+    ls.f.get = (k) => k === push.GEN_KEY;
+    noteAccount(A);
+    const r = await push.stopPushFor(A);
+    expect(r.device).toBe("pending");
+    expect(st.unsubs).toBe(0);
+  });
+
+  for (const [step, wire] of [
+    [
+      "lookup",
+      (st: ReturnType<typeof fakeDevice>, d: Promise<void>) => {
+        const real = st.lookup;
+        st.lookup = () => d.then(real);
+      },
+    ],
+    [
+      "owner check",
+      (st: ReturnType<typeof fakeDevice>, d: Promise<void>) => {
+        const real = st.owned;
+        st.owned = (u, e) => d.then(() => real(u, e));
+      },
+    ],
+    [
+      "row delete",
+      (st: ReturnType<typeof fakeDevice>, d: Promise<void>) => {
+        st.del = () => d;
+      },
+    ],
+  ] as const) {
+    test(`B signs in while A's ${step} is slow: A's cleanup stops, B's subscription untouched`, async () => {
+      push.setPushStepTimeoutForTests(1000);
+      const st = fakeDevice({ owner: B });
+      noteAccount(A);
+      const d = deferred<void>();
+      wire(st, d.promise);
+      const run = push.stopPushFor(A);
+      await tick(5);
+      noteAccount(B);
+      d.resolve();
+      expect((await run).device).toBe("unchanged");
+      expect(st.unsubs).toBe(0);
+      expect(st.rows.get(E1)).toBe(B);
+    });
+  }
+
+  test("retry as a guest finishes A's confirmed leftover (same address, nobody subscribed since)", async () => {
+    const st = fakeDevice();
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    noteAccount(null);
+    expect(await push.retryPushCleanup()).toBe("done");
+    expect(st.unsubs).toBe(1);
+    expect(push.pendingPushCleanup()).toBeNull();
+  });
+
+  test("retry after B subscribed again (even at the same address): generation moved, untouched", async () => {
+    const st = fakeDevice({ owner: B });
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    ls.m.set(push.GEN_KEY, "1"); // B's subscribe (another tab) bumped it
+    noteAccount(B);
+    expect(await push.retryPushCleanup()).toBe("done");
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("retry: a different address now, or B owns it: cleared, untouched", async () => {
+    let st = fakeDevice({ endpoint: E2 });
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    noteAccount(null);
+    expect(await push.retryPushCleanup()).toBe("done");
+    expect(st.unsubs).toBe(0);
+    fence.resetFenceForTests();
+    st = fakeDevice({ owner: B });
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    noteAccount(B);
+    expect(await push.retryPushCleanup()).toBe("done");
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("retry: B signed in and B's owner check fails: kept, untouched", async () => {
+    const st = fakeDevice();
+    st.owned = () => Promise.reject(new Error("500"));
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    noteAccount(B);
+    expect(await push.retryPushCleanup()).toBe("kept");
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("retry started as a guest, B signs in during the slow lookup: kept, untouched", async () => {
+    push.setPushStepTimeoutForTests(1000);
+    const st = fakeDevice({ owner: B });
+    const d = deferred<void>();
+    const real = st.lookup;
+    st.lookup = () => d.promise.then(real);
+    ls.m.set(push.CLEANUP_KEY, JSON.stringify({ owner: A, endpoint: E1, gen: 0 }));
+    noteAccount(null);
+    const run = push.retryPushCleanup();
+    await tick(5);
+    noteAccount(B);
+    d.resolve();
+    expect(await run).toBe("kept");
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("a timed-out unsubscribe keeps the device locked (all tabs) until it really finishes", async () => {
+    fakeLocks();
+    const st = fakeDevice({ owner: A });
+    const late = deferred<boolean>();
+    st.unsub = () => late.promise;
+    noteAccount(A);
+    expect((await push.stopPushFor(A)).device).toBe("pending");
+    expect(push.outstandingPushSteps()).toBe(1);
+    // Another tab (or an enable here) can't get in while it may still finish.
+    await expect(push.exclusive(async () => "in", 80)).rejects.toThrow("wait for another tab");
+    late.resolve(true);
+    await tick(5);
+    expect(push.outstandingPushSteps()).toBe(0);
+    expect(await push.exclusive(async () => "in", 80)).toBe("in");
+  });
+
+  test("cross-tab: another tab holding the device lock makes sign-out's cleanup give up in time", async () => {
+    const locks = fakeLocks();
+    fakeDevice({ owner: A });
+    noteAccount(A);
+    const other = deferred<void>();
+    void locks.request("revmate:push-device", {}, () => other.promise);
+    await expect(push.stopPushFor(A)).rejects.toThrow("wait for another tab");
+    other.resolve();
+  });
+
+  test("disable: B's settings switch never unsubscribes a subscription that isn't B's", async () => {
+    const st = fakeDevice({ owner: A });
+    noteAccount(B);
+    await push.disablePush(B);
+    expect(st.deletes).toEqual([`${B}|${E1}`]);
+    expect(st.unsubs).toBe(0);
+    expect(st.rows.get(E1)).toBe(A);
+  });
+
+  test("disable: own subscription → own row deleted and unsubscribed; switch account mid-way → stops", async () => {
+    let st = fakeDevice({ owner: B });
+    noteAccount(B);
+    await push.disablePush(B);
+    expect(st.unsubs).toBe(1);
+    fence.resetFenceForTests();
+    ls.m.clear();
+    push.setPushStepTimeoutForTests(1000);
+    st = fakeDevice({ owner: B });
+    noteAccount(B);
+    const d = deferred<void>();
+    st.del = () => d.promise;
+    const run = push.disablePush(B);
+    await tick(5);
+    noteAccount(A);
+    d.resolve();
+    await expect(run).rejects.toThrow("switched account");
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("disable: owner check error is honoured (throws), nothing removed", async () => {
+    const st = fakeDevice({ owner: B });
+    st.owned = () => Promise.reject(new Error("500"));
+    noteAccount(B);
+    await expect(push.disablePush(B)).rejects.toThrow();
+    expect(st.unsubs).toBe(0);
+    expect(st.deletes).toEqual([]);
   });
 });
 
-describe("signing out", () => {
-  test("stops push for A while A is signed in, then ends the login", async () => {
+describe("signing out: bounded and honest", () => {
+  const KEY = "sb-test-auth-token";
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const sess = (id: string) =>
+    JSON.stringify({
+      access_token: `${b64({ alg: "HS256" })}.${b64({ sub: id, session_id: `s-${id}`, exp: 4e9 })}.x`,
+      refresh_token: `r-${id}`,
+      expires_at: 4e9,
+      user: { id },
+    });
+  function auth(owner: string | null) {
+    const s = mem(owner ? { [KEY]: sess(owner) } : {});
+    const announced: string[] = [];
+    return {
+      s,
+      announced,
+      a: {
+        storage: s,
+        storageKey: KEY,
+        url: "https://auth.example.invalid/auth/v1",
+        headers: {},
+        fetch: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch,
+        _notifyAllSubscribers: async (e: string) => void announced.push(e),
+      },
+    };
+  }
+
+  test("push cleanup that never finishes is cut off; sign-out still completes and says so", async () => {
+    const { s, a } = auth(A);
     noteAccount(A);
-    const order: string[] = [];
     const r = await so.signOutEverywhere(
       null,
       { userId: A },
       {
-        stopPush: async (u) => (order.push(`push ${u}`), { device: "stopped", row: "deleted" }),
-        serverSignOut: async () => (order.push("server"), { error: null }),
+        auth: a,
+        stopPush: () => never(),
+        pushTimeoutMs: 50,
       },
     );
-    expect(order).toEqual([`push ${A}`, "server"]);
-    expect(r).toEqual({ serverConfirmed: true, push: "stopped" });
+    expect(r.state).toBe("signed-out");
+    expect(r.push.device).toBe("pending");
+    expect(s.m.has(KEY)).toBe(false);
+    expect(so.signOutMessage(r)).toContain("may still show your notifications");
   });
 
-  test("B signed in while A's push cleanup was running: A's sign-out stops, B stays", async () => {
+  test("push cleanup reports someone else is signed in now: nothing more is done", async () => {
+    const { s, a, announced } = auth(A);
     noteAccount(A);
-    let serverCalls = 0;
     const r = await so.signOutEverywhere(
       null,
       { userId: A },
       {
-        stopPush: async () => {
-          noteAccount(B);
-          return { device: "stopped", row: "deleted" };
-        },
-        serverSignOut: async () => (serverCalls++, { error: null }),
+        auth: a,
+        stopPush: async () => ({ device: "unchanged", row: "skipped", retry: false }),
       },
     );
-    expect(r.skipped).toBe(true);
-    expect(serverCalls).toBe(0);
+    expect(r.state).toBe("skipped");
+    expect(s.m.has(KEY)).toBe(true);
+    expect(announced).toEqual([]);
   });
 
   test("asking to sign out A while B is signed in does nothing", async () => {
+    const { s, a } = auth(B);
     noteAccount(B);
-    let calls = 0;
+    let pushed = false;
     const r = await so.signOutEverywhere(
       null,
       { userId: A },
       {
-        stopPush: async () => (calls++, { device: "stopped", row: "deleted" }),
-        serverSignOut: async () => (calls++, { error: null }),
+        auth: a,
+        stopPush: async () => ((pushed = true), { device: "none", row: "skipped", retry: false }),
       },
     );
-    expect([r.skipped, calls]).toEqual([true, 0]);
+    expect(r.state).toBe("skipped");
+    expect(pushed).toBe(false);
+    expect(s.m.has(KEY)).toBe(true);
   });
 
-  test("server never answers: login removed here, reload, note saved; only if still A", async () => {
-    noteAccount(A);
-    let reloads = 0;
-    const r = await so.signOutEverywhere(
-      null,
-      { userId: A },
-      {
-        stopPush: async () => ({ device: "pending", row: "failed" }),
-        serverSignOut: () => never(),
-        hardReload: () => void reloads++,
-        timeoutMs: 30,
-      },
-    );
-    expect([r.serverConfirmed, r.push, reloads]).toEqual([false, "pending", 1]);
-    // …but not when B signed in meanwhile.
-    fence.resetFenceForTests();
-    noteAccount(A);
-    let reloads2 = 0;
-    await so.signOutEverywhere(
-      null,
-      { userId: A },
-      {
-        stopPush: async () => ({ device: "stopped", row: "deleted" }),
-        serverSignOut: () => (noteAccount(B), never()),
-        hardReload: () => void reloads2++,
-        timeoutMs: 30,
-      },
-    );
-    expect(reloads2).toBe(0);
-  });
-
-  test("messages are honest about what wasn't confirmed", () => {
-    expect(so.signOutMessage({ serverConfirmed: true, push: "stopped" })).toBeNull();
-    expect(so.signOutMessage({ serverConfirmed: true, push: "pending" })).toContain(
-      "may still show your notifications",
-    );
-    expect(so.signOutMessage({ serverConfirmed: false, push: "none" })).toContain("on this device");
-  });
-
-  test("the saved login is removed by key", () => {
-    const s = mem({
-      "sb-x-auth-token": "t",
-      "sb-x-auth-token-code-verifier": "v",
-      "revmate:theme": "dark",
-    });
-    so.forgetSavedLogin("sb-x-auth-token", s);
-    expect(Object.fromEntries(s.m)).toEqual({ "revmate:theme": "dark" });
-  });
-});
-
-describe("is the login really over? (after a 401)", () => {
-  test("only the auth server rejecting the login counts", () => {
+  test("messages never claim more than was confirmed", () => {
+    const none = { device: "none", row: "skipped", retry: false } as const;
     expect(
-      so.loginEnded(new AuthApiError("Invalid Refresh Token", 400, "refresh_token_not_found")),
-    ).toBe(true);
-    expect(so.loginEnded(new AuthApiError("bad jwt", 403, "bad_jwt"))).toBe(true);
-    expect(so.loginEnded(new AuthSessionMissingError())).toBe(true);
-    expect(so.loginEnded(new AuthRetryableFetchError("Failed to fetch", 0))).toBe(false);
-    expect(so.loginEnded(new AuthApiError("server error", 500, undefined))).toBe(false);
-    expect(so.loginEnded(new Error("offline"))).toBe(false);
-  });
-
-  const ok = (id: string) => async () => ({ data: { user: { id } }, error: null });
-  const err = (e: unknown) => async () => ({ data: { user: null }, error: e });
-  const countSignOut = () => {
-    const c = {
-      n: 0,
-      fn: (async () => (
-        c.n++,
-        { serverConfirmed: true, push: "none" }
-      )) as unknown as typeof so.signOutEverywhere,
-    };
-    return c;
-  };
-
-  test("valid → stays; ended → signs A out; offline/5xx/slow → stays", async () => {
-    noteAccount(A);
-    const c = countSignOut();
-    expect(await so.checkLoginAfterRejection(null, A, { getUser: ok(A), signOut: c.fn })).toBe(
-      "valid",
+      so.signOutMessage({ state: "signed-out", serverConfirmed: true, push: none }),
+    ).toBeNull();
+    expect(so.signOutMessage({ state: "skipped", serverConfirmed: false, push: none })).toBeNull();
+    expect(so.signOutMessage({ state: "blocked", serverConfirmed: true, push: none })).toContain(
+      "couldn't sign you out",
     );
     expect(
-      await so.checkLoginAfterRejection(null, A, {
-        getUser: err(new AuthRetryableFetchError("x", 0)),
-        signOut: c.fn,
+      so.signOutMessage({
+        state: "signed-out",
+        serverConfirmed: true,
+        push: { device: "pending", row: "deleted", retry: true },
       }),
-    ).toBe("unknown");
+    ).toContain("will try to stop them next time");
     expect(
-      await so.checkLoginAfterRejection(null, A, {
-        getUser: err(new AuthApiError("x", 500, undefined)),
-        signOut: c.fn,
+      so.signOutMessage({
+        state: "signed-out",
+        serverConfirmed: true,
+        push: { device: "pending", row: "failed", retry: false },
       }),
-    ).toBe("unknown");
+    ).toContain("turn off notifications");
     expect(
-      await so.checkLoginAfterRejection(null, A, {
-        getUser: () => never(),
-        signOut: c.fn,
-        timeoutMs: 30,
-      }),
-    ).toBe("unknown");
-    expect(c.n).toBe(0);
-    expect(
-      await so.checkLoginAfterRejection(null, A, {
-        getUser: err(new AuthApiError("bad jwt", 403, "bad_jwt")),
-        signOut: c.fn,
-      }),
-    ).toBe("expired");
-    expect(c.n).toBe(1);
-  });
-
-  test("late answer for A after B signed in: does nothing (stale)", async () => {
-    noteAccount(A);
-    const c = countSignOut();
-    let answer!: (v: Awaited<ReturnType<ReturnType<typeof err>>>) => void;
-    const pending = so.checkLoginAfterRejection(null, A, {
-      getUser: () => new Promise((r) => (answer = r)),
-      signOut: c.fn,
-    });
-    await tick();
-    noteAccount(null);
-    noteAccount(B);
-    answer({ data: { user: null }, error: new AuthApiError("bad jwt", 403, "bad_jwt") });
-    expect(await pending).toBe("stale");
-    expect(c.n).toBe(0);
-  });
-
-  test("the SDK ending A's login itself ('session not found') reports expired, no second sign-out", async () => {
-    noteAccount(A);
-    const c = countSignOut();
-    const r = await so.checkLoginAfterRejection(null, A, {
-      getUser: async () => (
-        noteAccount(null),
-        { data: { user: null }, error: new AuthSessionMissingError() }
-      ),
-      signOut: c.fn,
-    });
-    expect([r, c.n]).toEqual(["expired", 0]);
-  });
-
-  test("answer says someone else is signed in: stale", async () => {
-    noteAccount(A);
-    expect(await so.checkLoginAfterRejection(null, A, { getUser: ok(B) })).toBe("stale");
+      so.signOutMessage({ state: "signed-out", serverConfirmed: false, push: none }),
+    ).toContain("couldn't reach RevMate");
   });
 });
 
 describe("wiring", () => {
-  test("no direct supabase.auth.signOut() outside signOut.ts", () => {
+  test("the SDK's own signOut()/getUser() aren't used for signing out or the 401 check", () => {
     const hits = execSync(`grep -rln "auth.signOut(" src || true`, { cwd: `${import.meta.dir}/..` })
       .toString()
-      .trim()
-      .split("\n")
-      .filter(Boolean);
-    expect(hits).toEqual(["src/lib/signOut.ts"]);
+      .trim();
+    expect(hits).toBe("");
+    for (const f of ["src/lib/signOut.ts", "src/lib/authSession.ts", "src/routes/diagnose.tsx"])
+      expect(src(f)).not.toMatch(/auth\.(getUser|signOut|refreshSession)\(/);
   });
 
   test("the fence registers before anything else, and root clears the cache in the same tick", () => {
     expect(src("src/lib/accountFence.ts")).toContain(
       "supabase.auth.onAuthStateChange((_event, session) => noteAccount(",
     );
-    const r = src("src/routes/__root.tsx");
-    expect(r).toMatch(
-      /onAccountChange\(\(\{ to \}\) => \{\s*void queryClient\.cancelQueries\(\);\s*queryClient\.getMutationCache\(\)\.clear\(\);\s*queryClient\.clear\(\);/,
+    expect(src("src/routes/__root.tsx")).toMatch(
+      /onAccountChange\(\(\) => \{\s*void queryClient\.cancelQueries\(\);\s*queryClient\.getMutationCache\(\)\.clear\(\);\s*queryClient\.clear\(\);/,
     );
   });
 
@@ -494,7 +717,6 @@ describe("wiring", () => {
     expect(d).toMatch(
       /const check = \+\+loginCheckRef\.current;\s*const login = await checkLoginAfterRejection\(queryClient, uid\);[\s\S]{0,250}if \(check !== loginCheckRef\.current \|\| login === "stale"\) return;/,
     );
-    // Cancelled by user actions and unmount, not by clearing private fields.
     expect(d.match(/loginCheckRef\.current \+= 1;/g)?.length).toBe(2);
     expect(d).toContain("loginCheckRef.current = check;");
   });
@@ -503,5 +725,18 @@ describe("wiring", () => {
     const p = src("src/lib/push.ts");
     expect(p).toMatch(/\.delete\(\)\s*\.eq\("endpoint", endpoint\)\s*\.eq\("user_id", userId\)/);
     expect(p.match(/\.delete\(\)/g)?.length).toBe(1);
+  });
+
+  test("every sign-out caller acts only on its own result (no toast/route when skipped)", () => {
+    expect(src("src/components/TopNav.tsx")).toMatch(/if \(result\.state === "skipped"\) return;/);
+    expect(src("src/components/ConsentGate.tsx")).toMatch(
+      /if \(out\.state === "skipped"\) return;/,
+    );
+    expect(src("src/components/AccountSecurity.tsx")).toMatch(
+      /if \(out\.state === "skipped"\) return;/,
+    );
+    expect(src("src/components/AccountSecurity.tsx")).toContain(
+      'if (out.state === "signed-out") navigate',
+    );
   });
 });

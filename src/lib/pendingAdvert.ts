@@ -1,3 +1,4 @@
+import { personalGet, personalSet } from "@/lib/accountFence";
 // An advert pasted on /sell-free before the member had an account. Kept on
 // this device only (never sent anywhere) so the sell form can pick it up
 // after they join and add their car. Expires after a week.
@@ -13,7 +14,7 @@ export function savePendingAdvert(
   extra?: { wanted?: string; kind?: "sell" | "swap" },
 ) {
   try {
-    localStorage.setItem(
+    personalSet(
       KEY,
       JSON.stringify({
         text: text.slice(0, PENDING_ADVERT_MAX),
@@ -29,7 +30,7 @@ export function savePendingAdvert(
 
 export function readPendingAdvertDetails(now = Date.now()): PendingAdvert | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = personalGet(KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as {
       text?: unknown;
@@ -40,7 +41,7 @@ export function readPendingAdvertDetails(now = Date.now()): PendingAdvert | null
     if (typeof value.text !== "string" || typeof value.savedAt !== "number") return null;
     const wanted = typeof value.wanted === "string" ? value.wanted : "";
     if (now - value.savedAt > MAX_AGE_MS || (!value.text.trim() && !wanted.trim())) {
-      localStorage.removeItem(KEY);
+      personalSet(KEY, null);
       return null;
     }
     return { text: value.text, wanted, kind: value.kind === "swap" ? "swap" : "sell" };
@@ -57,7 +58,7 @@ export function readPendingAdvert(now = Date.now()): string | null {
 
 export function clearPendingAdvert() {
   try {
-    localStorage.removeItem(KEY);
+    personalSet(KEY, null);
   } catch {
     // Nothing to clear.
   }
@@ -68,7 +69,7 @@ const SELL_AFTER_ADD_KEY = "revmate-sell-after-add";
 /** Tapped "Add my car" on the sell page: come back to Sell once the car is added. */
 export function markSellAfterAdd() {
   try {
-    localStorage.setItem(SELL_AFTER_ADD_KEY, String(Date.now()));
+    personalSet(SELL_AFTER_ADD_KEY, String(Date.now()));
   } catch {
     // Private browsing: they can tap Sell again.
   }
@@ -78,9 +79,9 @@ export function markSellAfterAdd() {
 export function takeSellAfterAdd(now = Date.now()): boolean {
   let marked = false;
   try {
-    const at = Number(localStorage.getItem(SELL_AFTER_ADD_KEY) ?? 0);
+    const at = Number(personalGet(SELL_AFTER_ADD_KEY) ?? 0);
     marked = at > 0 && now - at < 24 * 3600_000;
-    localStorage.removeItem(SELL_AFTER_ADD_KEY);
+    personalSet(SELL_AFTER_ADD_KEY, null);
   } catch {
     // Storage unavailable.
   }

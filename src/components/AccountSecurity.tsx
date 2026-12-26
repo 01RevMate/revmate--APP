@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { PasswordFields } from "@/components/PasswordFields";
 import { useAuth } from "@/hooks/useAuth";
-import { signOutEverywhere } from "@/lib/signOut";
+import { signOutEverywhere, signOutMessage } from "@/lib/signOut";
 import { deleteMyAccount, useAccountConsents } from "@/lib/legal";
 import {
   BREACHED_MESSAGE,
@@ -232,9 +232,12 @@ export function DeleteAccountRow({ email }: { email: string | undefined }) {
         return;
       }
       await deleteMyAccount();
-      await signOutEverywhere(queryClient, { userId: user?.id });
+      const out = await signOutEverywhere(queryClient, { userId: user?.id });
+      if (out.state === "skipped") return; // someone else is signed in now
       toast.success("Your account and data have been deleted.");
-      navigate({ to: "/" });
+      const msg = signOutMessage(out);
+      if (msg) toast(msg);
+      if (out.state === "signed-out") navigate({ to: "/" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't delete your account.");
     } finally {

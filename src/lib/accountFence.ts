@@ -13,6 +13,7 @@
 //   late event in another tab (A left, B already signed in and owns the
 //   storage)        removes nothing of B's
 import { supabase } from "@/integrations/supabase/client";
+import { storedUidNow } from "@/lib/authSession";
 
 /** Device storage that belongs to whoever is signed in (not per-account keys). */
 export const PERSONAL_KEYS = [
@@ -60,35 +61,81 @@ export function onAccountChange(fn: (c: Change) => void) {
   return () => void listeners.delete(fn);
 }
 
-function safely(fn: () => void) {
+// Owner-gated access. A member's things are only ever read or written while
+// the recorded owner is the one signed in now. If removing the departing
+// member's things fails, the owner is NOT relabelled: the data stays marked
+// as theirs (or quarantined), so the next person reads nothing and writes
+// nothing until a clean-up succeeds. Guests (no owner recorded) keep their
+// draft into their first login.
+export const QUARANTINE = "!quarantine";
+
+/** Who this tab treats as signed in right now; undefined = can't tell (fail closed). */
+function whoNow(): string | null | undefined {
+  if (current !== undefined) return current;
+  return storedUidNow();
+}
+
+function readOwner(s: Store): { ok: true; owner: string | null } | { ok: false } {
   try {
-    fn();
+    return { ok: true, owner: s.getItem(OWNER_KEY) };
   } catch {
-    /* storage unavailable */
+    return { ok: false };
   }
 }
 
-/** Removes the departing member's device storage, never someone else's. */
+/** Removes `keys` and confirms each is gone. */
+function removeAll(keys: readonly string[], s: Store): boolean {
+  let ok = true;
+  for (const k of keys) {
+    try {
+      s.removeItem(k);
+      if (s.getItem(k) !== null) ok = false;
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+function setOwner(to: string | null, s: Store): boolean {
+  try {
+    if (to) s.setItem(OWNER_KEY, to);
+    else s.removeItem(OWNER_KEY);
+    return s.getItem(OWNER_KEY) === to;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Removes the departing member's device storage, never someone else's.
+ * Returns false if anything couldn't be confirmed; their things then stay
+ * marked as theirs (or quarantined), so `to` can't read them.
+ */
 export function forgetDeparting(
   from: string | null,
   to: string | null,
   s: Store | null = deviceStore(),
-) {
-  if (!s) return;
-  let owner: string | null = null;
-  safely(() => (owner = s.getItem(OWNER_KEY)));
-  if (from) {
-    for (const k of personalKeysFor(from)) safely(() => s.removeItem(k));
-    // Not recorded yet counts as theirs (stored before this release).
-    if (owner === null || owner === from) {
-      for (const k of PERSONAL_KEYS) safely(() => s.removeItem(k));
-      owner = null;
-      safely(() => s.removeItem(OWNER_KEY));
-    }
-  }
+): boolean {
+  if (!s) return true;
+  // Per-account keys are named after the member, so they can't leak even if
+  // this fails; still removed.
+  const ok = from ? removeAll(personalKeysFor(from), s) : true;
+  const read = readOwner(s);
+  if (!read.ok) return false; // can't tell whose: readers fail closed too
+  const owner = read.owner;
   // Someone else (another tab's newer sign-in) owns it: leave it alone.
-  if (owner !== null && owner !== to) return;
-  if (to) safely(() => s.setItem(OWNER_KEY, to));
+  if (owner !== null && owner !== from && owner !== QUARANTINE) return ok;
+  if (from === null && owner === null) {
+    // guest → member: the guest's draft becomes theirs.
+    return setOwner(to, s) && ok;
+  }
+  // A → guest / B (or an earlier quarantine): clear, confirm, then relabel.
+  if (!removeAll(PERSONAL_KEYS, s)) {
+    if (owner !== QUARANTINE) setOwner(QUARANTINE, s);
+    return false;
+  }
+  return setOwner(to, s) && ok;
 }
 
 /**
@@ -98,10 +145,55 @@ export function forgetDeparting(
  */
 export function settleOnStart(uid: string | null, s: Store | null = deviceStore()) {
   if (!s) return;
-  let owner: string | null = null;
-  safely(() => (owner = s.getItem(OWNER_KEY)));
-  if (owner && owner !== uid) forgetDeparting(owner, uid, s);
-  else if (uid && !owner) safely(() => s.setItem(OWNER_KEY, uid));
+  const read = readOwner(s);
+  if (!read.ok) return;
+  if (read.owner && read.owner !== uid) forgetDeparting(read.owner, uid, s);
+  else if (uid && !read.owner) setOwner(uid, s);
+}
+
+/** True if PERSONAL_KEYS may be used for whoever is signed in now (retries a quarantine). */
+function mayUse(s: Store): boolean {
+  const who = whoNow();
+  if (who === undefined) return false;
+  const read = readOwner(s);
+  if (!read.ok) return false;
+  if (read.owner === who) return true;
+  if (read.owner === null && who === null) return true;
+  if (read.owner === null) return setOwner(who, s); // guest draft → first login
+  if (read.owner === QUARANTINE) return forgetDeparting(null, who, s) || false;
+  return false; // still someone else's
+}
+
+/** Reads one of PERSONAL_KEYS for whoever is signed in; null if not theirs or unreadable. */
+export function personalGet(key: (typeof PERSONAL_KEYS)[number], s = deviceStore()): string | null {
+  if (!s || !mayUse(s)) return null;
+  try {
+    return s.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Writes (or removes, with null) one of PERSONAL_KEYS for whoever is signed
+ * in. Pass the fence captured before an await so a late write for A never
+ * lands for B. Returns false if it wasn't written.
+ */
+export function personalSet(
+  key: (typeof PERSONAL_KEYS)[number],
+  value: string | null,
+  fence?: Fence,
+  s = deviceStore(),
+): boolean {
+  if (fence && !fence.alive()) return false;
+  if (!s || !mayUse(s)) return false;
+  try {
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Records an account change. Exported for tests; the app calls it from the auth event. */

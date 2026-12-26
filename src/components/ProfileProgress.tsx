@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { nextStep, progressPercent, type ProgressStep } from "@/lib/profileProgress";
+import { personalGet, personalSet } from "@/lib/accountFence";
 
 const SNOOZE_KEY = "revmate:profile-progress-snooze";
 const SNOOZE_DAYS = 7;
@@ -14,7 +15,7 @@ export function ProfileProgress({ steps, onEdit }: { steps: ProgressStep[]; onEd
   const [snoozed, setSnoozed] = useState(true);
   useEffect(() => {
     try {
-      const until = Number(localStorage.getItem(SNOOZE_KEY) ?? 0);
+      const until = Number(personalGet(SNOOZE_KEY) ?? 0);
       setSnoozed(until > Date.now());
     } catch {
       setSnoozed(false);
@@ -72,7 +73,7 @@ export function ProfileProgress({ steps, onEdit }: { steps: ProgressStep[]; onEd
         aria-label="Not now"
         onClick={() => {
           try {
-            localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000));
+            personalSet(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000));
           } catch {
             /* private mode: just hide for now */
           }
