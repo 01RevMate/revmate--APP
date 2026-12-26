@@ -1223,3 +1223,10 @@ html[data-rm-known] [data-guest-welcome] {
     stroke-dashoffset: 0;
   }
 }
+
+/* Toasts stay tappable over a modal dialog: Radix sets pointer-events: none on
+   <body> while one is open, which let a tap on a toast's Dismiss fall through
+   to whatever was underneath (Activity rows). Only the toasts themselves. */
+[data-sonner-toast] {
+  pointer-events: auto;
+}

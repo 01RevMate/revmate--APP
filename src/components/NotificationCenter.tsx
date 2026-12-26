@@ -256,6 +256,11 @@ const shortTime = (iso: string) => {
   return Number.isNaN(d.getTime()) ? "" : formatDistanceToNow(d, { addSuffix: true });
 };
 
+/** Radix outside-interaction guard: taps on a toast belong to the toast. */
+function keepOpenForToast(e: { target: EventTarget | null; preventDefault: () => void }) {
+  if (e.target instanceof Element && e.target.closest("[data-sonner-toaster]")) e.preventDefault();
+}
+
 export function NotificationCenter() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -427,6 +432,9 @@ export function NotificationCenter() {
           <DialogPrimitive.Portal>
             <DialogPrimitive.Content
               aria-describedby={undefined}
+              // A tap on a toast (e.g. dismissing "All caught up") is not a
+              // tap outside: it must neither close Activity nor reach it.
+              onInteractOutside={keepOpenForToast}
               // Back to the bell when it closes (it isn't a Radix trigger).
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
@@ -453,6 +461,7 @@ export function NotificationCenter() {
         align="end"
         sideOffset={8}
         aria-label="Activity"
+        onInteractOutside={keepOpenForToast}
         className="flex max-h-[min(80vh,620px)] w-[400px] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl p-0 shadow-xl"
       >
         {panel}
@@ -588,7 +597,7 @@ function ActivityPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-x-1 border-b px-2 py-1.5">
+      <div className="flex shrink-0 items-center gap-x-1 border-b px-2 py-1.5">
         {fullScreen && (
           <DialogPrimitive.Close
             aria-label="Close activity"
@@ -597,7 +606,9 @@ function ActivityPanel({
             <ChevronLeft className="size-6" />
           </DialogPrimitive.Close>
         )}
-        <h2 className={`flex-1 whitespace-nowrap text-lg font-bold ${fullScreen ? "" : "pl-2"}`}>
+        <h2
+          className={`min-w-0 flex-1 truncate whitespace-nowrap text-lg font-bold ${fullScreen ? "" : "pl-2"}`}
+        >
           Activity
         </h2>
         <button
@@ -611,7 +622,8 @@ function ActivityPanel({
           {marking ? (
             <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
           ) : (
-            <CheckCheck className="size-4" />
+            // Icon dropped on the narrowest phones so the row never wraps.
+            <CheckCheck className="size-4 max-[359px]:hidden" />
           )}
           Mark all read
         </button>
@@ -627,7 +639,7 @@ function ActivityPanel({
       {markFailed && (
         <p
           role="alert"
-          className="flex items-center justify-between gap-2 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+          className="flex shrink-0 items-center justify-between gap-2 bg-destructive/10 px-4 py-2 text-sm text-destructive"
         >
           Couldn't mark them as read.
           <button type="button" onClick={markAll} className="min-h-11 px-2 font-semibold underline">
@@ -639,7 +651,9 @@ function ActivityPanel({
       <div
         role="group"
         aria-label="Show"
-        className="flex gap-2 overflow-x-auto border-b px-3 py-2 [&::-webkit-scrollbar]:hidden"
+        // shrink-0: in the desktop/tablet popover (fixed max height) the strip
+        // was squeezed below the 44px buttons and clipped them.
+        className="flex shrink-0 gap-2 overflow-x-auto border-b px-3 py-2 [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t) => (
           <button
