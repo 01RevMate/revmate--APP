@@ -6,12 +6,16 @@
 // and src/lib/signOut against the same real client.
 import { afterEach, describe, expect, test } from "bun:test";
 import { AuthClient } from "@supabase/auth-js";
-import { noteAccount, resetFenceForTests } from "@/lib/accountFence";
+import { accountEventIsStale, noteAccount, resetFenceForTests } from "@/lib/accountFence";
 import {
+  authLocks,
   forgetLoginIfSame,
   loginFrom,
+  onSignedOutMessage,
   readLogin,
+  storedUidNow,
   verifyLogin,
+  withAuthLock,
   type AuthLike,
 } from "@/lib/authSession";
 import { checkLoginAfterRejection, signOutEverywhere } from "@/lib/signOut";
@@ -112,7 +116,22 @@ const noPush = async (): Promise<CleanupResult> => ({
   retry: false,
 });
 
-afterEach(() => resetFenceForTests());
+// A Web Locks stand-in shared by every "tab" in a test (one holder at a time).
+function installLocks() {
+  let chain: Promise<unknown> = Promise.resolve();
+  authLocks.get = () => ({
+    request: (_n, _o, cb) => {
+      const run = chain.then(cb, cb);
+      chain = run.catch(() => {});
+      return run;
+    },
+  });
+}
+installLocks();
+afterEach(() => {
+  resetFenceForTests();
+  installLocks();
+});
 
 describe("pinned: the SDK's own calls end whatever login is stored when they answer", () => {
   test("late getUser() session_not_found for A removes B (signed in meanwhile, other tab)", async () => {
@@ -182,6 +201,28 @@ describe("authSession: identity-bound checks never touch storage", () => {
     expect(t.calls.at(-1)?.auth).toBe(`Bearer ${a.login.access}`);
   });
 
+  test("verifyLogin: only explicit 'session/user gone' codes count as ended", async () => {
+    const store = sharedStore();
+    store.map.set(KEY, JSON.stringify(session("A", "sA")));
+    const a = loginFrom(store.map.get(KEY)!)!;
+    const cases: [number, object, string][] = [
+      [403, { error_code: "session_not_found" }, "ended"],
+      [404, { error_code: "user_not_found" }, "ended"],
+      [401, { error_code: "bad_jwt" }, "unknown"], // expired/rejected token: a refresh might fix it
+      [403, { error_code: "bad_jwt" }, "unknown"],
+      [401, {}, "unknown"],
+      [404, {}, "unknown"],
+    ];
+    for (const [status, body, want] of cases) {
+      const t = tab(store);
+      t.replies["/user"] = () => json(status, body);
+      expect(`${status} ${JSON.stringify(body)} → ${await verifyLogin(a, t.auth)}`).toBe(
+        `${status} ${JSON.stringify(body)} → ${want}`,
+      );
+    }
+    expect(stored(store)?.uid).toBe("A");
+  });
+
   test("verifyLogin: network error, 500 and slow answers are 'unknown'", async () => {
     const store = sharedStore();
     store.map.set(KEY, JSON.stringify(session("A", "sA")));
@@ -225,6 +266,119 @@ describe("authSession: identity-bound checks never touch storage", () => {
       expect(await forgetLoginIfSame(loginFrom(s)!, t.auth)).toBe("blocked");
       expect(store.map.has(KEY)).toBe(true);
     }
+  });
+});
+
+describe("compare-and-remove is one synchronous step", () => {
+  test("an asynchronous storage adapter can't be made atomic: blocked, nothing removed", async () => {
+    const store = sharedStore();
+    const s = session("A", "sA");
+    store.map.set(KEY, JSON.stringify(s));
+    const asyncAuth = {
+      storage: {
+        getItem: async (k: string) => store.map.get(k) ?? null,
+        setItem: async (k: string, v: string) => void store.map.set(k, v),
+        removeItem: async (k: string) => void store.map.delete(k),
+      },
+      storageKey: KEY,
+      url: URL_,
+      headers: {},
+      fetch: (async () => new Response(null, { status: 204 })) as unknown as typeof fetch,
+    } as AuthLike;
+    expect(forgetLoginIfSame(loginFrom(s)!, asyncAuth)).toBe("blocked");
+    expect(store.map.has(KEY)).toBe(true);
+    expect(storedUidNow(asyncAuth)).toBeUndefined(); // unknown, never "nobody"
+  });
+
+  test("B's write scheduled right before removal (microtask or timer) can't land in between; B survives", async () => {
+    const store = sharedStore();
+    const s = session("A", "sA");
+    store.map.set(KEY, JSON.stringify(s));
+    const b = JSON.stringify(session("B", "sB"));
+    const real = store.storage.getItem;
+    let armed = true;
+    store.storage.getItem = (k: string) => {
+      if (armed && k === KEY) {
+        armed = false;
+        queueMicrotask(() => store.map.set(KEY, b));
+        setTimeout(() => store.map.set(KEY, b), 0);
+      }
+      return real(k);
+    };
+    const t = tab(store);
+    expect(forgetLoginIfSame(loginFrom(s)!, t.auth)).toBe("gone");
+    await tick();
+    expect(store.map.get(KEY)).toBe(b);
+  });
+
+  test("between keys: a user record that isn't A's is left alone", () => {
+    const store = sharedStore();
+    const s = session("A", "sA");
+    store.map.set(KEY, JSON.stringify(s));
+    store.map.set(`${KEY}-user`, JSON.stringify({ user: user("B") }));
+    store.map.set(`${KEY}-code-verifier`, "someone-mid-sign-in");
+    expect(forgetLoginIfSame(loginFrom(s)!, tab(store).auth)).toBe("gone");
+    expect(store.map.has(`${KEY}-user`)).toBe(true);
+    expect(store.map.get(`${KEY}-code-verifier`)).toBe("someone-mid-sign-in");
+  });
+
+  test("a sign-in holding the login lock makes sign-out wait, then see B and do nothing", async () => {
+    const store = sharedStore();
+    store.map.set(KEY, JSON.stringify(session("A", "sA")));
+    const t = tab(store);
+    t.replies["/logout"] = () => new Response(null, { status: 204 });
+    noteAccount("A");
+    let release!: () => void;
+    const signingIn = withAuthLock(() => new Promise<void>((r) => (release = r)));
+    const run = signOutEverywhere(null, { userId: "A" }, { auth: t.auth, stopPush: noPush });
+    await new Promise((r) => setTimeout(r, 30));
+    store.map.set(KEY, JSON.stringify(session("B", "sB"))); // the other tab's sign-in writes B
+    release();
+    await signingIn;
+    expect((await run).state).toBe("skipped");
+    expect(stored(store)?.uid).toBe("B");
+  });
+
+  test("no Web Locks: sign-out won't remove anything unprotected ('blocked')", async () => {
+    authLocks.get = () => null;
+    const store = sharedStore();
+    store.map.set(KEY, JSON.stringify(session("A", "sA")));
+    const t = tab(store);
+    t.replies["/logout"] = () => new Response(null, { status: 204 });
+    noteAccount("A");
+    const r = await signOutEverywhere(null, { userId: "A" }, { auth: t.auth, stopPush: noPush });
+    expect(r.state).toBe("blocked");
+    expect(store.map.has(KEY)).toBe(true);
+  });
+});
+
+describe("late 'signed out' messages after B signs in", () => {
+  test("RevMate's own message for A is ignored when a login is stored (B, or A afresh)", async () => {
+    for (const next of [session("B", "sB"), session("A", "sA-new")]) {
+      const store = sharedStore();
+      store.map.set(KEY, JSON.stringify(next));
+      const t = tab(store);
+      await t.c.initialize();
+      const before = t.events.length;
+      expect(await onSignedOutMessage("A", () => "A", t.auth)).toBe(false);
+      expect(t.events.slice(before)).not.toContain("SIGNED_OUT");
+      expect(store.map.has(KEY)).toBe(true);
+    }
+  });
+
+  test("…and acted on only when nothing is stored and this tab is still A", async () => {
+    const store = sharedStore();
+    const t = tab(store);
+    await t.c.initialize();
+    expect(await onSignedOutMessage("A", () => "B", t.auth)).toBe(false);
+    expect(await onSignedOutMessage("A", () => "A", t.auth)).toBe(true);
+    expect(t.events).toContain("SIGNED_OUT");
+  });
+
+  test("any late SIGNED_OUT event (e.g. another tab's SDK) is stale while a login is saved", () => {
+    expect(accountEventIsStale("B")).toBe(true);
+    expect(accountEventIsStale(null)).toBe(false);
+    expect(accountEventIsStale(undefined)).toBe(false);
   });
 });
 
@@ -420,7 +574,7 @@ describe("checkLoginAfterRejection with the real client", () => {
     expect(stored(store)?.uid).toBe("B");
   });
 
-  test("A's tokens rotate during the check: same session, so 'ended' still signs A out", async () => {
+  test("A's tokens rotate during the check: re-asked with the new token; 'ended' for the session signs A out", async () => {
     const store = sharedStore();
     store.map.set(KEY, JSON.stringify(session("A", "sA")));
     const t = tab(store, { hold: (p) => p.startsWith("/user") });
@@ -430,8 +584,48 @@ describe("checkLoginAfterRejection with the real client", () => {
     await tick();
     store.map.set(KEY, JSON.stringify(session("A", "sA")));
     t.pending[0]!.resolve(json(403, { error_code: "session_not_found" }));
+    // The answer was about the older token, so the newer one is asked about too.
+    await tick();
+    t.pending[1]!.resolve(json(403, { error_code: "session_not_found" }));
     expect(await run).toBe("expired");
     expect(store.map.has(KEY)).toBe(false);
+  });
+
+  test("same member signs in afresh just before sign-out reads the login: exact identity passed through, 'stale'", async () => {
+    const store = sharedStore();
+    store.map.set(KEY, JSON.stringify(session("A", "sA")));
+    const t = tab(store);
+    t.replies["/user"] = () => json(403, { error_code: "session_not_found" });
+    t.replies["/logout"] = () => new Response(null, { status: 204 });
+    noteAccount("A");
+    const fresh = JSON.stringify(session("A", "sA-new"));
+    const signOut: typeof signOutEverywhere = (qc, o, d) => {
+      store.map.set(KEY, fresh); // lands after the check, before sign-out reads
+      return signOutEverywhere(qc, o, { ...d, stopPush: noPush });
+    };
+    expect(await checkLoginAfterRejection(null, "A", { auth: t.auth, signOut })).toBe("stale");
+    expect(store.map.get(KEY)).toBe(fresh);
+    expect(t.calls.some((c) => c.path.startsWith("/logout"))).toBe(false);
+  });
+
+  test("old token rejected (bad_jwt) while the session was refreshed: nothing revoked", async () => {
+    const store = sharedStore();
+    store.map.set(KEY, JSON.stringify(session("A", "sA")));
+    const t = tab(store, { hold: (p) => p.startsWith("/user") });
+    t.replies["/logout"] = () => new Response(null, { status: 204 });
+    noteAccount("A");
+    const run = checkLoginAfterRejection(null, "A", { auth: t.auth, signOut: out() });
+    await tick();
+    store.map.set(KEY, JSON.stringify(session("A", "sA"))); // refreshed: same session, new tokens
+    t.pending[0]!.resolve(json(401, { error_code: "bad_jwt" }));
+    // Rotated: asks again with the newer token (held too), which is fine.
+    await tick();
+    t.pending[1]?.resolve(json(200, user("A")));
+    expect(await run).toBe("valid");
+    expect(stored(store)?.uid).toBe("A");
+    expect(t.calls.some((c) => c.path.startsWith("/logout"))).toBe(false);
+    const auths = t.calls.filter((c) => c.path.startsWith("/user")).map((c) => c.auth);
+    expect(new Set(auths).size).toBe(2); // each check used the token it was about
   });
 
   test("storage stuck while signing out: 'unknown', not 'expired'", async () => {

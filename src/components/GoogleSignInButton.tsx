@@ -5,6 +5,7 @@ import { lovable } from "@/integrations/lovable";
 import { keepAttributionForSignIn, withAttribution } from "@/lib/attribution";
 import { detectInAppBrowser, IN_APP_NAMES, type InAppBrowser } from "@/lib/inAppBrowser";
 import { googleErrorToast, rememberAfterGoogle, takeAfterGoogle } from "@/lib/googleSignIn";
+import { withAuthLock } from "@/lib/authSession";
 
 /** Google's own multi-colour "G", as their brand guidelines ask. */
 function GoogleG() {
@@ -66,9 +67,11 @@ export function GoogleSignInButton({
     rememberAfterGoogle(redirect);
     keepAttributionForSignIn();
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
+      const result = await withAuthLock(() =>
+        lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
+        }),
+      );
       if ("redirected" in result && result.redirected) return; // Off to Google.
       if (result.error) {
         takeAfterGoogle();

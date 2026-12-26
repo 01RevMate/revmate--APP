@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { forgetOneOffConsent } from "@/lib/featureConsent";
+import { storedUidNow } from "@/lib/authSession";
 
 type AuthContextValue = {
   session: Session | null;
@@ -22,6 +23,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let lastUser: string | null | undefined;
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      // A late "signed out" while a login is saved again (another tab
+      // signed in meanwhile) is stale: follow what's actually stored.
+      if (!next && typeof storedUidNow() === "string") {
+        void supabase.auth.getSession().then(({ data: { session: saved } }) => setSession(saved));
+        return;
+      }
       // A one-off AI permission never outlives the sign-in it was given in.
       const uid = next?.user?.id ?? null;
       if (lastUser !== undefined && uid !== lastUser) forgetOneOffConsent();

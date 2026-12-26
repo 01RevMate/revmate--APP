@@ -147,7 +147,7 @@ export function ConsentGate() {
             onClick={() =>
               void signOutEverywhere(queryClient, { userId: user?.id }).then((out) => {
                 const msg = signOutMessage(out);
-                if (msg && out.state === "blocked") toast.error(msg);
+                if (msg && (out.state === "blocked" || out.state === "unknown")) toast.error(msg);
                 else if (msg) toast(msg);
               })
             }

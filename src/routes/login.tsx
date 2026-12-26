@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
+import { withAuthLock } from "@/lib/authSession";
 
 export const Route = createFileRoute("/login")({
   // ?redirect=/battles sends people back to what they were trying to open.
@@ -43,7 +44,9 @@ function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await withAuthLock(() =>
+      supabase.auth.signInWithPassword({ email, password }),
+    );
     setSaving(false);
     if (error) {
       toast.error(error.message);

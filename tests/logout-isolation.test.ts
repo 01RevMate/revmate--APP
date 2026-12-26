@@ -39,6 +39,18 @@ const ls = mem();
 const fence = await import("../src/lib/accountFence");
 const push = await import("../src/lib/push");
 const so = await import("../src/lib/signOut");
+const session = await import("../src/lib/authSession");
+// One holder at a time, like Web Locks across tabs.
+function simpleLocks() {
+  let chain: Promise<unknown> = Promise.resolve();
+  return {
+    request: (_n: string, _o: { signal?: AbortSignal }, cb: () => Promise<unknown>) => {
+      const run = chain.then(cb, cb);
+      chain = run.catch(() => {});
+      return run;
+    },
+  };
+}
 const {
   PERSONAL_KEYS,
   OWNER_KEY,
@@ -65,6 +77,11 @@ function deferred<T>() {
 
 beforeEach(() => {
   fence.resetFenceForTests();
+  // By default the saved login agrees with this tab; tests that need a
+  // lagging tab or unreadable storage override these.
+  fence.persisted.uid = () => fence.currentAccount();
+  push.pushIdentity.stored = () => fence.currentAccount();
+  session.authLocks.get = simpleLocks;
   ls.m.clear();
   for (const k of Object.keys(ls.f)) delete ls.f[k as keyof Faults];
 });
@@ -192,8 +209,41 @@ describe("member's device storage: owner-gated, fails closed", () => {
     expect(s.m.get("revmate:basket")).toBe("x");
   });
 
-  test("can't tell who is signed in yet: fails closed", () => {
+  test("can't tell who is saved (storage unreadable / async): fails closed", () => {
     const s = filled(A);
+    noteAccount(A);
+    fence.persisted.uid = () => undefined;
+    expect(personalGet("revmate:basket", s)).toBeNull();
+    expect(personalSet("revmate:basket", "y", undefined, s)).toBe(false);
+  });
+
+  test("this tab still thinks A, but B is already saved (another tab): A reads and writes nothing", () => {
+    const s = filled(A);
+    noteAccount(A);
+    fence.persisted.uid = () => B;
+    expect(personalGet("revmate:basket", s)).toBeNull();
+    expect(personalSet("revmate:basket", "A late", undefined, s)).toBe(false);
+    expect(s.m.get(OWNER_KEY)).toBe(A); // not relabelled
+    expect(s.m.get("revmate:basket")).toBe("x");
+  });
+
+  test("this tab still thinks A, but A already signed out in another tab: nothing exposed", () => {
+    const s = filled(A);
+    noteAccount(A);
+    fence.persisted.uid = () => null;
+    expect(personalGet("revmate:basket", s)).toBeNull();
+    expect(personalSet("revmate:basket", "A late", undefined, s)).toBe(false);
+  });
+
+  test("late A write after the switch, with storage failing too: never lands as B's", () => {
+    const s = filled(A);
+    noteAccount(A);
+    const f = fenceFor(A);
+    s.f.remove = (k) => k === "revmate:basket";
+    noteAccount(B);
+    forgetDeparting(A, B, s);
+    expect(personalSet("revmate:basket", "A late", f, s)).toBe(false);
+    expect(personalSet("revmate:basket", "B new", undefined, s)).toBe(false); // quarantined
     expect(personalGet("revmate:basket", s)).toBeNull();
   });
 
@@ -324,7 +374,35 @@ describe("push cleanup on this device", () => {
   beforeEach(() => {
     push.resetPushForTests();
     push.setPushStepTimeoutForTests(60);
+    fakeLocks();
+  });
+
+  test("no Web Locks: nothing that changes the subscription runs (no false cross-tab promise)", async () => {
     push.lockApi.get = () => null;
+    const st = fakeDevice({ owner: A });
+    noteAccount(A);
+    await expect(push.stopPushFor(A)).rejects.toThrow("can't change notifications safely");
+    await expect(push.disablePush(A)).rejects.toThrow("can't change notifications safely");
+    expect(st.deletes).toEqual([]);
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("saved login can't be read (unknown): no delete, no unsubscribe", async () => {
+    const st = fakeDevice({ owner: A });
+    noteAccount(A);
+    push.pushIdentity.stored = () => undefined;
+    expect((await push.stopPushFor(A)).device).toBe("unchanged");
+    expect(st.deletes).toEqual([]);
+    expect(st.unsubs).toBe(0);
+  });
+
+  test("another tab already saved B (this tab not told yet): A's cleanup touches nothing", async () => {
+    const st = fakeDevice({ owner: B });
+    noteAccount(A);
+    push.pushIdentity.stored = () => B;
+    expect((await push.stopPushFor(A)).device).toBe("unchanged");
+    expect(st.unsubs).toBe(0);
+    expect(st.deletes).toEqual([]);
   });
 
   test("A's own subscription: deletes only A's row (user id + address) and unsubscribes", async () => {
@@ -705,7 +783,7 @@ describe("wiring", () => {
 
   test("the fence registers before anything else, and root clears the cache in the same tick", () => {
     expect(src("src/lib/accountFence.ts")).toContain(
-      "supabase.auth.onAuthStateChange((_event, session) => noteAccount(",
+      "supabase.auth.onAuthStateChange((_event, session) => {",
     );
     expect(src("src/routes/__root.tsx")).toMatch(
       /onAccountChange\(\(\) => \{\s*void queryClient\.cancelQueries\(\);\s*queryClient\.getMutationCache\(\)\.clear\(\);\s*queryClient\.clear\(\);/,
@@ -727,8 +805,43 @@ describe("wiring", () => {
     expect(p.match(/\.delete\(\)/g)?.length).toBe(1);
   });
 
+  test("sign-out's removal and the app's own sign-ins share the cross-tab login lock", () => {
+    expect(src("src/lib/signOut.ts")).toMatch(
+      /withAuthLock\(\s*async \(\) => \{[\s\S]{0,200}return forgetLoginIfSame\(login, auth\);\s*\},\s*\{ required: true/,
+    );
+    for (const f of [
+      "src/routes/login.tsx",
+      "src/routes/signup.tsx",
+      "src/components/AccountSecurity.tsx",
+    ])
+      expect(src(f)).not.toMatch(/await supabase\.auth\.signInWithPassword\(/);
+    expect(src("src/routes/signup.tsx")).toMatch(
+      /withAuthLock\(\(\) =>\s*supabase\.auth\.signUp\(/,
+    );
+    expect(src("src/components/GoogleSignInButton.tsx")).toMatch(
+      /withAuthLock\(\(\) =>\s*lovable\.auth\.signInWithOAuth/,
+    );
+    // the app never broadcasts SIGNED_OUT through the SDK channel
+    expect(src("src/lib/authSession.ts")).toContain(
+      '_notifyAllSubscribers("SIGNED_OUT", null, false)',
+    );
+    expect(src("src/lib/authSession.ts")).not.toContain(
+      '_notifyAllSubscribers("SIGNED_OUT", null, true)',
+    );
+    // late SIGNED_OUT while a login is saved is ignored by the fence and useAuth
+    expect(src("src/lib/accountFence.ts")).toContain(
+      "if (uid === null && accountEventIsStale(persisted.uid())) return;",
+    );
+    expect(src("src/hooks/useAuth.tsx")).toContain(
+      'if (!next && typeof storedUidNow() === "string")',
+    );
+  });
+
   test("every sign-out caller acts only on its own result (no toast/route when skipped)", () => {
     expect(src("src/components/TopNav.tsx")).toMatch(/if \(result\.state === "skipped"\) return;/);
+    expect(src("src/components/TopNav.tsx")).toMatch(
+      /if \(result\.state !== "signed-out"\) \{\s*toast\.error\(msg\);\s*return;/,
+    );
     expect(src("src/components/ConsentGate.tsx")).toMatch(
       /if \(out\.state === "skipped"\) return;/,
     );

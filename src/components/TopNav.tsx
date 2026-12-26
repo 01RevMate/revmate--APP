@@ -51,7 +51,8 @@ export function TopNav() {
     // Someone else is signed in now: their screen, nothing to say or move.
     if (result.state === "skipped") return;
     const msg = signOutMessage(result);
-    if (result.state === "blocked") {
+    // Couldn't confirm (blocked / unknown): say so and stay put.
+    if (result.state !== "signed-out") {
       toast.error(msg);
       return;
     }

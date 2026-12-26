@@ -13,7 +13,7 @@
 //   late event in another tab (A left, B already signed in and owns the
 //   storage)        removes nothing of B's
 import { supabase } from "@/integrations/supabase/client";
-import { storedUidNow } from "@/lib/authSession";
+import { onSignedOutMessage, SIGNED_OUT_CHANNEL, storedUidNow } from "@/lib/authSession";
 
 /** Device storage that belongs to whoever is signed in (not per-account keys). */
 export const PERSONAL_KEYS = [
@@ -69,10 +69,20 @@ export function onAccountChange(fn: (c: Change) => void) {
 // draft into their first login.
 export const QUARANTINE = "!quarantine";
 
-/** Who this tab treats as signed in right now; undefined = can't tell (fail closed). */
+/** Where the saved login is read from (swappable in tests). */
+export const persisted = { uid: (): string | null | undefined => storedUidNow() };
+
+/**
+ * Whose things may be used right now: the account actually saved on this
+ * device, and only while this tab agrees with it. A tab that hasn't heard
+ * about another tab's sign-in/out yet (or storage it can't read) gets
+ * undefined, and every read/write fails closed.
+ */
 function whoNow(): string | null | undefined {
-  if (current !== undefined) return current;
-  return storedUidNow();
+  const saved = persisted.uid();
+  if (saved === undefined) return undefined;
+  if (current !== undefined && current !== saved) return undefined;
+  return saved;
 }
 
 function readOwner(s: Store): { ok: true; owner: string | null } | { ok: false } {
@@ -196,6 +206,11 @@ export function personalSet(
   }
 }
 
+/** A null (signed-out) event is stale when a login is saved on the device. */
+export function accountEventIsStale(saved: string | null | undefined): boolean {
+  return typeof saved === "string";
+}
+
 /** Records an account change. Exported for tests; the app calls it from the auth event. */
 export function noteAccount(uid: string | null) {
   if (current === undefined) {
@@ -228,5 +243,18 @@ export function resetFenceForTests() {
 // Registered when this module is first imported (before any component's
 // listener), so the fence moves before anything else reacts to the event.
 if (typeof window !== "undefined") {
-  supabase.auth.onAuthStateChange((_event, session) => noteAccount(session?.user?.id ?? null));
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const uid = session?.user?.id ?? null;
+    // A late "signed out" (e.g. another tab's SDK) while a login is saved
+    // again is stale: keep following what's actually stored.
+    if (uid === null && accountEventIsStale(persisted.uid())) return;
+    noteAccount(uid);
+  });
+  try {
+    const ch = new BroadcastChannel(SIGNED_OUT_CHANNEL);
+    ch.onmessage = (e: MessageEvent<{ uid?: unknown }>) =>
+      void onSignedOutMessage(e.data?.uid, currentAccount).catch(() => {});
+  } catch {
+    /* no BroadcastChannel: other tabs update on their next auth event */
+  }
 }

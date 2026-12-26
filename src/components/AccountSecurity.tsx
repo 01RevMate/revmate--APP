@@ -15,6 +15,7 @@ import { PasswordFields } from "@/components/PasswordFields";
 import { useAuth } from "@/hooks/useAuth";
 import { signOutEverywhere, signOutMessage } from "@/lib/signOut";
 import { deleteMyAccount, useAccountConsents } from "@/lib/legal";
+import { withAuthLock } from "@/lib/authSession";
 import {
   BREACHED_MESSAGE,
   friendlyPasswordError,
@@ -27,7 +28,7 @@ const FIELD =
 
 /** Checks the password they use now, so a borrowed unlocked phone can't change things. */
 async function passwordIsRight(email: string, password: string): Promise<boolean> {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await withAuthLock(() => supabase.auth.signInWithPassword({ email, password }));
   return !error;
 }
 

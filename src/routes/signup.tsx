@@ -27,6 +27,7 @@ import { getAttribution } from "@/lib/attribution";
 import { trackAdEvent } from "@/lib/tiktokPixel";
 import { markJoined } from "@/lib/siteAnalytics";
 import { IN_APP_NAMES, useInAppBrowser } from "@/lib/inAppBrowser";
+import { withAuthLock } from "@/lib/authSession";
 
 const RESUME_TITLES = {
   swap: "Join free to send your swap",
@@ -154,22 +155,24 @@ function SignupPage() {
     if (!agreeTerms || !agreePrivacy || !birthDate) return;
     setSaving(true);
     const attribution = getAttribution();
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin + (redirect ?? ""),
-        data: {
-          username: handle,
-          birth_date: birthDate,
-          terms_version: TERMS_VERSION,
-          privacy_version: PRIVACY_VERSION,
-          marketing_opt_in: marketing,
-          // Which campaign they came from, if any (see src/lib/attribution.ts).
-          ...(attribution ? { attribution } : {}),
+    const { data, error } = await withAuthLock(() =>
+      supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin + (redirect ?? ""),
+          data: {
+            username: handle,
+            birth_date: birthDate,
+            terms_version: TERMS_VERSION,
+            privacy_version: PRIVACY_VERSION,
+            marketing_opt_in: marketing,
+            // Which campaign they came from, if any (see src/lib/attribution.ts).
+            ...(attribution ? { attribution } : {}),
+          },
         },
-      },
-    });
+      }),
+    );
     setSaving(false);
     if (error) {
       // A password the server won't accept goes back to the password step with
@@ -204,7 +207,9 @@ function SignupPage() {
   // what was typed in their in-app browser. Logging in here, once the email is
   // confirmed, keeps them on this page with their advert still on the phone.
   async function continueAfterConfirm() {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await withAuthLock(() =>
+      supabase.auth.signInWithPassword({ email, password }),
+    );
     if (!error) return goOn();
     toast.error(
       /confirm/i.test(error.message)

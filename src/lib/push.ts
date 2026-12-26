@@ -96,17 +96,8 @@ export async function bounded<T>(step: string, p: Promise<T>, keep?: Keep): Prom
   }
 }
 
-let queue: Promise<unknown> = Promise.resolve();
-/** One at a time in this tab (the fallback where Web Locks aren't available). */
-export function serial<T>(fn: () => Promise<T>): Promise<T> {
-  const run = queue.then(fn, fn);
-  queue = run.catch(() => {});
-  return run;
-}
-
-/** Test helper: a fresh tab (forgets this tab's queue and late-step count). */
+/** Test helper: a fresh tab (forgets this tab's late-step count). */
 export function resetPushForTests() {
-  queue = Promise.resolve();
   outstanding = 0;
 }
 
@@ -144,7 +135,10 @@ export function exclusive<T>(fn: (keep: Keep) => Promise<T>, waitMs = stepTimeou
     };
     const locks = lockApi.get();
     if (!locks) {
-      void serial(body);
+      // No Web Locks: a per-tab queue can't keep two tabs apart, so nothing
+      // that changes the subscription runs (every push-capable browser
+      // RevMate supports has Web Locks).
+      reject(new NoDeviceLock());
       return;
     }
     const ctl = new AbortController();
@@ -163,6 +157,12 @@ export function exclusive<T>(fn: (keep: Keep) => Promise<T>, waitMs = stepTimeou
         );
       });
   });
+}
+
+export class NoDeviceLock extends Error {
+  constructor() {
+    super("This browser can't change notifications safely. Update it and try again.");
+  }
 }
 
 type DeviceSub = {
@@ -264,9 +264,12 @@ export const pendingPushCleanup = () => readNote(CLEANUP_KEY) ?? null;
 /** Still working for `who`: this tab's fence and the stored login (shared by tabs) agree. */
 function stillFor(who: string | null, fence: Fence): boolean {
   if (!fence.alive()) return false;
-  const stored = storedUidNow();
-  return stored === undefined || stored === who;
+  // Unknown (storage unreadable or not readable synchronously) never
+  // permits a change.
+  return pushIdentity.stored() === who;
 }
+/** Where the saved login is read from (swappable in tests). */
+export const pushIdentity = { stored: (): string | null | undefined => storedUidNow() };
 
 const lookUp = () => bounded("find this device's subscription", device.current());
 
@@ -278,6 +281,8 @@ async function unsubscribeExactly(endpoint: string, gen: number, keep: Keep, ok:
   if (readGen() !== gen) throw new Error("subscription changed");
   const done = await bounded("unsubscribe", now.unsubscribe(), keep);
   if (done !== true) throw new Error("The browser didn't remove the subscription.");
+  // If this can't be saved it's still safe: the subscription is gone, and a
+  // new one can only be made after enablePush has moved the generation.
   bumpGen();
   return "done" as const;
 }
@@ -477,14 +482,19 @@ export async function enablePush(userId: string) {
     if (!ok()) throw new AccountChanged();
     let subscription = existing;
     if (!subscription) {
+      // Move the generation BEFORE a new subscription exists, so no older
+      // retry note can ever match it. Can't record it → don't subscribe.
+      if (!bumpGen()) throw new Error("This browser's storage isn't available.");
+      if (!ok()) throw new AccountChanged();
+      // Held under the lock even if it finishes late.
       subscription = await bounded(
         "subscribe",
         registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: base64UrlToUint8Array(publicKey),
         }),
+        keep,
       );
-      bumpGen();
     }
     if (!ok()) throw new AccountChanged(); // a subscription with no row gets nothing
     const json = subscription.toJSON();
@@ -502,8 +512,12 @@ export async function enablePush(userId: string) {
           { onConflict: "endpoint" },
         ),
       ),
+      keep,
     );
     if (saveError) throw saveError;
+    // This device's own proof of who turned it on. If it can't be saved,
+    // sign-out falls back to asking the server (and leaves the subscription
+    // alone if the server can't say), so it never widens what gets removed.
     const now = readGen();
     if (now !== null)
       writeJson(MINE_KEY, { owner: userId, endpoint: subscription.endpoint, gen: now });
