@@ -56,7 +56,8 @@ import { createPost } from "@/lib/posts";
 import { GarageCarCv } from "@/components/GarageCarCv";
 import { ModelOwners } from "@/components/ModelOwners";
 import { SwitchPostDialog } from "@/components/SwitchPostDialog";
-import { uploadImage, validateImageFile } from "@/lib/uploads";
+import { uploadImage } from "@/lib/uploads";
+import { GARAGE_PHOTO_ACCEPT, prepareGaragePhoto } from "@/lib/garagePhoto";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
@@ -89,6 +90,9 @@ export function GarageCarCard({
   const [modCategory, setModCategory] = useState<NonNullable<GarageMod["category"]>>("other");
   const [shareToFeed, setShareToFeed] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const photoBusy = useRef(false);
   const [mainPhotoBusy, setMainPhotoBusy] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
@@ -207,23 +211,33 @@ export function GarageCarCard({
   }
 
   async function handlePhotoFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    const problem = validateImageFile(file);
-    if (problem) {
-      toast.error(problem);
-      return;
-    }
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file || !user || !isOwner || photoBusy.current) return;
+    photoBusy.current = true;
+    setPhotoError("");
+    setPhotoStatus("Preparing photo…");
     setUploadingPhoto(true);
     try {
-      const url = await uploadImage("user-media", user.id, file);
+      const prepared = await prepareGaragePhoto(file);
+      setPhotoStatus("Uploading photo…");
+      const url = await uploadImage("user-media", user.id, prepared);
+      setPhotoStatus("Saving to your car…");
       await addCarPhoto(car.id, url);
       refreshPhotos();
+      toast.success("Photo added to your car");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't add photo");
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Couldn't add photo. Check your connection and try again.";
+      setPhotoError(message);
+      toast.error(message);
     } finally {
+      input.value = "";
+      photoBusy.current = false;
       setUploadingPhoto(false);
+      setPhotoStatus("");
     }
   }
 
@@ -544,7 +558,7 @@ export function GarageCarCard({
                 <input
                   ref={photoInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept={GARAGE_PHOTO_ACCEPT}
                   className="hidden"
                   onChange={handlePhotoFileSelected}
                 />
@@ -563,6 +577,22 @@ export function GarageCarCard({
               </>
             )}
           </div>
+          {isOwner && (
+            <p className="mb-2 text-xs text-muted-foreground">
+              Photos up to 50 MB. Large still photos are optimised where possible and hidden
+              location details are removed.
+            </p>
+          )}
+          {photoStatus && (
+            <p role="status" className="mb-2 text-xs text-muted-foreground">
+              {photoStatus}
+            </p>
+          )}
+          {photoError && (
+            <p role="alert" className="mb-2 text-xs text-destructive">
+              {photoError}
+            </p>
+          )}
           {photos && photos.length > 0 ? (
             <div className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0">
               {photos.map((photo) => (
