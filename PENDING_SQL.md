@@ -11,20 +11,30 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-### 73. Business messaging — pending approval
-
-Run `sql-to-run/73_business_chat.sql` once via the tracked migration workflow.
-This adds separate private tables and scoped RPCs only; existing personal DMs
-are unchanged. Requires existing account, age and block helpers. The
-feature is hidden until the readiness RPC returns true. Rollback
-`drizzle/migrations/0119_business_chat_down.sql` disables access without deleting messages.
-
 Not applied and not on main (held on their own branches, do not run):
 step 69 delete-account re-sign-in (`claude/delete-reauth`, 0115), step 70
 deleted members' files (`claude/media-cleanup`, 0116), and the OAuth state
 guard (`claude/oauth-state-guard`, no SQL). None of these has run live.
 
 ## Applied
+
+### 73. Business messaging — applied 2026-12-30
+
+Run once on the live database from commit `f875ac8c` through Lovable's
+migration tool, unchanged; recorded as
+`drizzle/migrations/0098_apply_business_chat_step_73.sql` (byte-identical to
+the ready-to-run copy and to `0119_business_chat.sql`, SHA-256
+`ec6350cc3e209465e3d0c0e996c1e06cb537e8acf054050bb1f176bb8fc9286a`). Before:
+the account, age and block helpers existed and no business-chat tables or
+functions did. After: `business_chat_ready()` returns true; private
+`business_chat_threads` and `business_chat_messages` exist with RLS on, no
+policies, no anon/authenticated table grants and 0 rows; the seven other public RPCs
+are SECURITY DEFINER with an empty search path and execute for signed-in
+members only (readiness: anon and signed-in, invoker); the three private
+helpers have no anon/authenticated execute. Personal conversations (13) and
+messages (44) and businesses (1, active 1) unchanged; no rows written. Rollback
+`drizzle/migrations/0119_business_chat_down.sql` was not run. Not published by
+this run.
 
 ### 72. Business multi-service search — applied 2026-12-30
 

@@ -6154,6 +6154,50 @@ export type Database = {
         Returns: undefined
       }
       business_activity: { Args: { p_business: string }; Returns: Json }
+      business_chat_inbox: {
+        Args: { p_thread?: string }
+        Returns: {
+          blocked_by_me: boolean
+          business_email: string
+          business_id: string
+          business_logo: string
+          business_name: string
+          business_phone: string
+          can_send: boolean
+          customer_avatar: string
+          customer_name: string
+          last_at: string
+          last_body: string
+          last_side: string
+          thread_id: string
+          unread_count: number
+          viewer_side: string
+        }[]
+      }
+      business_chat_messages: {
+        Args: {
+          p_before?: string
+          p_before_id?: string
+          p_limit?: number
+          p_thread: string
+        }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          mine: boolean
+          read_at: string
+          sent_as: string
+        }[]
+      }
+      business_chat_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      business_chat_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       business_discovery_ready: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -6381,6 +6425,10 @@ export type Database = {
       }
       manage_group_member: {
         Args: { action: string; gid: string; target_user: string }
+        Returns: undefined
+      }
+      mark_business_chat_read: {
+        Args: { p_seen: string; p_thread: string }
         Returns: undefined
       }
       mark_tab_joined: { Args: { p_tab: string }; Returns: undefined }
@@ -6908,6 +6956,10 @@ export type Database = {
         Args: { update_message: string; update_url?: string }
         Returns: number
       }
+      send_business_chat_message: {
+        Args: { p_body: string; p_request: string; p_thread: string }
+        Returns: string
+      }
       send_due_meet_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -6932,6 +6984,10 @@ export type Database = {
         Args: { reserve: number; target_listing: string }
         Returns: undefined
       }
+      set_business_chat_blocked: {
+        Args: { p_blocked: boolean; p_thread: string }
+        Returns: undefined
+      }
       set_business_suspended: {
         Args: { p_id: string; p_reason?: string; p_suspend: boolean }
         Returns: undefined
@@ -6950,6 +7006,7 @@ export type Database = {
       }
       set_marketing_consent: { Args: { opt_in: boolean }; Returns: undefined }
       settle_due_auctions: { Args: Record<PropertyKey, never>; Returns: number }
+      start_business_chat: { Args: { p_business: string }; Returns: string }
       store_attach_session: {
         Args: { p_order: string; p_session: string }
         Returns: undefined

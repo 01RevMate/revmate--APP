@@ -687,6 +687,13 @@
       "when": 1798638349803,
       "tag": "0097_apply_business_multiservice_step_72",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798639642994,
+      "tag": "0098_apply_business_chat_step_73",
+      "breakpoints": true
     }
   ]
 }
