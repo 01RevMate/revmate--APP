@@ -2049,6 +2049,71 @@ export type Database = {
         }
         Relationships: []
       }
+      content_reports: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          reason: Database["public"]["Enums"]["post_report_reason"]
+          reported_user_id: string
+          reporter_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["post_report_status"]
+          target_id: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          reason: Database["public"]["Enums"]["post_report_reason"]
+          reported_user_id: string
+          reporter_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["post_report_status"]
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          reason?: Database["public"]["Enums"]["post_report_reason"]
+          reported_user_id?: string
+          reporter_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["post_report_status"]
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_reported_user_id_fkey"
+            columns: ["reported_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "content_reports_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       content_shares: {
         Row: {
           day: string
@@ -5904,6 +5969,7 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      admin_content_reports: { Args: { p_status?: string }; Returns: Json }
       admin_delete_account: { Args: { p_member: string }; Returns: undefined }
       admin_launch_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_listing_end_reasons: {
@@ -5960,6 +6026,10 @@ export type Database = {
       }
       admin_review_business: {
         Args: { p_decision: string; p_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      admin_review_content_report: {
+        Args: { p_id: string; p_status: string }
         Returns: undefined
       }
       admin_review_photo: {
@@ -6580,6 +6650,15 @@ export type Database = {
       reply_to_review: {
         Args: { p_reply: string; p_review: string }
         Returns: undefined
+      }
+      report_content: {
+        Args: {
+          p_details?: string
+          p_id: string
+          p_reason: string
+          p_type: string
+        }
+        Returns: string
       }
       request_business_tier: { Args: { p_id: string }; Returns: undefined }
       request_charge: {
