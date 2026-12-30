@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
@@ -9,6 +9,7 @@ import {
   Flag,
   Globe,
   Mail,
+  MessageCircle,
   MapPin,
   Navigation,
   Phone,
@@ -23,6 +24,8 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
+import { useBusinessChatReady, startBusinessChat } from "@/lib/businessChat";
+import { AGE_LIMITS, useOldEnough } from "@/lib/legal";
 import { Avatar } from "@/components/Avatar";
 import { Stars, TrustBadge } from "@/components/TrustBadge";
 import {
@@ -170,6 +173,30 @@ function BusinessPage() {
   const { user } = useAuth();
   const { data: me } = useProfile();
   const { open: openAuthModal } = useAuthModal();
+  const navigate = useNavigate();
+  const chatReady = useBusinessChatReady();
+  const canMessage = useOldEnough(AGE_LIMITS.messages);
+  const [openingChat, setOpeningChat] = useState(false);
+  async function messageBusiness() {
+    if (!user) {
+      openAuthModal("Create a free account to message this business.", `/businesses/${businessId}`);
+      return;
+    }
+    if (!canMessage) {
+      toast.error("Messaging is available to members aged 16 or over.");
+      return;
+    }
+    if (openingChat) return;
+    setOpeningChat(true);
+    try {
+      const thread = await startBusinessChat(businessId);
+      await navigate({ to: "/messages", search: { businessChat: thread } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't open this chat.");
+    } finally {
+      setOpeningChat(false);
+    }
+  }
   const queryClient = useQueryClient();
   const profilesOn = useBusinessProfilesFeature();
   const foundation = useBusinessFoundation();
@@ -311,6 +338,22 @@ function BusinessPage() {
         )}
 
         <div className="filter-scroll -mx-4 mt-0 -mb-3 flex gap-2 overflow-x-auto px-4 py-4 [&::-webkit-scrollbar]:hidden">
+          {chatReady && isLive(business) && !isOwner && (
+            <ActionButton
+              icon={MessageCircle}
+              label={openingChat ? "Opening…" : "Message"}
+              primary
+              onClick={() => void messageBusiness()}
+            />
+          )}
+          {chatReady && isOwner && (
+            <ActionButton
+              icon={MessageCircle}
+              label="Business inbox"
+              primary
+              onClick={() => void navigate({ to: "/messages", search: { tab: "business" } })}
+            />
+          )}
           {svc.booking_url && (
             <ActionButton
               href={svc.booking_url}
@@ -327,6 +370,9 @@ function BusinessPage() {
               label="Call"
               primary={!svc.booking_url}
             />
+          )}
+          {business.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.email) && (
+            <ActionButton href={`mailto:${business.email}`} icon={Mail} label="Email" />
           )}
           {travels && svc.coverage_url && (
             <ActionButton

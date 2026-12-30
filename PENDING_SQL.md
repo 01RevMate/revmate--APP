@@ -11,7 +11,13 @@ folder. `LOVABLE_PENDING_SQL_PROMPT.md` has copy-and-paste Lovable prompts.
 
 ## Pending
 
-Nothing on main is waiting to run.
+### 73. Business messaging — pending approval
+
+Run `sql-to-run/73_business_chat.sql` once via the tracked migration workflow.
+This adds separate private tables and scoped RPCs only; existing personal DMs
+are unchanged. Requires existing account, age and block helpers. The
+feature is hidden until the readiness RPC returns true. Rollback
+`drizzle/migrations/0119_business_chat_down.sql` disables access without deleting messages.
 
 Not applied and not on main (held on their own branches, do not run):
 step 69 delete-account re-sign-in (`claude/delete-reauth`, 0115), step 70

@@ -8,6 +8,7 @@ been run live in `applied/` for reference.
 |---|------|--------------|--------|
 | 13 | `13_push_notifications.sql` | Phone push notifications | Optional |
 | 14 | `14_push_setup_after_keys.sql` | Connects the database to the push sender | Only with 13, after the keys are set up |
+| 73 | `73_business_chat.sql` | Separate private customer/business conversations and unread counts | Pending explicit database approval |
 | 72 | `72_business_multiservice.sql` | Match all declared services in business search and fault recommendations | Applied 30 Dec 2026 as `drizzle/migrations/0097_apply_business_multiservice_step_72.sql`; moved to `applied/` |
 | 43 | `43_business_remove_first_day_wait.sql` | Lets new members with a confirmed email start a business draft straight away | Runs automatically when its draft is accepted |
 

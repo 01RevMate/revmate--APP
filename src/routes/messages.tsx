@@ -1,3 +1,6 @@
+import { BusinessInboxRows, BusinessChatThread } from "@/components/BusinessChat";
+import { useBusinessChatReady, useBusinessChatInbox } from "@/lib/businessChat";
+import { useBusinessAccount } from "@/hooks/useBusinessAccount";
 import { LoadProblem } from "@/components/LoadProblem";
 import { loadFailed } from "@/lib/loadState";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
@@ -16,6 +19,15 @@ import { TeamAvatar } from "@/components/TeamAvatar";
 import { fetchMyTeamMessages } from "@/lib/teamInbox";
 
 export const Route = createFileRoute("/messages")({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { tab?: "business" | undefined; businessChat?: string | undefined } => ({
+    ...(s["tab"] === "business" ? { tab: "business" as const } : {}),
+    ...(typeof s["businessChat"] === "string" &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s["businessChat"])
+      ? { businessChat: s["businessChat"] }
+      : {}),
+  }),
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
@@ -53,13 +65,31 @@ function MessagesRoute() {
 
 function MessagesPage() {
   const oldEnough = useOldEnough(AGE_LIMITS.messages);
+  const search = Route.useSearch();
+  const { user } = useAuth();
   if (!oldEnough) return <AgeLimitNotice years={AGE_LIMITS.messages} feature="Messaging" />;
-  return <MessagesPageContent />;
+  if (search.businessChat)
+    return (
+      <BusinessChatThread
+        key={`${user?.id ?? "guest"}:${search.businessChat}`}
+        id={search.businessChat}
+      />
+    );
+  return <MessagesPageContent key={user?.id ?? "guest"} />;
 }
 
 function MessagesPageContent() {
   const { user, loading } = useAuth();
   const queryClient = useQueryClient();
+  const view = Route.useSearch();
+  const ready = useBusinessChatReady();
+  const businessAccount = useBusinessAccount();
+  const inbox = useBusinessChatInbox(ready);
+  const chats = inbox.data ?? [];
+  const customerChats = chats.filter((c) => c.viewer_side === "customer");
+  const businessChats = chats.filter((c) => c.viewer_side === "business");
+  const showSwitch = ready && !!user && (businessAccount.hasBusiness || businessChats.length > 0);
+  const businessTab = showSwitch && view.tab === "business";
 
   const {
     data: conversations,
@@ -101,11 +131,67 @@ function MessagesPageContent() {
     ? conversations?.filter((c) => c.otherUser.username.toLowerCase().includes(query))
     : conversations;
 
+  const switcher = showSwitch && (
+    <div className="mt-3 flex rounded-xl bg-muted p-1" aria-label="Choose message inbox">
+      <Link
+        to="/messages"
+        search={{}}
+        aria-current={!businessTab ? "page" : undefined}
+        className={`flex-1 rounded-lg py-2 text-center text-sm font-semibold ${!businessTab ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+      >
+        Personal
+      </Link>
+      <Link
+        to="/messages"
+        search={{ tab: "business" }}
+        aria-current={businessTab ? "page" : undefined}
+        className={`flex-1 rounded-lg py-2 text-center text-sm font-semibold ${businessTab ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+      >
+        Business
+        {businessChats.reduce((n, c) => n + Number(c.unread_count), 0) > 0
+          ? ` (${businessChats.reduce((n, c) => n + Number(c.unread_count), 0)})`
+          : ""}
+      </Link>
+    </div>
+  );
+  if (businessTab)
+    return (
+      <div className="mx-auto max-w-2xl px-4 pb-6 pt-3 sm:py-10">
+        <h1 className="text-[2rem] font-bold leading-tight tracking-tight">Chats</h1>
+        {switcher}
+        <p className="mt-3 text-sm text-muted-foreground">
+          Reply to customers as your business, not your personal profile.
+        </p>
+        <label className="mt-3 flex items-center gap-2 rounded-xl bg-muted px-3 py-2">
+          <Search className="size-4" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search business chats"
+            aria-label="Search business chats"
+            className="min-w-0 flex-1 bg-transparent text-base outline-none"
+          />
+        </label>
+        {inbox.isLoading && (
+          <p className="mt-4 text-sm text-muted-foreground">Loading business chats…</p>
+        )}
+        {inbox.isError && <LoadProblem what="business chats" onRetry={inbox.refetch} />}
+        {!inbox.isLoading && !inbox.isError && !businessChats.length && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            No customer messages yet. Once your business is live, customers can message you from its
+            profile.
+          </p>
+        )}
+        <BusinessInboxRows rows={businessChats} side="business" query={query} />
+      </div>
+    );
   return (
     <div className="mx-auto max-w-2xl px-4 pb-6 pt-3 sm:py-10">
       <h1 className="text-[2rem] font-bold leading-tight tracking-tight">Chats</h1>
+      {switcher}
 
-      {user && !!conversations?.length && (
+      {user && (!!conversations?.length || customerChats.length > 0) && (
         <label className="mt-3 flex h-10 items-center gap-2 rounded-xl bg-black/[0.05] px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-primary/20 dark:bg-white/[0.08]">
           <Search className="size-4 shrink-0" />
           <input
@@ -120,6 +206,10 @@ function MessagesPageContent() {
       )}
 
       {user && teamMessages && !query && <TeamChatRow messages={teamMessages} />}
+      {ready && user && <BusinessInboxRows rows={customerChats} side="customer" query={query} />}
+      {ready && inbox.isError && (
+        <LoadProblem what="business conversations" onRetry={inbox.refetch} />
+      )}
 
       {!loading && !user && (
         <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
@@ -169,29 +259,36 @@ function MessagesPageContent() {
           fetchStatus: chatsFetchStatus,
         }) && <LoadProblem what="your chats" onRetry={refetch} />}
 
-      {user && !isLoading && conversations?.length === 0 && !teamMessages?.length && (
-        <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
-            <MessageCircle className="size-7 text-muted-foreground" />
-          </span>
-          <p className="text-lg font-semibold">No chats yet</p>
-          <p className="text-sm text-muted-foreground">
-            Message a seller from their advert, or anyone from their profile.
-          </p>
-          <Link
-            to="/marketplace"
-            className="mt-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            Browse Buy & Sell
-          </Link>
-        </div>
-      )}
+      {user &&
+        !isLoading &&
+        conversations?.length === 0 &&
+        !teamMessages?.length &&
+        !customerChats.length && (
+          <div className="mt-10 flex flex-col items-center gap-3 px-6 text-center">
+            <span className="flex size-16 items-center justify-center rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+              <MessageCircle className="size-7 text-muted-foreground" />
+            </span>
+            <p className="text-lg font-semibold">No chats yet</p>
+            <p className="text-sm text-muted-foreground">
+              Message a seller from their advert, or anyone from their profile.
+            </p>
+            <Link
+              to="/marketplace"
+              className="mt-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              Browse Buy & Sell
+            </Link>
+          </div>
+        )}
 
-      {user && !!conversations?.length && shown?.length === 0 && (
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          No chats match “{search.trim()}”.
-        </p>
-      )}
+      {user &&
+        (!!conversations?.length || customerChats.length > 0) &&
+        !shown?.length &&
+        !customerChats.some((c) => c.business_name.toLowerCase().includes(query)) && (
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            No chats match “{search.trim()}”.
+          </p>
+        )}
 
       {user && !!shown?.length && (
         <ul className="-mx-2 mt-3">

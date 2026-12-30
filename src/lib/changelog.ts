@@ -31,6 +31,7 @@ export const RELEASES: Release[] = [
     highlights: [
       "Every photo can now be up to 50 MB: advert, garage, profile, business, group and chat photos as well as posts, so normal phone photos of your car no longer get turned away.",
       "Garage car photos: supported phone photos can now be prepared locally, large still photos are resized to fit storage, hidden location details are removed, and upload progress or errors are shown on the car card.",
+      "Business messaging (after the database update): customers can message an approved business directly; owners have a separate Business inbox and reply using their business identity. Existing personal conversations stay separate.",
       "Business owners can choose or add multiple services when setting up or editing a profile, and your business logo stays first in directory and fault suggestion cards.",
       "With the business service-matching database update, Find a Business and Fix a problem can match declared secondary services as well as a main business category, respecting the area each business covers.",
       "Fixed: the phone navigation follows the visible screen height instead of relying on the browser’s bottom anchoring; its glass look and scroll behavior are retained.",
