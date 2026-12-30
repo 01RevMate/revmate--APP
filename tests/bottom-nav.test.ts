@@ -37,6 +37,17 @@ describe("mobile bottom navigation", () => {
     expect(hook).toContain("setHidden(false)");
   });
 
+  test("viewport position is corrected without transforming the outer anchor", () => {
+    const hook = src("src/hooks/useBottomNavViewport.ts");
+    expect(nav).toContain("useBottomNavViewport(navRef, shown, pathname)");
+    expect(hook).toContain('el.style.bottom = "auto"');
+    expect(hook).toContain("el.style.top = next");
+    expect(hook).not.toContain("el.style.transform");
+    expect(hook).toContain('window.addEventListener("pageshow", settle)');
+    expect(hook).toContain('document.addEventListener("focusout", settle)');
+    expect(hook).toContain("observer.disconnect()");
+  });
+
   test("guest campaign pages still omit app tabs and protected actions retain auth gates", () => {
     expect(nav).toContain("!(!user && isInvitePath(pathname))");
     expect(nav).toContain("if (!shown) return null");

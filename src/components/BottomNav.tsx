@@ -6,6 +6,7 @@ import { Home, Warehouse, MessageCircle, Plus, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { useHideOnScroll } from "@/hooks/useHideOnScroll";
+import { useBottomNavViewport } from "@/hooks/useBottomNavViewport";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import { CountBadge } from "@/components/CountBadge";
 import { useUnreadMessages, useUnreadMessagesSync } from "@/hooks/useUnreadMessages";
@@ -134,6 +135,7 @@ export function BottomNav() {
   const shown = !(!user && isInvitePath(pathname));
   const hidden = useHideOnScroll(8, pathname);
   useBottomNavOffset(navRef, shown, hidden);
+  useBottomNavViewport(navRef, shown, pathname);
   // Guests on an invite link see just the invite (src/lib/invitePages.ts).
   if (!shown) return null;
 
