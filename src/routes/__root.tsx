@@ -240,7 +240,7 @@ function RootComponent() {
       <AuthProvider>
         <AuthModalProvider>
           <TooltipProvider>
-            <div className="min-h-screen bg-background pb-16 md:pb-0">
+            <div className="min-h-screen bg-background pb-[max(4rem,calc(var(--bottom-nav-offset,0px)_+_0.5rem))] md:pb-0">
               <TopNav />
               <DeferDuringBusinessSetup>
                 <PushNotificationPrompt />

@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Fixed: the phone navigation stays at the bottom while scrolling, so Home, Buy & Sell, Garage and Messages stay reachable.",
       "Fixed: in Fix a problem, an AI question that arrived late could appear under a different problem after Start again. Answers from RevMate AI now only ever show for the problem and account they were asked for, signing out clears what was typed and the car you picked, and an AI question too long to answer safely is skipped in favour of RevMate's own guide instead of causing an error.",
       "Activity (the bell) is easier to use: full screen on phones with a back button, grouped into Today, Yesterday and Earlier, with All, Unread, Messages, Marketplace, Community and Garage tabs, profile pictures, bigger buttons and a clear option on each item. Notification settings are grouped too, and only say \"Saved\" once your change really is saved.",
       "Fixed in Activity: closing a success message no longer taps the item underneath it, the header stays on one line on small phones, and the filter buttons are no longer squashed on tablets and in landscape.",

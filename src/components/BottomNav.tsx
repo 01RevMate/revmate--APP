@@ -5,7 +5,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Warehouse, MessageCircle, Plus, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
-import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import { CountBadge } from "@/components/CountBadge";
 import { useUnreadMessages, useUnreadMessagesSync } from "@/hooks/useUnreadMessages";
@@ -95,15 +94,15 @@ function ComposeButton() {
 // click and open the sign-in prompt instead of navigating when logged out.
 /**
  * Publishes how much of the screen bottom the tab bar covers right now as
- * `--bottom-nav-offset` on <html> (0px when it's slid away, not shown on
- * desktop, or not rendered), so page-level bottom bars can sit above it.
+ * `--bottom-nav-offset` on <html> (0px on desktop or when not rendered),
+ * so page-level bottom bars and the scrolling content can clear it.
  */
-function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, hidden: boolean) {
+function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, shown: boolean) {
   useEffect(() => {
     const root = document.documentElement;
     const update = () => {
       const el = nav.current;
-      root.style.setProperty("--bottom-nav-offset", `${el && !hidden ? el.offsetHeight : 0}px`);
+      root.style.setProperty("--bottom-nav-offset", `${el && shown ? el.offsetHeight : 0}px`);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -114,27 +113,28 @@ function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, hidden: bo
       window.removeEventListener("resize", update);
       root.style.setProperty("--bottom-nav-offset", "0px");
     };
-  });
+  }, [nav, shown]);
 }
 
 export function BottomNav() {
-  const hidden = useHideOnScroll();
   const navRef = useRef<HTMLElement>(null);
   useUnreadMessagesSync();
   const unread = useUnreadMessages();
   const { user } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const shown = !(!user && isInvitePath(pathname));
-  useBottomNavOffset(navRef, hidden || !shown);
+  useBottomNavOffset(navRef, shown);
   // Guests on an invite link see just the invite (src/lib/invitePages.ts).
   if (!shown) return null;
 
+  // Keep this fixed layer opaque and stationary. In iOS Safari/Home Screen
+  // apps, translating a blurred fixed bar during scroll can leave it
+  // painted/clipped at an old viewport position.
   return (
     <nav
       ref={navRef}
-      className={`fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 backdrop-blur transition-transform duration-300 ease-out supports-[backdrop-filter]:bg-card/80 md:hidden md:translate-y-0 ${
-        hidden ? "translate-y-full" : "translate-y-0"
-      }`}
+      aria-label="Main navigation"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card md:hidden"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.5rem)" }}
     >
       <div className="flex flex-1">
