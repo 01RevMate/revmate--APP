@@ -20,6 +20,19 @@ guard (`claude/oauth-state-guard`, no SQL). None of these has run live.
 
 ## Applied
 
+### 72. Business multi-service search — applied 2026-12-30
+
+Run once on the live database from commit `e0d9869e` through Lovable's
+migration tool, unchanged; recorded as
+`drizzle/migrations/0097_apply_business_multiservice_step_72.sql` (byte-identical
+to the ready-to-run copy). Before: `search_businesses_v2` body MD5
+`ccf08c983e19972bb0e8b17c33a7e377`, SECURITY INVOKER, no
+`business_service_categories`. After: `business_service_categories(text[])`
+exists (immutable, invoker, MD5 `e16cbf9d8e7b891134274d77fbe38747`, execute for
+anon/authenticated only); `search_businesses_v2` keeps its one signature, stays
+SECURITY INVOKER, MD5 `6ab48ad734aa9bbe4bafa7ee59a7ec23`. Businesses 1, active 1,
+unchanged; no rows written. Not published by this run.
+
 ### 71. Report profiles, comments and stories — applied 2026-12-24
 
 Run once at 11:49 UK on the live database from commit `da43a845` (now main) (file blob

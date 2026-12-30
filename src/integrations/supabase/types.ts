@@ -6171,6 +6171,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      business_service_categories: {
+        Args: { p_services: string[] }
+        Returns: string[]
+      }
       business_trust_ready: {
         Args: Record<PropertyKey, never>
         Returns: boolean
