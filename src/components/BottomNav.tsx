@@ -5,6 +5,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Warehouse, MessageCircle, Plus, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
+import { useHideOnScroll } from "@/hooks/useHideOnScroll";
 import { CreatePostModal } from "@/components/CreatePostModal";
 import { CountBadge } from "@/components/CountBadge";
 import { useUnreadMessages, useUnreadMessagesSync } from "@/hooks/useUnreadMessages";
@@ -94,15 +95,22 @@ function ComposeButton() {
 // click and open the sign-in prompt instead of navigating when logged out.
 /**
  * Publishes how much of the screen bottom the tab bar covers right now as
- * `--bottom-nav-offset` on <html> (0px on desktop or when not rendered),
- * so page-level bottom bars and the scrolling content can clear it.
+ * `--bottom-nav-offset` is the visible height; `--bottom-nav-height` is the
+ * reserved height (stable during scrolling). Both are zero on desktop or
+ * when not rendered.
  */
-function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, shown: boolean) {
+function useBottomNavOffset(
+  nav: React.RefObject<HTMLElement | null>,
+  shown: boolean,
+  hidden: boolean,
+) {
   useEffect(() => {
     const root = document.documentElement;
     const update = () => {
       const el = nav.current;
-      root.style.setProperty("--bottom-nav-offset", `${el && shown ? el.offsetHeight : 0}px`);
+      const height = el && shown ? el.offsetHeight : 0;
+      root.style.setProperty("--bottom-nav-height", `${height}px`);
+      root.style.setProperty("--bottom-nav-offset", `${hidden ? 0 : height}px`);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -111,9 +119,10 @@ function useBottomNavOffset(nav: React.RefObject<HTMLElement | null>, shown: boo
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", update);
+      root.style.setProperty("--bottom-nav-height", "0px");
       root.style.setProperty("--bottom-nav-offset", "0px");
     };
-  }, [nav, shown]);
+  }, [nav, shown, hidden]);
 }
 
 export function BottomNav() {
@@ -123,28 +132,44 @@ export function BottomNav() {
   const { user } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const shown = !(!user && isInvitePath(pathname));
-  useBottomNavOffset(navRef, shown);
+  const hidden = useHideOnScroll(8, pathname);
+  useBottomNavOffset(navRef, shown, hidden);
   // Guests on an invite link see just the invite (src/lib/invitePages.ts).
   if (!shown) return null;
 
-  // Keep this fixed layer opaque and stationary. In iOS Safari/Home Screen
-  // apps, translating a blurred fixed bar during scroll can leave it
-  // painted/clipped at an old viewport position.
+  // The viewport anchor is never transformed or filtered. The glass is a
+  // separate stationary background and only the controls slide. This avoids
+  // moving a blurred fixed WebKit layer, while retaining the original look.
   return (
     <nav
       ref={navRef}
       aria-label="Main navigation"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card md:hidden"
-      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.5rem)" }}
+      className="fixed inset-x-0 bottom-0 z-40 pointer-events-none md:hidden"
     >
-      <div className="flex flex-1">
-        <NavItem to="/" icon={Home} label="Home" exact />
-        <NavItem to="/marketplace" icon={Store} label="Buy & Sell" />
-      </div>
-      <ComposeButton />
-      <div className="flex flex-1">
-        <NavItem to="/garage" icon={Warehouse} label="Garage" requireAuth />
-        <NavItem to="/messages" icon={MessageCircle} label="Messages" requireAuth badge={unread} />
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 transition-opacity duration-300 ease-out motion-reduce:transition-none ${hidden ? "opacity-0" : "opacity-100"}`}
+      />
+      <div
+        inert={hidden}
+        className={`relative flex border-t border-transparent transition-transform duration-300 ease-out motion-reduce:transition-none ${hidden ? "translate-y-[calc(100%+0.5rem)] pointer-events-none" : "translate-y-0 pointer-events-auto"}`}
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.5rem)" }}
+      >
+        <div className="flex flex-1">
+          <NavItem to="/" icon={Home} label="Home" exact />
+          <NavItem to="/marketplace" icon={Store} label="Buy & Sell" />
+        </div>
+        <ComposeButton />
+        <div className="flex flex-1">
+          <NavItem to="/garage" icon={Warehouse} label="Garage" requireAuth />
+          <NavItem
+            to="/messages"
+            icon={MessageCircle}
+            label="Messages"
+            requireAuth
+            badge={unread}
+          />
+        </div>
       </div>
     </nav>
   );
