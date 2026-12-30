@@ -1,3 +1,4 @@
+import { BusinessIdentityImage } from "@/components/BusinessIdentityImage";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -88,7 +89,7 @@ import {
 import { seo } from "@/lib/seo";
 import { EmojiIcon } from "@/components/EmojiIcon";
 import { DashIcon } from "@/components/DashIcon";
-import { fetchMyArea, BUSINESS_CATEGORY_LABELS } from "@/lib/businesses";
+import { fetchMyArea, BUSINESS_CATEGORY_LABELS, postcodeDistrict } from "@/lib/businesses";
 import { coverageLabel, whereLabel } from "@/lib/businessDiscovery";
 import { faultCategories, fetchFaultBusinesses, type FaultBusiness } from "@/lib/faultBusinesses";
 import { readDescription } from "@/lib/describeIt";
@@ -1211,6 +1212,7 @@ function DiagnosePage() {
                 )}
 
                 <FaultBusinesses
+                  key={user?.id ?? "guest"}
                   system={topSystem}
                   powertrain={powertrain}
                   stopDriving={dangers.length > 0 || causes[0]?.urgency === "stop"}
@@ -1638,18 +1640,108 @@ function FaultBusinesses({
     queryFn: () => fetchMyArea(userId!),
     staleTime: 10 * 60_000,
   });
-  const { data: businesses } = useQuery({
-    queryKey: ["fault-businesses", categories.join(","), area ?? null, make],
-    enabled: categories.length > 0 && (!userId || area !== undefined),
-    queryFn: () => fetchFaultBusinesses({ categories, area: area ?? null, make }),
+  const [typedArea, setTypedArea] = useState("");
+  const [areaOverride, setAreaOverride] = useState<string | null>(null);
+  const [editingArea, setEditingArea] = useState(false);
+  const [areaError, setAreaError] = useState(false);
+  const effectiveArea = areaOverride ?? area ?? null;
+  const {
+    data: businesses,
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["fault-businesses", categories.join(","), system, effectiveArea, make],
+    enabled: categories.length > 0 && (!!areaOverride || !userId || area !== undefined),
+    queryFn: () => fetchFaultBusinesses({ categories, area: effectiveArea, make, system }),
     staleTime: 10 * 60_000,
   });
-  if (!businesses?.length) return null;
+  if (!categories.length) return null;
   return (
     <>
-      <SectionLabel>Can help with this</SectionLabel>
+      <SectionLabel>Find a business that may be able to help</SectionLabel>
       <Group>
-        {businesses.map((b) => (
+        <div className="space-y-2 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">
+              {effectiveArea
+                ? `Searching near ${effectiveArea}`
+                : "Add your area to see local services."}
+            </span>
+            <button
+              type="button"
+              className="min-h-9 font-semibold text-primary"
+              onClick={() => {
+                setEditingArea(!editingArea);
+                setAreaError(false);
+              }}
+            >
+              {editingArea ? "Close" : effectiveArea ? "Change" : "Add area"}
+            </button>
+          </div>
+          {editingArea && (
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const district = postcodeDistrict(typedArea);
+                if (!district) {
+                  setAreaError(true);
+                  return;
+                }
+                setAreaOverride(district);
+                setTypedArea("");
+                setEditingArea(false);
+                setAreaError(false);
+              }}
+            >
+              <input
+                aria-label="Postcode or postcode district"
+                className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2"
+                placeholder="e.g. LA3"
+                value={typedArea}
+                maxLength={12}
+                onChange={(e) => setTypedArea(e.target.value)}
+              />
+              <button
+                className="rounded-lg bg-primary px-3 font-semibold text-primary-foreground"
+                type="submit"
+              >
+                Search
+              </button>
+              {areaError && (
+                <p className="w-full text-xs text-destructive" role="alert">
+                  Enter a valid UK postcode or district.
+                </p>
+              )}
+              <p className="w-full text-xs text-muted-foreground">
+                We only use the postcode district, not your full postcode.
+              </p>
+            </form>
+          )}
+          {isFetching && (
+            <p className="text-xs text-muted-foreground">Checking services and coverage…</p>
+          )}
+          {isError && (
+            <p className="text-xs text-muted-foreground">
+              Couldn't check businesses right now.{" "}
+              <button
+                type="button"
+                className="font-semibold text-primary"
+                onClick={() => void refetch()}
+              >
+                Try again
+              </button>
+            </p>
+          )}
+          {!isFetching && !isError && !businesses?.length && (
+            <p className="text-xs text-muted-foreground">
+              No matching RevMate businesses{" "}
+              {effectiveArea ? "cover this area" : "serve nationwide"} yet.
+            </p>
+          )}
+        </div>
+        {businesses?.map((b) => (
           <FaultBusinessRow key={b.id} b={b} />
         ))}
       </Group>
@@ -1667,17 +1759,9 @@ function FaultBusinessRow({ b }: { b: FaultBusiness }) {
         params={{ businessId: b.id }}
         className="flex items-center gap-3"
       >
-        {b.photo_url ? (
-          <img
-            src={b.photo_url}
-            alt=""
-            className="size-11 shrink-0 rounded-xl bg-muted object-cover"
-          />
-        ) : (
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-[17px] font-bold">
-            {b.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
+          <BusinessIdentityImage logo={b.logo_url} photo={b.photo_url} iconClass="size-5" />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1 text-[17px] font-semibold leading-tight">
             <span className="truncate">{b.name}</span>
@@ -1688,6 +1772,11 @@ function FaultBusinessRow({ b }: { b: FaultBusiness }) {
           <span className="block truncate text-[13px] text-muted-foreground">
             {[BUSINESS_CATEGORY_LABELS[b.category] ?? null, where].filter(Boolean).join(" · ")}
           </span>
+          {b.matchedServices.length > 0 && (
+            <span className="block truncate text-[13px] font-medium text-primary">
+              {b.matchedServices.slice(0, 3).join(" · ")}
+            </span>
+          )}
           <span className="mt-0.5 flex items-center gap-2 text-[13px] text-muted-foreground">
             {b.reviews_count > 0 && (
               <span className="inline-flex items-center gap-0.5">

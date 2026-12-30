@@ -29,6 +29,8 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Business owners can choose or add multiple services when setting up or editing a profile, and your business logo stays first in directory and fault suggestion cards.",
+      "With the business service-matching database update, Find a Business and Fix a problem can match declared secondary services as well as a main business category, respecting the area each business covers.",
       "Fixed: the phone navigation follows the visible screen height instead of relying on the browser’s bottom anchoring; its glass look and scroll behavior are retained.",
       "Fixed: in Fix a problem, an AI question that arrived late could appear under a different problem after Start again. Answers from RevMate AI now only ever show for the problem and account they were asked for, signing out clears what was typed and the car you picked, and an AI question too long to answer safely is skipped in favour of RevMate's own guide instead of causing an error.",
       "Activity (the bell) is easier to use: full screen on phones with a back button, grouped into Today, Yesterday and Earlier, with All, Unread, Messages, Marketplace, Community and Garage tabs, profile pictures, bigger buttons and a clear option on each item. Notification settings are grouped too, and only say \"Saved\" once your change really is saved.",

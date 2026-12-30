@@ -1,6 +1,7 @@
 import { looseDb } from "@/lib/looseDb";
 import type { Powertrain } from "@/lib/diagnosis";
 import type { SearchResult } from "@/lib/businessDiscovery";
+import { matchingDeclaredServices } from "@/lib/businessServiceCatalog";
 
 // "Fix a problem" quietly suggests businesses that can fix the fault, but
 // only when one genuinely fits: the right kind of business AND it covers the
@@ -10,7 +11,7 @@ import type { SearchResult } from "@/lib/businessDiscovery";
 const BY_SYSTEM: Record<string, string[]> = {
   engine: ["diagnostics", "garage", "mobile_mechanic", "specialist"],
   electrical: ["auto_electrician", "diagnostics", "garage", "mobile_mechanic"],
-  software: ["auto_electrician", "diagnostics"],
+  software: ["auto_electrician", "diagnostics", "car_audio"],
   cooling: ["garage", "mobile_mechanic"],
   brakes: ["garage", "mobile_mechanic"],
   gearbox: ["clutch_gearbox", "garage", "specialist"],
@@ -47,7 +48,7 @@ export function faultCategories(
   return [...new Set(stopDriving ? [...list, "recovery"] : list)];
 }
 
-export type FaultBusiness = SearchResult;
+export type FaultBusiness = SearchResult & { matchedServices: string[] };
 
 /** Words that show a "make specialist" works on this make. */
 function knowsMake(b: Pick<SearchResult, "name" | "description" | "services">, make: string) {
@@ -64,21 +65,37 @@ function knowsMake(b: Pick<SearchResult, "name" | "description" | "services">, m
  */
 export function pickFaultBusinesses(
   rows: SearchResult[],
-  opts: { categories: string[]; hasArea: boolean; make?: string | null | undefined; max?: number },
-): SearchResult[] {
+  opts: {
+    categories: string[];
+    hasArea: boolean;
+    make?: string | null | undefined;
+    max?: number;
+    system?: string | undefined;
+  },
+): FaultBusiness[] {
   const wanted = new Set(opts.categories);
-  const rank = (b: SearchResult) =>
-    (b.coverage === "based_here"
-      ? 0
-      : b.coverage === "covers"
-        ? 1
-        : b.coverage === "based_nearby"
-          ? 2
-          : 3) *
-      10 +
-    opts.categories.indexOf(b.category);
+  const rank = (b: FaultBusiness) => {
+    const locality =
+      b.coverage === "based_here"
+        ? 0
+        : b.coverage === "covers"
+          ? 1
+          : b.coverage === "based_nearby"
+            ? 2
+            : 3;
+    const primary = opts.categories.indexOf(b.category);
+    return (
+      locality * 100 +
+      (b.matchedServices.length ? 0 : 20) +
+      (primary < 0 ? opts.categories.length : primary)
+    );
+  };
   return rows
-    .filter((b) => wanted.has(b.category))
+    .map((b) => ({
+      ...b,
+      matchedServices: matchingDeclaredServices(b.services, opts.categories, opts.system),
+    }))
+    .filter((b) => wanted.has(b.category) || b.matchedServices.length > 0)
     .filter((b) =>
       opts.hasArea
         ? b.coverage === "based_here" ||
@@ -89,7 +106,12 @@ export function pickFaultBusinesses(
     )
     .filter((b) => b.trust_level !== "caution")
     .filter((b) => b.category !== "specialist" || (!!opts.make && knowsMake(b, opts.make)))
-    .sort((a, b) => rank(a) - rank(b) || Number(b.promoted) - Number(a.promoted))
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        Number(b.rating_score || 0) - Number(a.rating_score || 0) ||
+        a.id.localeCompare(b.id),
+    )
     .slice(0, opts.max ?? 3);
 }
 
@@ -98,29 +120,28 @@ export async function fetchFaultBusinesses(opts: {
   categories: string[];
   area: string | null;
   make?: string | null | undefined;
-}): Promise<SearchResult[]> {
+  system?: string | undefined;
+}): Promise<FaultBusiness[]> {
   if (!opts.categories.length) return [];
-  try {
-    const { data, error } = await looseDb.rpc("search_businesses_v2", {
-      p_query: null,
-      p_categories: opts.categories,
-      p_area: opts.area,
-      p_all_uk: !opts.area,
-      p_min_rating: 0,
-      p_trusted_only: false,
-      p_open_now: false,
-      p_sort: "best",
-      p_limit: 30,
-      p_offset: 0,
-      p_intent: null,
-    });
-    if (error || !Array.isArray(data)) return [];
-    return pickFaultBusinesses(data as SearchResult[], {
-      categories: opts.categories,
-      hasArea: !!opts.area,
-      make: opts.make,
-    });
-  } catch {
-    return [];
-  }
+  const { data, error } = await looseDb.rpc("search_businesses_v2", {
+    p_query: null,
+    p_categories: opts.categories,
+    p_area: opts.area,
+    p_all_uk: !opts.area,
+    p_min_rating: 0,
+    p_trusted_only: false,
+    p_open_now: false,
+    p_sort: "best",
+    p_limit: 30,
+    p_offset: 0,
+    p_intent: null,
+  });
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data)) throw new Error("Could not check business coverage");
+  return pickFaultBusinesses(data as SearchResult[], {
+    categories: opts.categories,
+    hasArea: !!opts.area,
+    make: opts.make,
+    system: opts.system,
+  });
 }

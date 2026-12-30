@@ -1,3 +1,4 @@
+import { BusinessIdentityImage } from "@/components/BusinessIdentityImage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -245,18 +246,11 @@ function BusinessesPage() {
                   className="flex gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-accent/50"
                 >
                   <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
-                    {pics?.urls[0] ? (
-                      <img
-                        src={pics.urls[0]}
-                        alt=""
-                        loading="lazy"
-                        className="size-full object-cover"
-                      />
-                    ) : b.logo_url ? (
-                      <img src={b.logo_url} alt="" className="size-full object-cover" />
-                    ) : (
-                      <Store className="size-6 text-muted-foreground" />
-                    )}
+                    <BusinessIdentityImage
+                      logo={b.logo_url}
+                      photo={pics?.urls[0] ?? null}
+                      iconClass="size-6"
+                    />
                     {pics && pics.count > 1 && (
                       <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         <Images className="size-3" /> {pics.count}

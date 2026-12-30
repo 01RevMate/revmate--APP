@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { submitBusinessRevision } from "@/lib/businessFoundation";
 import { useBusinessDiscovery, useServiceAreas, type ServiceMode } from "@/lib/businessDiscovery";
 import { isHttps, parseAreas, type ServiceFields } from "@/lib/businessSetup";
+import { parseBusinessServices } from "@/lib/businessServiceCatalog";
 import { ServiceChips } from "@/components/ServiceChips";
 import { postcodeDistrict } from "@/lib/businesses";
 
@@ -164,11 +165,7 @@ export function BusinessManager({
         phone: phone.trim() || null,
         website: site || null,
         email: email.trim() || null,
-        services: services
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 30),
+        services: parseBusinessServices(services).slice(0, 30),
         ...(serviceAreas
           ? {
               service_mode: serviceMode,
@@ -551,14 +548,6 @@ export function BusinessManager({
             />
           </Field>
         </div>
-        <Field label="Services (separate with commas)">
-          <input
-            value={services}
-            onChange={(e) => setServices(e.target.value)}
-            placeholder="Servicing, MOT, Diagnostics, Air con re-gas"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-          />
-        </Field>
         <ServiceChips category={category} value={services} onChange={setServices} />
         {discovery && (
           <label className="flex items-start gap-2 text-sm">

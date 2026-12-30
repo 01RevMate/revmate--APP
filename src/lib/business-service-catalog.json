@@ -1,0 +1,694 @@
+[
+  {
+    "label": "Servicing",
+    "categories": [
+      "garage",
+      "mobile_mechanic"
+    ],
+    "systems": [
+      "engine",
+      "cooling",
+      "fuel"
+    ],
+    "aliases": [
+      "Vehicle servicing",
+      "Car servicing",
+      "Full service",
+      "Interim service",
+      "Service"
+    ]
+  },
+  {
+    "label": "Mechanical repairs",
+    "categories": [
+      "garage",
+      "mobile_mechanic"
+    ],
+    "systems": [
+      "engine",
+      "cooling",
+      "brakes",
+      "fuel",
+      "suspension",
+      "steering"
+    ],
+    "aliases": [
+      "General repairs",
+      "Car repairs",
+      "Repairs"
+    ]
+  },
+  {
+    "label": "Engine repairs",
+    "categories": [
+      "garage"
+    ],
+    "systems": [
+      "engine"
+    ],
+    "aliases": [
+      "Engine work"
+    ]
+  },
+  {
+    "label": "Diagnostics",
+    "categories": [
+      "diagnostics"
+    ],
+    "systems": [
+      "engine",
+      "electrical",
+      "software",
+      "fuel",
+      "gearbox"
+    ],
+    "aliases": [
+      "Vehicle diagnostics",
+      "Car diagnostics",
+      "Fault finding",
+      "Fault diagnosis",
+      "OBD diagnostics",
+      "Fault code reading",
+      "Diagnostic tests",
+      "Diagnostic"
+    ]
+  },
+  {
+    "label": "Auto electrical repairs",
+    "categories": [
+      "auto_electrician"
+    ],
+    "systems": [
+      "electrical",
+      "software"
+    ],
+    "aliases": [
+      "Auto electrics",
+      "Vehicle electrics",
+      "Auto electrician",
+      "Electrical repairs",
+      "Electrical fault finding"
+    ]
+  },
+  {
+    "label": "Vehicle coding",
+    "categories": [
+      "auto_electrician"
+    ],
+    "systems": [
+      "software"
+    ],
+    "aliases": [
+      "Coding",
+      "Car coding",
+      "BMW coding",
+      "Vehicle programming",
+      "ECU coding",
+      "Module coding",
+      "Coding & programming",
+      "Coding and programming",
+      "Coding and diagnostics"
+    ]
+  },
+  {
+    "label": "Software updates",
+    "categories": [
+      "auto_electrician"
+    ],
+    "systems": [
+      "software"
+    ],
+    "aliases": [
+      "Vehicle software updates",
+      "ECU software updates"
+    ]
+  },
+  {
+    "label": "CarPlay & Android Auto retrofits",
+    "categories": [
+      "car_audio",
+      "auto_electrician"
+    ],
+    "systems": [
+      "software",
+      "audio"
+    ],
+    "aliases": [
+      "CarPlay",
+      "Apple CarPlay",
+      "CarPlay retrofit",
+      "CarPlay retrofits",
+      "Apple CarPlay retrofit",
+      "Android Auto",
+      "Android Auto retrofit",
+      "CarPlay and Android Auto",
+      "Infotainment upgrades",
+      "Infotainment retrofits",
+      "Infotainment repairs",
+      "Retrofitting"
+    ]
+  },
+  {
+    "label": "Audio & dashcams",
+    "categories": [
+      "car_audio"
+    ],
+    "systems": [
+      "audio",
+      "software"
+    ],
+    "aliases": [
+      "Car audio",
+      "Dashcams",
+      "Dashcam fitting",
+      "Audio installation",
+      "Trackers",
+      "Dashcams & trackers"
+    ]
+  },
+  {
+    "label": "Tuning & remapping",
+    "categories": [
+      "tuning"
+    ],
+    "systems": [],
+    "aliases": [
+      "Remap",
+      "Remapping",
+      "ECU remapping",
+      "ECU tuning",
+      "Tuning",
+      "Performance tuning",
+      "Stage 1 remap",
+      "Stage 2 remap"
+    ]
+  },
+  {
+    "label": "MOT testing",
+    "categories": [
+      "mot_centre"
+    ],
+    "systems": [],
+    "aliases": [
+      "MOT",
+      "MOTs",
+      "MOT centre"
+    ]
+  },
+  {
+    "label": "Brakes",
+    "categories": [
+      "garage",
+      "mobile_mechanic"
+    ],
+    "systems": [
+      "brakes"
+    ],
+    "aliases": [
+      "Brake servicing",
+      "Brake repair",
+      "Brake repairs",
+      "Brake pads and discs"
+    ]
+  },
+  {
+    "label": "Batteries",
+    "categories": [
+      "garage",
+      "mobile_mechanic",
+      "auto_electrician"
+    ],
+    "systems": [
+      "electrical"
+    ],
+    "aliases": [
+      "12V battery",
+      "Battery replacement",
+      "Battery fitting",
+      "12V battery replacement",
+      "Alternator replacement",
+      "Starter motor replacement"
+    ]
+  },
+  {
+    "label": "Cooling system repairs",
+    "categories": [
+      "garage",
+      "mobile_mechanic"
+    ],
+    "systems": [
+      "cooling"
+    ],
+    "aliases": [
+      "Cooling repairs",
+      "Radiator repairs",
+      "Coolant leaks"
+    ]
+  },
+  {
+    "label": "Fuel system repairs",
+    "categories": [
+      "garage"
+    ],
+    "systems": [
+      "fuel"
+    ],
+    "aliases": [
+      "Fuel pump repairs",
+      "Fuel injection"
+    ]
+  },
+  {
+    "label": "Clutch & gearbox",
+    "categories": [
+      "clutch_gearbox"
+    ],
+    "systems": [
+      "gearbox"
+    ],
+    "aliases": [
+      "Clutches",
+      "Clutch",
+      "Clutch replacement",
+      "Gearbox repairs",
+      "Gearbox",
+      "Transmission repairs"
+    ]
+  },
+  {
+    "label": "Exhausts",
+    "categories": [
+      "exhaust_centre"
+    ],
+    "systems": [
+      "exhaust"
+    ],
+    "aliases": [
+      "Exhaust repairs",
+      "Exhaust fitting",
+      "Exhaust"
+    ]
+  },
+  {
+    "label": "Air conditioning",
+    "categories": [
+      "air_con"
+    ],
+    "systems": [],
+    "aliases": [
+      "Air con",
+      "Air conditioning repairs",
+      "Air con re-gas",
+      "Air con regas",
+      "AC regas"
+    ]
+  },
+  {
+    "label": "Suspension",
+    "categories": [
+      "garage",
+      "mobile_mechanic"
+    ],
+    "systems": [
+      "suspension"
+    ],
+    "aliases": [
+      "Suspension repairs",
+      "Shock absorbers"
+    ]
+  },
+  {
+    "label": "Steering",
+    "categories": [
+      "garage",
+      "alignment"
+    ],
+    "systems": [
+      "steering"
+    ],
+    "aliases": [
+      "Steering repairs"
+    ]
+  },
+  {
+    "label": "Tyres",
+    "categories": [
+      "tyres"
+    ],
+    "systems": [
+      "tyres_wheels"
+    ],
+    "aliases": [
+      "Tyre fitting",
+      "Tyre replacement",
+      "Puncture repair",
+      "Tyre repairs"
+    ]
+  },
+  {
+    "label": "Wheel alignment",
+    "categories": [
+      "alignment"
+    ],
+    "systems": [
+      "tyres_wheels",
+      "steering",
+      "suspension"
+    ],
+    "aliases": [
+      "Tracking",
+      "Alignment",
+      "Wheel tracking"
+    ]
+  },
+  {
+    "label": "Alloy wheel refurbishment",
+    "categories": [
+      "wheel_refurb"
+    ],
+    "systems": [
+      "tyres_wheels"
+    ],
+    "aliases": [
+      "Alloy refurb",
+      "Alloy wheel repairs",
+      "Alloy repair",
+      "Alloys"
+    ]
+  },
+  {
+    "label": "Bodywork & paint",
+    "categories": [
+      "bodywork"
+    ],
+    "systems": [
+      "bodywork"
+    ],
+    "aliases": [
+      "Bodywork",
+      "Paint repairs",
+      "Respray",
+      "Bodyshop",
+      "Accident repair",
+      "Body repairs"
+    ]
+  },
+  {
+    "label": "SMART repair & dents",
+    "categories": [
+      "smart_repair"
+    ],
+    "systems": [
+      "bodywork"
+    ],
+    "aliases": [
+      "SMART repair",
+      "Dent repair",
+      "Paintless dent repair",
+      "Scratch repair",
+      "Minor dents"
+    ]
+  },
+  {
+    "label": "Windscreens & glass",
+    "categories": [
+      "windscreen"
+    ],
+    "systems": [
+      "bodywork"
+    ],
+    "aliases": [
+      "Windscreen repair",
+      "Windscreen replacement",
+      "Glass replacement"
+    ]
+  },
+  {
+    "label": "Detailing & valeting",
+    "categories": [
+      "detailing",
+      "car_wash"
+    ],
+    "systems": [],
+    "aliases": [
+      "Detailing",
+      "Valeting",
+      "Car wash",
+      "Paint correction",
+      "Polishing"
+    ]
+  },
+  {
+    "label": "Wraps & paint protection",
+    "categories": [
+      "wraps"
+    ],
+    "systems": [],
+    "aliases": [
+      "Wraps",
+      "Vinyl wraps",
+      "PPF",
+      "Paint protection film",
+      "Ceramic coating"
+    ]
+  },
+  {
+    "label": "Recovery",
+    "categories": [
+      "recovery"
+    ],
+    "systems": [
+      "recovery"
+    ],
+    "aliases": [
+      "Breakdown recovery",
+      "Towing",
+      "Motorway recovery",
+      "Accident recovery",
+      "Flatbed",
+      "Jump starts",
+      "Vehicle recovery"
+    ]
+  },
+  {
+    "label": "EV servicing",
+    "categories": [
+      "ev_specialist"
+    ],
+    "systems": [
+      "electrical",
+      "cooling",
+      "software"
+    ],
+    "aliases": [
+      "EV specialist",
+      "EV and hybrid servicing",
+      "EVs and hybrids",
+      "Hybrid servicing",
+      "Electric car servicing",
+      "Mobile EV servicing"
+    ]
+  },
+  {
+    "label": "High-voltage EV diagnostics",
+    "categories": [
+      "ev_specialist"
+    ],
+    "systems": [
+      "electrical",
+      "cooling"
+    ],
+    "aliases": [
+      "High-voltage battery checks",
+      "EV diagnostics",
+      "Battery health report",
+      "EV battery diagnostics",
+      "High voltage diagnostics"
+    ]
+  },
+  {
+    "label": "EV charging fault diagnosis",
+    "categories": [
+      "ev_specialist"
+    ],
+    "systems": [
+      "electrical",
+      "software"
+    ],
+    "aliases": [
+      "Charging faults",
+      "EV charging repairs",
+      "EV charging fault"
+    ]
+  },
+  {
+    "label": "EV charger installation",
+    "categories": [
+      "ev_charger_installer"
+    ],
+    "systems": [],
+    "aliases": [
+      "EV chargers",
+      "Home EV chargers",
+      "EV charger installer",
+      "Home charger installation"
+    ]
+  },
+  {
+    "label": "Brakes and tyres for EVs",
+    "categories": [
+      "ev_specialist",
+      "tyres"
+    ],
+    "systems": [
+      "brakes",
+      "tyres_wheels"
+    ],
+    "aliases": [
+      "EV tyres",
+      "EV brakes"
+    ]
+  },
+  {
+    "label": "Parts supply",
+    "categories": [
+      "parts"
+    ],
+    "systems": [],
+    "aliases": [
+      "Parts",
+      "Car parts",
+      "Spare parts",
+      "Parts supplier"
+    ]
+  },
+  {
+    "label": "Breakers & salvage",
+    "categories": [
+      "breakers"
+    ],
+    "systems": [],
+    "aliases": [
+      "Breaking cars",
+      "Car breakers",
+      "Salvage"
+    ]
+  },
+  {
+    "label": "Accessories",
+    "categories": [
+      "accessories"
+    ],
+    "systems": [],
+    "aliases": [
+      "Car accessories"
+    ]
+  },
+  {
+    "label": "Car sales",
+    "categories": [
+      "dealer"
+    ],
+    "systems": [],
+    "aliases": [
+      "Used car sales",
+      "Used cars",
+      "Car dealership"
+    ]
+  },
+  {
+    "label": "Vehicle transport",
+    "categories": [
+      "transport"
+    ],
+    "systems": [],
+    "aliases": [
+      "Car transport",
+      "Vehicle delivery"
+    ]
+  },
+  {
+    "label": "Pre-purchase inspections",
+    "categories": [
+      "inspection"
+    ],
+    "systems": [],
+    "aliases": [
+      "Pre-purchase inspection",
+      "Vehicle inspection"
+    ]
+  },
+  {
+    "label": "Car storage",
+    "categories": [
+      "storage"
+    ],
+    "systems": [],
+    "aliases": [
+      "Vehicle storage"
+    ]
+  },
+  {
+    "label": "Car & van hire",
+    "categories": [
+      "car_hire"
+    ],
+    "systems": [],
+    "aliases": [
+      "Car hire",
+      "Van hire"
+    ]
+  },
+  {
+    "label": "Classic car restoration",
+    "categories": [
+      "restoration"
+    ],
+    "systems": [],
+    "aliases": [
+      "Restoration",
+      "Classic restoration"
+    ]
+  },
+  {
+    "label": "Private plates",
+    "categories": [
+      "number_plates"
+    ],
+    "systems": [],
+    "aliases": [
+      "Number plates",
+      "Registration plates"
+    ]
+  },
+  {
+    "label": "Driving lessons",
+    "categories": [
+      "driving_school"
+    ],
+    "systems": [],
+    "aliases": [
+      "Driving school"
+    ]
+  },
+  {
+    "label": "Insurance",
+    "categories": [
+      "insurance"
+    ],
+    "systems": [],
+    "aliases": [
+      "Car insurance"
+    ]
+  },
+  {
+    "label": "Car finance",
+    "categories": [
+      "finance"
+    ],
+    "systems": [],
+    "aliases": [
+      "Vehicle finance"
+    ]
+  }
+]

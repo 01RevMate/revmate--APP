@@ -34,12 +34,12 @@ import {
   isHttps,
   ownerStatus,
   parseAreas,
-  SERVICE_SUGGESTIONS,
   setupChecklist,
   STATUS_TONE,
   type ServiceFields,
 } from "@/lib/businessSetup";
 import { BusinessResultCard } from "@/components/BusinessSearch";
+import { parseBusinessServices } from "@/lib/businessServiceCatalog";
 import { ServiceChips } from "@/components/ServiceChips";
 
 export const Route = createFileRoute("/businesses/manage")({
@@ -466,11 +466,7 @@ function SetupWizard({
         phone: d.phone.trim() || null,
         logo_url: d.logo,
         website: d.website.trim() || null,
-        services: d.services
-          .split(",")
-          .map((x) => x.trim())
-          .filter(Boolean)
-          .slice(0, 30),
+        services: parseBusinessServices(d.services).slice(0, 30),
         ...(mode !== "mobile"
           ? { postcode_district: district, address: d.address.trim() || null }
           : { postcode_district: null, address: null }),
@@ -611,7 +607,7 @@ function SetupWizard({
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Field>
-            <Field label="What kind of business?" required>
+            <Field label="Main business type" required>
               <select
                 className={input}
                 value={d.category}
@@ -628,21 +624,11 @@ function SetupWizard({
                 ))}
               </select>
             </Field>
-            {SERVICE_SUGGESTIONS[d.category] && (
-              <div>
-                <p className="mb-1.5 text-sm font-medium">
-                  {d.category === "recovery" ? "What can you recover?" : "What do you offer?"}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (tap all that apply)
-                  </span>
-                </p>
-                <ServiceChips
-                  category={d.category}
-                  value={d.services}
-                  onChange={(services) => set({ services })}
-                />
-              </div>
-            )}
+            <ServiceChips
+              category={d.category}
+              value={d.services}
+              onChange={(services) => set({ services })}
+            />
             <Field
               label="Short description"
               hint={`Needed before review: at least 20 characters (${d.description.trim().length} so far). e.g. "Family-run garage servicing all makes, including hybrids and EVs."`}

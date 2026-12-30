@@ -1,3 +1,5 @@
+import { matchingDeclaredServices } from "@/lib/businessServiceCatalog";
+import { BusinessIdentityImage } from "@/components/BusinessIdentityImage";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -35,6 +37,7 @@ import {
   coverageLabel,
   directionsUrl,
   NEEDS,
+  intentCategories,
   searchBusinesses,
   searchBusinessesV2,
   whereLabel,
@@ -51,6 +54,7 @@ const PAGE = 24;
 
 const NEED_ICONS: Record<string, LucideIcon> = {
   service: Wrench,
+  electronics: Zap,
   mot: ClipboardCheck,
   tyres: Disc3,
   body: PaintBucket,
@@ -75,7 +79,17 @@ const NEED_COLOURS = [
   "bg-[#ff2d55]",
 ];
 
-const TOP_NEEDS = ["service", "mot", "tyres", "body", "detail", "ev", "parts", "buy"];
+const TOP_NEEDS = [
+  "service",
+  "electronics",
+  "mot",
+  "tyres",
+  "body",
+  "detail",
+  "ev",
+  "parts",
+  "buy",
+];
 
 // Before the service-areas update the old search's area tiers are mapped to honest labels: its
 // "covers your area" match was only a broad postcode-area match, so it becomes "check".
@@ -448,6 +462,10 @@ export function BusinessSearch({
             b={b}
             labelPromoted={promoted.includes(b)}
             areaActive={!!searchArea}
+            matchedCategories={
+              NEEDS.find((n) => n.id === filters.need)?.categories ??
+              intentCategories(filters.q ?? "")
+            }
           />
         ))}
       </ul>
@@ -533,14 +551,18 @@ export function BusinessResultCard({
   b,
   labelPromoted,
   areaActive,
+  matchedCategories = [],
 }: {
   b: SearchResult;
   labelPromoted: boolean;
   areaActive: boolean;
+  matchedCategories?: string[];
 }) {
   const status = openStatus(b.opening_hours);
   const place = areaActive ? coverageLabel(b) : whereLabel(b);
-  const services = (b.services ?? []).slice(0, 3);
+  const matches = matchingDeclaredServices(b.services, matchedCategories);
+  const orderedServices = [...new Set([...matches, ...(b.services ?? [])])];
+  const services = orderedServices.slice(0, 3);
   const book = b.booking_url;
   return (
     <li className="flex min-w-0 gap-3 rounded-2xl border border-border bg-card p-3">
@@ -550,19 +572,7 @@ export function BusinessResultCard({
         className="flex min-w-0 flex-1 gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted sm:size-28">
-          {b.photo_url ? (
-            <img
-              src={b.photo_url}
-              alt=""
-              loading="lazy"
-              className={`size-full ${b.photo_url === b.logo_url ? "object-contain p-2" : "object-cover"}`}
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-          ) : (
-            <Store className="size-8 text-muted-foreground" aria-hidden />
-          )}
+          <BusinessIdentityImage logo={b.logo_url} photo={b.photo_url} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-start gap-1.5">
@@ -592,7 +602,8 @@ export function BusinessResultCard({
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {services.length > 0
-              ? services.join(" · ")
+              ? services.join(" · ") +
+                (orderedServices.length > 3 ? ` · +${orderedServices.length - 3} more` : "")
               : (BUSINESS_CATEGORY_LABELS[b.category] ?? b.category)}
           </span>
           {place && (
