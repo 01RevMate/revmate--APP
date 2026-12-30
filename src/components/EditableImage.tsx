@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { uploadImageBlob } from "@/lib/uploads";
 import { ImageCropperDialog } from "@/components/ImageCropperDialog";
 
-const MAX_RAW_BYTES = 25 * 1024 * 1024; // raw camera-roll file, before cropping
+const MAX_RAW_BYTES = 50 * 1024 * 1024; // raw camera-roll file, before cropping
 
 export function EditableImage({
   userId,
@@ -46,7 +46,7 @@ export function EditableImage({
       return;
     }
     if (picked.size > MAX_RAW_BYTES) {
-      toast.error("That photo is too large. Please pick one under 25MB.");
+      toast.error("That photo is too large. Please pick one under 50MB.");
       return;
     }
     setFile(picked);

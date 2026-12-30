@@ -6,17 +6,17 @@ const author = "11111111-1111-1111-1111-111111111111";
 const createdAt = "2026-12-15T12:00:00.000Z";
 const createdMs = Date.parse(createdAt);
 
-test("post photos accept files over 5 MB up to the existing 50 MB storage limit", () => {
+test("every photo upload accepts normal phone photos, up to 50 MB", () => {
+  expect(MAX_IMAGE_BYTES).toBe(50 * 1024 * 1024);
   expect(MAX_POST_IMAGE_BYTES).toBe(50 * 1024 * 1024);
-  const file = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "car.jpg", { type: "image/jpeg" });
+  const file = { name: "car.jpg", type: "image/jpeg", size: 12 * 1024 * 1024 } as File;
+  expect(validateImageFile(file)).toBeNull();
   expect(validateImageFile(file, MAX_POST_IMAGE_BYTES)).toBeNull();
 });
 
-test("other photo uploads keep their existing 5 MB limit", () => {
-  const file = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "garage.jpg", {
-    type: "image/jpeg",
-  });
-  expect(validateImageFile(file)).toContain("over 5MB");
+test("photos over 50 MB are rejected everywhere", () => {
+  const file = { name: "huge.jpg", type: "image/jpeg", size: MAX_IMAGE_BYTES + 1 } as File;
+  expect(validateImageFile(file)).toContain("over 50MB");
 });
 
 test("post photos over 50 MB are still rejected", () => {

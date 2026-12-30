@@ -5,9 +5,9 @@ import { cleanMediaFile, IMAGE_KINDS } from "@/lib/stripMetadata";
 // Client-side guardrails matching the storage buckets' server-side
 // file_size_limit / allowed_mime_types (drizzle/migrations/0008, 0010, 0031) —
 // this just gives instant feedback; the server enforces the real limit
-// regardless of what the browser sends. Post storage allows larger files than
-// profile, garage and marketplace photos.
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+// regardless of what the browser sends. Every photo bucket (posts, adverts,
+// garage, profile, business, group and chat photos) accepts up to 50MB.
+export const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50MB
 export const MAX_POST_IMAGE_BYTES = 50 * 1024 * 1024; // 50MB
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -90,7 +90,7 @@ export function warnAboutImage(file: File): void {
     }
     if (Math.max(w, h) > 6000) {
       warnings.push(`is huge (${w}×${h}) and will load slowly. A smaller export is fine.`);
-    } else if (file.size > 4 * 1024 * 1024) {
+    } else if (file.size > 20 * 1024 * 1024) {
       warnings.push(
         `is a heavy file (${(file.size / (1024 * 1024)).toFixed(1)}MB) and will load slowly.`,
       );
