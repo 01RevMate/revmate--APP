@@ -694,6 +694,13 @@
       "when": 1798639642994,
       "tag": "0098_apply_business_chat_step_73",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798736384224,
+      "tag": "0099_adults_only_tick_step_74",
+      "breakpoints": true
     }
   ]
 }

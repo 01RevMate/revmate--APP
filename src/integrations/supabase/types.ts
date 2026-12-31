@@ -5939,6 +5939,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_terms: {
+        Args: { p_marketing?: boolean; p_privacy: string; p_terms: string }
+        Returns: string
+      }
       account_analytics: {
         Args: Record<PropertyKey, never>
         Returns: {

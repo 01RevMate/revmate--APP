@@ -10,48 +10,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { MIN_AGE, recordConsents, TERMS_VERSION, useAccountConsents } from "@/lib/legal";
+import { acceptTerms, MIN_AGE, TERMS_VERSION, useAccountConsents } from "@/lib/legal";
 
 /**
- * Asks signed-in people for anything sign-up didn't collect: their date of
- * birth (accounts from before age checks) and agreement to the current Terms
- * and Privacy Policy (whenever TERMS_VERSION changes). Stays out of the way
- * on the legal pages so they can be read first.
+ * Asks signed-in people for anything sign-up didn't collect: agreement to the
+ * current Terms and Privacy Policy, with a tick that they are 18 or over
+ * (Google sign-ups, and whenever TERMS_VERSION changes). Asks nothing else.
+ * Stays out of the way on the legal pages so they can be read first.
  */
 export function ConsentGate() {
   const { user } = useAuth();
   const { available, consents, isLoading } = useAccountConsents();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const queryClient = useQueryClient();
-  const [birthDate, setBirthDate] = useState<string | null>(null);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [marketingChoice, setMarketing] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
   const marketing = marketingChoice ?? consents?.marketing_opt_in ?? false;
-  const needsBirthDate = !consents?.birth_date;
   const needsTerms = consents?.terms_version !== TERMS_VERSION;
   const onLegalPage = /^\/(legal\/|community-standards)/.test(pathname);
   const open =
-    !!user && !isLoading && !!available && (needsBirthDate || needsTerms) && !onLegalPage;
+    !!user && !isLoading && !!available && needsTerms && !onLegalPage;
   if (!open) return null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const born = consents?.birth_date ?? birthDate;
-    if (!born || !agreeTerms || !agreePrivacy) return;
+    if (!agreeTerms || !agreePrivacy) return;
     setSaving(true);
     try {
-      const result = await recordConsents({ birthDate: born, marketing });
-      if (result === "under_age") {
-        await supabase.auth.signOut();
-        toast.error(`RevMate is for people ${MIN_AGE} and over, so your account has been deleted.`);
-        return;
-      }
+      await acceptTerms({ marketing });
       await queryClient.invalidateQueries({ queryKey: ["account-consents"] });
       toast.success("Thanks — you're all set.");
     } catch (err) {
@@ -69,25 +60,14 @@ export function ConsentGate() {
         onPointerDownOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>
-            {needsBirthDate ? "Confirm your age" : "We've updated our terms"}
-          </DialogTitle>
+          <DialogTitle>{consents ? "We've updated our terms" : "One last thing"}</DialogTitle>
           <DialogDescription>
-            {needsBirthDate
-              ? "To keep RevMate safe and right for everyone's age, we now ask everyone for their date of birth. It's private and never shown on your profile."
-              : "Please review and agree to keep using RevMate."}
+            {consents
+              ? "Please review and agree to keep using RevMate."
+              : "Please agree to how RevMate works to finish joining."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="space-y-4">
-          {needsBirthDate && (
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium">Date of birth</p>
-              <BirthDateSelect onChange={setBirthDate} />
-              <p className="text-xs text-muted-foreground">
-                Make sure it's right — it can't be changed later.
-              </p>
-            </div>
-          )}
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -104,7 +84,7 @@ export function ConsentGate() {
               <Link to="/community-standards" target="_blank" className="font-medium underline">
                 Community Standards
               </Link>
-              .
+              , and I confirm I'm {MIN_AGE} or over.
             </span>
           </label>
           <label className="flex items-start gap-3 text-sm">
@@ -134,7 +114,7 @@ export function ConsentGate() {
           <Button
             type="submit"
             className="w-full"
-            disabled={saving || !agreeTerms || !agreePrivacy || (needsBirthDate && !birthDate)}
+            disabled={saving || !agreeTerms || !agreePrivacy}
           >
             {saving ? "Saving…" : "Agree and continue"}
           </Button>

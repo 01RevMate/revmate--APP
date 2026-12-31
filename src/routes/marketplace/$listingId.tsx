@@ -202,8 +202,7 @@ function ListingDetailPage() {
   const consentDone =
     !consentsState.isLoading &&
     (!consentsState.available ||
-      (!!consentsState.consents?.birth_date &&
-        consentsState.consents.terms_version === TERMS_VERSION));
+      consentsState.consents?.terms_version === TERMS_VERSION);
   const watchKey = ["watchlist-ids", user?.id];
   const { data: watchIds } = useQuery({
     queryKey: watchKey,

@@ -272,3 +272,7 @@ is `drizzle/migrations/0117_content_reports_down.sql`.
 Steps 69 and 70 and the OAuth state guard are NOT applied and are not on
 main; there is no prompt for them until they are reviewed and approved.
 
+## Prompt A1 — 18-or-over tick (step 74) — applied 2026-12-31
+
+Already run by Lovable as `drizzle/migrations/0099_adults_only_tick_step_74.sql`;
+the copy is in `sql-to-run/applied/74_adults_only_tick.sql`. Nothing to do.

@@ -79,3 +79,4 @@
 
 - [x] Buy/Sell/Swap upgrade: photos, messages, swap proposals, acceptance, agreements
 - [x] Rate the other member after a swap
+- [x] Replaced the date-of-birth question with one "I confirm I'm 18 or over" tick when joining and in the terms pop-up; Confirm your age pop-up removed; members who agreed stay visible on shared links. Joining steps checked at 440px up to the final button; a full sign-up and a Google sign-in were not completed.

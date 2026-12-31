@@ -83,7 +83,7 @@ export function OnboardingDialog({
   const selected = ONBOARDING_GOALS.find((item) => item.id === goal);
   const needsConsent =
     consentsLoading ||
-    (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
+    (consentsAvailable && consents?.terms_version !== TERMS_VERSION);
   const wouldOpen =
     !!user &&
     !!profile &&

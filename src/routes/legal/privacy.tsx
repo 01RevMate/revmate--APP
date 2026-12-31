@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/LegalPage";
-import { AGE_LIMITS, MIN_AGE, OPERATOR, operatorValue } from "@/lib/legal";
+import { MIN_AGE, OPERATOR, operatorValue } from "@/lib/legal";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/legal/privacy")({
@@ -46,8 +46,8 @@ function PrivacyPage() {
         <ul>
           <li>
             <strong>Account details:</strong> email address, password (stored only as a secure
-            hash), username and date of birth. Your date of birth is private and never shown to
-            anyone.
+            hash) and username. We don't ask for your date of birth; if you gave one when
+            joining in the past, it stays private and is never shown to anyone.
           </li>
           <li>
             <strong>What you choose to share:</strong> profile photo, cover photo, bio, social
@@ -218,9 +218,8 @@ function PrivacyPage() {
         <p>
           Your username, profile photo, bio, garage, public posts, comments, reactions, follower
           counts and active listings are visible to other members. Listings, link previews of shared
-          posts, and the profiles and garages of members aged 18 or over can also be seen by people
-          who aren't signed in and by search engines such as Google. Profiles of members under 18
-          are never shown to people who aren't signed in or to search engines. Followers-only posts,
+          posts, and members' profiles and garages can also be seen by people who aren't signed in
+          and by search engines such as Google. Followers-only posts,
           private groups and messages are not public. Never put your phone number, address or bank
           details in a public post or listing.
         </p>
@@ -278,14 +277,11 @@ function PrivacyPage() {
       </section>
 
       <section>
-        <h2>7. Children and teenagers</h2>
+        <h2>7. Age</h2>
         <p>
-          You must be {MIN_AGE} or older to use RevMate. We ask for your date of birth when you join
-          and refuse sign-ups from anyone younger. If we learn an account belongs to someone under{" "}
-          {MIN_AGE}, we delete it. For members aged {MIN_AGE}–17 we apply extra protections: selling
-          on Buy &amp; Sell, hosting meets and adding a location to posts unlock at{" "}
-          {AGE_LIMITS.selling}, and direct messages unlock at {AGE_LIMITS.messages}. Adults can't
-          start private conversations with members under {AGE_LIMITS.messages}.
+          RevMate is for adults only. You confirm you are {MIN_AGE} or over when you join, and we
+          don't ask for a date of birth. If we learn an account belongs to someone under {MIN_AGE},
+          we remove it.
         </p>
       </section>
 

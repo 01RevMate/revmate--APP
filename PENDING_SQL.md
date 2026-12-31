@@ -18,6 +18,17 @@ guard (`claude/oauth-state-guard`, no SQL). None of these has run live.
 
 ## Applied
 
+### 74. 18-or-over tick instead of date of birth — applied 2026-12-31
+
+Run once through Lovable's migration tool, recorded as
+`drizzle/migrations/0099_adults_only_tick_step_74.sql` (byte-identical to
+`sql-to-run/applied/74_adults_only_tick.sql`). Adds `accept_terms()` (agree to
+the Terms with no date of birth), lets `private.record_signup_consents()` save
+an email sign-up's agreement without one, and makes `private.is_known_adult()`
+(and `public_profile` / `public_profile_handles`) count a member who has
+agreed to the Terms, so new members still show on shared links. Saved dates of
+birth and `record_consents()` are untouched; no rows changed.
+
 ### 73. Business messaging — applied 2026-12-30
 
 Run once on the live database from commit `f875ac8c` through Lovable's

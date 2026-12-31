@@ -29,6 +29,7 @@ export const RELEASES: Release[] = [
     title: "Help for EV drivers",
     status: "needs_database_update",
     highlights: [
+      "Joining is quicker: RevMate no longer asks for your date of birth. You just tick to confirm you're 18 or over, and the Confirm your age pop-up after signing in (including with Google) has gone.",
       "Fault Finder has a cleaner mobile layout with a vehicle picker, a choice of symptom tiles or written descriptions and fault codes, and animated step-by-step progress. Noise questions distinguish cold starts, idling, stationary revs and acceleration; knocking is no longer treated like a slipping belt, and potential safety warnings appear separately from possible causes.",
       "Every photo can now be up to 50 MB: advert, garage, profile, business, group and chat photos as well as posts, so normal phone photos of your car no longer get turned away.",
       "Garage car photos: supported phone photos can now be prepared locally, large still photos are resized to fit storage, hidden location details are removed, and upload progress or errors are shown on the car card.",

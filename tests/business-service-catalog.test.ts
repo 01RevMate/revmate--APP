@@ -98,7 +98,7 @@ describe("business services", () => {
       "utf8",
     );
     const script = readFileSync(
-      new URL("../sql-to-run/72_business_multiservice.sql", import.meta.url),
+      new URL("../sql-to-run/applied/72_business_multiservice.sql", import.meta.url),
       "utf8",
     );
     for (const entry of BUSINESS_SERVICES)

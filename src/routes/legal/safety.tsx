@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/LegalPage";
-import { AGE_LIMITS, OPERATOR, operatorValue } from "@/lib/legal";
+import { OPERATOR, operatorValue } from "@/lib/legal";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/legal/safety")({
@@ -67,23 +67,17 @@ function SafetyPage() {
             public space orders.
           </li>
           <li>
-            Meet in public places and go with people you know. Under-18s should tell a parent or
-            carer.
+            Meet in public places and go with people you know.
           </li>
         </ul>
       </section>
 
       <section>
-        <h2>Protections for younger members</h2>
+        <h2>RevMate is for adults</h2>
         <p>
-          Members under 18 can't sell on Buy &amp; Sell, host meets or add their location to posts,
-          and members under {AGE_LIMITS.messages} can't send or receive direct messages. If an adult
-          is making you uncomfortable, block and report them. Childline is free and confidential:{" "}
-          <strong>0800 1111</strong> or{" "}
-          <a href="https://www.childline.org.uk/" target="_blank" rel="noreferrer">
-            childline.org.uk
-          </a>
-          .
+          RevMate is for people aged 18 or over, and everyone confirms this when they join. If you
+          think a member is under 18, report their profile and we'll look into it. If someone is
+          making you uncomfortable, block and report them.
         </p>
       </section>
 

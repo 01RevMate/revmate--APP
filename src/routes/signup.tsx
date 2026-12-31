@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-r
 import { PRIMARY_HOST } from "@/lib/siteDomains";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Loader2, Mail, ShieldCheck, Store } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Mail, Store } from "lucide-react";
 import { PasswordFields } from "@/components/PasswordFields";
 import {
   BREACHED_MESSAGE,
@@ -12,7 +12,6 @@ import {
 } from "@/lib/passwordCheck";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
-import { BirthDateSelect } from "@/components/BirthDateSelect";
 import { Button } from "@/components/ui/button";
 import { safeRedirect } from "@/lib/authRedirect";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -20,7 +19,7 @@ import { PendingAdvertPreview } from "@/components/PendingAdvertPreview";
 import { readThen } from "@/lib/advertSteps";
 import { isAdvertSignup } from "@/lib/pendingAdvert";
 import { normalizeUsername, suggestUsername, usernameLookupCandidates } from "@/lib/usernames";
-import { AGE_LIMITS, ageOn, MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
+import { MIN_AGE, PRIVACY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { seo } from "@/lib/seo";
 import { FoundingSpotsNote } from "@/components/FoundingMember";
 import { getAttribution } from "@/lib/attribution";
@@ -50,27 +49,14 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-type Step = "start" | "birthday" | "account" | "username" | "agree" | "blocked" | "sent";
-const STEPS: Step[] = ["birthday", "account", "username", "agree"];
-
-// Someone told they're too young shouldn't be able to go straight back and
-// pick an older birthday (ICO age-assurance guidance).
-const AGE_BLOCK_KEY = "revmate:age-blocked-until";
-
-function readAgeBlock(): boolean {
-  try {
-    return Number(localStorage.getItem(AGE_BLOCK_KEY) ?? 0) > Date.now();
-  } catch {
-    return false;
-  }
-}
+type Step = "start" | "account" | "username" | "agree" | "sent";
+const STEPS: Step[] = ["account", "username", "agree"];
 
 function SignupPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const { redirect } = Route.useSearch();
   const [step, setStep] = useState<Step>("start");
-  const [birthDate, setBirthDate] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -83,36 +69,13 @@ function SignupPage() {
   const [marketing, setMarketing] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (readAgeBlock()) setStep("blocked");
-  }, []);
-
   function goOn() {
     if (redirect) router.history.push(redirect);
     // Joined from the feed or welcome: back to the feed, where the welcome asks what they want to do.
     else navigate({ to: "/" });
   }
 
-  const age = birthDate ? ageOn(birthDate) : null;
   const handle = normalizeUsername(username);
-
-  function submitBirthday(e: React.FormEvent) {
-    e.preventDefault();
-    if (!birthDate || age === null || age > 120) {
-      toast.error("Enter your real date of birth.");
-      return;
-    }
-    if (age < MIN_AGE) {
-      try {
-        localStorage.setItem(AGE_BLOCK_KEY, String(Date.now() + 24 * 3600_000));
-      } catch {
-        // Private browsing: the database still refuses under-13 sign-ups.
-      }
-      setStep("blocked");
-      return;
-    }
-    setStep("account");
-  }
 
   async function submitAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -151,7 +114,7 @@ function SignupPage() {
 
   async function createAccount(e: React.FormEvent) {
     e.preventDefault();
-    if (!agreeTerms || !agreePrivacy || !birthDate) return;
+    if (!agreeTerms || !agreePrivacy) return;
     setSaving(true);
     const attribution = getAttribution();
     const { data, error } = await supabase.auth.signUp({
@@ -161,7 +124,6 @@ function SignupPage() {
         emailRedirectTo: window.location.origin + (redirect ?? ""),
         data: {
           username: handle,
-          birth_date: birthDate,
           terms_version: TERMS_VERSION,
           privacy_version: PRIVACY_VERSION,
           marketing_opt_in: marketing,
@@ -182,17 +144,13 @@ function SignupPage() {
         setStep("account");
         return;
       }
-      toast.error(
-        /13 or older/i.test(error.message)
-          ? `RevMate is for people ${MIN_AGE} and over.`
-          : error.message,
-      );
+      toast.error(error.message);
       return;
     }
     // How long this visit took to join (Admin → Analytics). Counts only.
     markJoined();
-    // Tells TikTok an ad led to a sign-up (only if the pixel was allowed; never for under-18s).
-    if (birthDate && ageOn(birthDate) >= 18) trackAdEvent("CompleteRegistration");
+    // Tells TikTok an ad led to a sign-up (only if the pixel was allowed).
+    trackAdEvent("CompleteRegistration");
     if (data.session) {
       goOn();
       return;
@@ -217,7 +175,7 @@ function SignupPage() {
   const back =
     stepIndex > 0
       ? () => setStep(STEPS[stepIndex - 1]!)
-      : step === "birthday"
+      : step === "account"
         ? () => setStep("start")
         : null;
   const advertSignup = isAdvertSignup(redirect);
@@ -289,10 +247,10 @@ function SignupPage() {
         </div>
       )}
 
-      {(step === "start" || step === "birthday" || step === "sent") && (
+      {(step === "start" || step === "sent") && (
         <PendingAdvertPreview redirect={redirect} joined={step === "sent"} />
       )}
-      {(step === "start" || step === "birthday" || step === "sent") &&
+      {(step === "start" || step === "sent") &&
         redirect?.startsWith("/businesses") && (
           <section
             aria-label="Your business"
@@ -324,7 +282,7 @@ function SignupPage() {
           </div>
           <button
             type="button"
-            onClick={() => setStep("birthday")}
+            onClick={() => setStep("account")}
             className={`${inApp ? "order-1" : ""} flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90`}
           >
             <Mail className="size-5" aria-hidden />
@@ -342,22 +300,6 @@ function SignupPage() {
             . RevMate is for people {MIN_AGE} and over.
           </p>
         </div>
-      )}
-
-      {step === "birthday" && (
-        <form onSubmit={submitBirthday} className="mt-6 space-y-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">When's your birthday?</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              We use this to keep RevMate right for your age. It won't be shown on your profile.
-            </p>
-          </div>
-          <BirthDateSelect onChange={setBirthDate} />
-          <Button type="submit" className="w-full" disabled={!birthDate}>
-            Next
-          </Button>
-          <FoundingSpotsNote />
-        </form>
       )}
 
       {step === "account" && (
@@ -403,6 +345,7 @@ function SignupPage() {
             {checkingPassword && <Loader2 className="size-4 animate-spin" />}
             Next
           </Button>
+          <FoundingSpotsNote />
         </form>
       )}
 
@@ -451,7 +394,7 @@ function SignupPage() {
             {[
               "Be respectful. No harassment, hate, scams or illegal content — we remove it and may ban accounts.",
               "RevMate connects buyers and sellers but isn't part of any sale. Always check a car before paying.",
-              "Your date of birth and email stay private. You can download or delete your data any time in Settings.",
+              "Your email stays private. You can download or delete your data any time in Settings.",
             ].map((point) => (
               <li key={point} className="flex gap-2">
                 <Check className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -459,19 +402,6 @@ function SignupPage() {
               </li>
             ))}
           </ul>
-          {age !== null && age < 18 && (
-            <div className="flex gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-              <p>
-                <span className="font-medium">Because you're under 18</span>, selling on Buy &amp;
-                Sell, hosting meets and adding your location to posts unlock at {AGE_LIMITS.selling}
-                {age < AGE_LIMITS.messages
-                  ? `, and direct messages unlock at ${AGE_LIMITS.messages}`
-                  : ""}
-                . Never meet someone from the internet alone.
-              </p>
-            </div>
-          )}
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -488,7 +418,7 @@ function SignupPage() {
               <Link to="/community-standards" target="_blank" className="font-medium underline">
                 Community Standards
               </Link>
-              , and I'm {MIN_AGE} or older. <span className="text-destructive">*</span>
+              , and I confirm I'm {MIN_AGE} or over. <span className="text-destructive">*</span>
             </span>
           </label>
           <label className="flex items-start gap-3 text-sm">
@@ -534,19 +464,6 @@ function SignupPage() {
             <span className="text-destructive">*</span> Required
           </p>
         </form>
-      )}
-
-      {step === "blocked" && (
-        <div className="mt-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Sorry, you can't join yet</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            RevMate is for people aged {MIN_AGE} and over. You can still browse the feed and Buy
-            &amp; Sell without an account.
-          </p>
-          <Link to="/" className="mt-6 inline-block text-sm font-medium text-primary underline">
-            Back to RevMate
-          </Link>
-        </div>
       )}
 
       {step === "sent" && (

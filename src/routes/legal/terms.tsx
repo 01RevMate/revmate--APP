@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LegalPage } from "@/components/LegalPage";
-import { AGE_LIMITS, MIN_AGE, OPERATOR, operatorValue } from "@/lib/legal";
+import { MIN_AGE, OPERATOR, operatorValue } from "@/lib/legal";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/legal/terms")({
@@ -46,13 +46,11 @@ function TermsPage() {
         <h2>2. Who can use RevMate</h2>
         <ul>
           <li>
-            You must be at least {MIN_AGE} years old. Selling on Buy &amp; Sell, hosting meets and
-            adding a location to posts are for people aged {AGE_LIMITS.selling}+, and direct
-            messages are for people aged {AGE_LIMITS.messages}+.
+            RevMate is for adults. You must be {MIN_AGE} or over, and you confirm this when you
+            join.
           </li>
           <li>
-            You must give your real date of birth. We delete accounts we believe belong to someone
-            under {MIN_AGE}.
+            We remove accounts we believe belong to someone under {MIN_AGE}.
           </li>
           <li>One person per account. Keep your password safe and don't share your account.</li>
           <li>You can't use RevMate if we've banned you before.</li>

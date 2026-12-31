@@ -43,7 +43,7 @@ export function AnnouncementPopup() {
   const otherPromptOpen =
     !profile?.onboarded_at ||
     consentsLoading ||
-    (consentsAvailable && (!consents?.birth_date || consents.terms_version !== TERMS_VERSION));
+    (consentsAvailable && consents?.terms_version !== TERMS_VERSION);
   const open =
     ready &&
     !!user &&

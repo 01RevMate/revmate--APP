@@ -8,10 +8,16 @@ import { useAuth } from "@/hooks/useAuth";
 export const TERMS_VERSION = "2026-09-28";
 export const PRIVACY_VERSION = "2026-09-28";
 
-/** Youngest age that can have an account (UK GDPR digital consent age). */
-export const MIN_AGE = 13;
+/**
+ * RevMate is for adults. People confirm it with a tick when they agree to the
+ * Terms; no date of birth is asked for or stored for new members.
+ */
+export const MIN_AGE = 18;
 
-/** Features that unlock with age. Enforced by the database (0037). */
+/**
+ * Legacy limits. They only still apply to an older account whose saved date
+ * of birth shows under 18; everyone else has confirmed they are an adult.
+ */
 export const AGE_LIMITS = {
   selling: 18,
   meets: 18,
@@ -72,18 +78,14 @@ export function useOldEnough(years: number): boolean {
   return age === null || age >= years;
 }
 
-export async function recordConsents(input: {
-  birthDate: string;
-  marketing: boolean;
-}): Promise<"ok" | "under_age"> {
-  const { data, error } = await supabase.rpc("record_consents", {
-    born: input.birthDate,
-    terms_version: TERMS_VERSION,
-    privacy_version: PRIVACY_VERSION,
-    marketing: input.marketing,
+/** Saves agreement to the current Terms and Privacy Policy (includes "I'm 18 or over"). */
+export async function acceptTerms(input: { marketing: boolean }): Promise<void> {
+  const { error } = await supabase.rpc("accept_terms", {
+    p_terms: TERMS_VERSION,
+    p_privacy: PRIVACY_VERSION,
+    p_marketing: input.marketing,
   });
   if (error) throw error;
-  return data === "under_age" ? "under_age" : "ok";
 }
 
 export async function setMarketingConsent(optIn: boolean) {
