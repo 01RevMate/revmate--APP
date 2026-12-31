@@ -4,6 +4,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Activity,
+  ArrowRight,
+  AudioLines,
+  ScanLine,
+  SlidersHorizontal,
   BadgeCheck,
   Phone,
   Star,
@@ -50,6 +55,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import "./diagnose.css";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuthModal } from "@/hooks/useAuthModal";
 import { CreatePostModal } from "@/components/CreatePostModal";
@@ -146,6 +152,17 @@ const OPTION_ICON: Record<string, [LucideIcon, string]> = {
   "context.recent_work": [Wrench, "bg-blue-500"],
   "context.neither": [Minus, "bg-neutral-500"],
   "sound.whistle": [Wind, "bg-sky-500"],
+  "when.cold_start": [Snowflake, "bg-sky-500"],
+  "when.startup": [Zap, "bg-amber-500"],
+  "when.idle": [Gauge, "bg-indigo-500"],
+  "when.revving": [Activity, "bg-violet-500"],
+  "when.accelerating": [TrendingUp, "bg-blue-500"],
+  "when.speed": [Car, "bg-slate-500"],
+  "when.braking": [CirclePause, "bg-rose-500"],
+  "severity.heavy_knock": [AlertTriangle, "bg-red-600"],
+  "severity.warning_power": [TriangleAlert, "bg-orange-500"],
+  "severity.brief": [Clock, "bg-slate-500"],
+  "severity.none": [CircleCheck, "bg-emerald-600"],
 };
 
 type Choice<T extends string> = {
@@ -281,9 +298,7 @@ const COMMON_LIGHTS = [
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-1.5 mt-6 px-4 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
-      {children}
-    </p>
+    <p className="mb-2 mt-6 text-[15px] font-semibold tracking-tight text-foreground">{children}</p>
   );
 }
 
@@ -294,16 +309,18 @@ function SectionNote({ children }: { children: ReactNode }) {
 /** A rounded group of rows with thin lines between them. */
 function Group({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-card">{children}</div>
+    <div className="divide-y divide-border/60 overflow-hidden rounded-[20px] bg-card shadow-sm ring-1 ring-border/40">
+      {children}
+    </div>
   );
 }
 
 const ROW =
-  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-muted/70";
+  "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-[background-color,transform] active:bg-muted/70 focus-visible:outline-2 focus-visible:outline-primary";
 
 /** A simple square-ish box: icon on top, short label underneath. */
 const BOX =
-  "flex min-h-[84px] flex-col items-start justify-between gap-2 rounded-2xl bg-card p-3.5 text-left transition-transform active:scale-[0.98] active:opacity-80";
+  "flex min-h-[84px] flex-col items-start justify-between gap-2 rounded-[20px] bg-card p-3.5 text-left shadow-sm ring-1 ring-border/50 transition-[transform,box-shadow] hover:shadow-md active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-primary";
 
 function Tile({ className, children }: { className: string; children: ReactNode }) {
   return (
@@ -322,6 +339,8 @@ function DiagnosePage() {
   const { open: openAuthModal } = useAuthModal();
   const aiEnabled = useAiDiagnosisEnabled();
   const [area, setArea] = useState<Area | null>(null);
+  const [vehicleOpen, setVehicleOpen] = useState(false);
+  const [entry, setEntry] = useState<"symptoms" | "describe">("symptoms");
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [car, setCar] = useState<CarChoice | null>(null);
   const [otherCar, setOtherCar] = useState(false);
@@ -371,6 +390,7 @@ function DiagnosePage() {
     () => (area && !current ? diagnose(area, answers) : null),
     [area, current, answers],
   );
+  const earlyDangers = area?.id === "noise" && current ? diagnose(area, answers).dangers : [];
 
   const { data: commonIssues } = useQuery({
     queryKey: ["common-issues", car?.make, car?.model],
@@ -416,6 +436,7 @@ function DiagnosePage() {
     setTyped("");
     setCodes([]);
     setReadNote(null);
+    setEntry("symptoms");
     clearResult();
     top();
   }
@@ -645,7 +666,8 @@ function DiagnosePage() {
   const carLabel = car?.make ? [car.year, car.make, car.model].filter(Boolean).join(" ") : null;
   const topSystem = ai?.causes[0]?.system ?? result?.causes[0]?.system ?? area?.system ?? "other";
   const systemName = topSystem === "other" ? null : issueSystemName(topSystem);
-  const unsure = ai ? !ai.confident : (result?.confidence ?? 0) < 50;
+  const unsure =
+    result?.area.id === "noise" || (ai ? !ai.confident : (result?.confidence ?? 0) < 50);
   const mechanicCategory = MECHANIC_CATEGORY[topSystem];
   const postBody =
     ai?.community_post?.trim() || (result ? helpPostText(result, carLabel, description) : "");
@@ -665,222 +687,329 @@ function DiagnosePage() {
   }
 
   return (
-    // iPhone settings look: light grey page with white groups (dark stays black).
-    <div className="min-h-dvh bg-neutral-100 dark:bg-background">
-      <main className="mx-auto max-w-xl px-4 pb-14 pt-3">
+    <div className="fault-finder min-h-dvh bg-background">
+      <main className="mx-auto max-w-xl px-4 pb-24 pt-4">
         {/* Navigation bar: large title on the start screen, compact inside the flow. */}
         {area ? (
-          <div className="sticky top-0 z-10 -mx-4 flex h-11 items-center bg-neutral-100/85 px-2 backdrop-blur dark:bg-background/85">
+          <div className="sticky top-0 z-10 -mx-4 flex h-14 items-center border-b border-border/50 bg-background/90 px-3 backdrop-blur-xl">
             <button
               type="button"
               onClick={back}
-              className="flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-[17px] text-primary"
+              className="flex min-h-11 items-center gap-0.5 rounded-full px-2 text-[15px] font-medium text-primary"
             >
               <ChevronLeft className="size-6" /> Back
             </button>
-            <p className="pointer-events-none absolute inset-x-24 truncate text-center text-[17px] font-semibold">
+            <p className="pointer-events-none absolute inset-x-24 truncate text-center text-[15px] font-semibold">
               {area.label}
             </p>
             <button
               type="button"
               onClick={reset}
-              className="ml-auto min-h-11 rounded-lg px-2 text-[17px] text-primary"
+              className="ml-auto min-h-11 rounded-full px-2 text-[14px] font-medium text-primary"
             >
               Start again
             </button>
           </div>
         ) : (
-          <>
-            <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-tight">
-              Fix a problem
+          <header className="fault-hero relative isolate overflow-hidden rounded-[25px] px-5 py-4 text-white shadow-lg">
+            <div className="fault-hero-orbit" aria-hidden />
+            <div className="relative flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">
+              <ScanLine className="size-4" /> RevMate diagnostics
+            </div>
+            <h1 className="relative mt-2 max-w-[15rem] text-[30px] font-bold leading-[1.1] tracking-tight">
+              Fault Finder
             </h1>
-            <p className="mt-1 text-[15px] text-muted-foreground">
-              Answer a few quick questions to find out what's wrong, how urgent it is and roughly
-              what it costs.
+            <p className="relative mt-2 max-w-[18rem] text-[14px] leading-relaxed text-white/80">
+              Narrow down a fault and what to do next.
             </p>
-          </>
+            <p className="relative mt-3 flex items-center gap-1.5 text-xs font-medium text-white/75">
+              <CircleCheck className="size-3.5" /> Free guide · no account needed
+            </p>
+          </header>
         )}
 
         {/* ---------- Start: car, powertrain, symptom ---------- */}
         {!area && (
           <>
-            <SectionLabel>Your car</SectionLabel>
-            <Group>
-              {myCars.map((c) => {
-                const active = !otherCar && car?.make === c.make && car?.model === c.model;
-                return (
-                  <button key={c.id} type="button" onClick={() => pickGarageCar(c)} className={ROW}>
-                    <Tile className="bg-blue-500">
-                      <Car className="size-[18px]" />
-                    </Tile>
-                    <span className="min-w-0 flex-1 truncate text-[17px]">
-                      {c.nickname || `${c.make} ${c.model}`}
-                    </span>
-                    {active && <Check className="size-5 text-primary" aria-label="Selected" />}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setOtherCar((v) => !v);
-                  if (!otherCar) {
-                    setCar(pickMake ? { make: pickMake, model: pickModel } : null);
-                    setPowertrain(
-                      pickMake && pickModel ? modelPowertrain(pickMake, pickModel) : null,
-                    );
-                  }
-                }}
-                className={ROW}
-              >
-                <Tile className="bg-neutral-400 dark:bg-neutral-600">
-                  <Search className="size-[18px]" />
-                </Tile>
-                <span className="flex-1 text-[17px]">
-                  {myCars.length ? "Another car" : "Choose a car (optional)"}
+            <button
+              type="button"
+              onClick={() => setVehicleOpen((v) => !v)}
+              aria-expanded={vehicleOpen}
+              className="mt-4 flex min-h-[62px] w-full items-center gap-3 rounded-2xl bg-card px-3 py-2.5 text-left shadow-sm ring-1 ring-border/50"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Car className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">
+                  {carLabel ?? "Choose your vehicle"}
                 </span>
-                {otherCar && car?.make ? (
-                  <Check className="size-5 text-primary" aria-label="Selected" />
-                ) : (
-                  <ChevronDown
-                    className={`size-5 text-muted-foreground transition-transform ${otherCar ? "rotate-180" : ""}`}
-                  />
-                )}
-              </button>
-              {otherCar && (
-                <div className="grid grid-cols-2 gap-2 px-4 py-3">
-                  <MakeSelect
-                    value={pickMake}
-                    onChange={(v) => {
-                      setPickMake(v);
-                      setPickModel("");
-                      setCar(v ? { make: v, model: "" } : null);
-                      setPowertrain(null);
+                <span className="block truncate text-xs text-muted-foreground">
+                  {powertrain ? POWERTRAIN_LABEL[powertrain] : "Optional · better results"}
+                  {gearbox ? " · " + GEARBOX_CHOICES.find((c) => c.id === gearbox)?.label : ""}
+                </span>
+              </span>
+              <SlidersHorizontal className="size-4 text-muted-foreground" />
+              <ChevronDown
+                className={`size-4 text-muted-foreground transition-transform ${vehicleOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+            {vehicleOpen && (
+              <div className="fault-step mt-3">
+                <Group>
+                  {myCars.map((c) => {
+                    const active = !otherCar && car?.make === c.make && car?.model === c.model;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => pickGarageCar(c)}
+                        className={ROW}
+                      >
+                        <Tile className="bg-blue-500">
+                          <Car className="size-[18px]" />
+                        </Tile>
+                        <span className="min-w-0 flex-1 truncate text-[17px]">
+                          {c.nickname || `${c.make} ${c.model}`}
+                        </span>
+                        {active && <Check className="size-5 text-primary" aria-label="Selected" />}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtherCar((v) => !v);
+                      if (!otherCar) {
+                        setCar(pickMake ? { make: pickMake, model: pickModel } : null);
+                        setPowertrain(
+                          pickMake && pickModel ? modelPowertrain(pickMake, pickModel) : null,
+                        );
+                      }
                     }}
-                  />
-                  {pickMake ? (
-                    <ModelSelect
-                      make={pickMake}
-                      value={pickModel}
-                      onChange={(v) => {
-                        setPickModel(v);
-                        setCar({ make: pickMake, model: v });
-                        setPowertrain(modelPowertrain(pickMake, v));
-                      }}
-                    />
-                  ) : (
-                    <div />
+                    className={ROW}
+                  >
+                    <Tile className="bg-neutral-400 dark:bg-neutral-600">
+                      <Search className="size-[18px]" />
+                    </Tile>
+                    <span className="flex-1 text-[17px]">
+                      {myCars.length ? "Another car" : "Choose a car (optional)"}
+                    </span>
+                    {otherCar && car?.make ? (
+                      <Check className="size-5 text-primary" aria-label="Selected" />
+                    ) : (
+                      <ChevronDown
+                        className={`size-5 text-muted-foreground transition-transform ${otherCar ? "rotate-180" : ""}`}
+                      />
+                    )}
+                  </button>
+                  {otherCar && (
+                    <div className="grid grid-cols-2 gap-2 px-4 py-3">
+                      <MakeSelect
+                        value={pickMake}
+                        onChange={(v) => {
+                          setPickMake(v);
+                          setPickModel("");
+                          setCar(v ? { make: v, model: "" } : null);
+                          setPowertrain(null);
+                        }}
+                      />
+                      {pickMake ? (
+                        <ModelSelect
+                          make={pickMake}
+                          value={pickModel}
+                          onChange={(v) => {
+                            setPickModel(v);
+                            setCar({ make: pickMake, model: v });
+                            setPowertrain(modelPowertrain(pickMake, v));
+                          }}
+                        />
+                      ) : (
+                        <div />
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
-            </Group>
+                </Group>
 
-            {powerKnown ? (
-              <p className="mt-1.5 px-4 text-[13px] text-muted-foreground">
-                {POWERTRAIN_LABEL[powertrain!]} ·{" "}
-                <button
-                  type="button"
-                  onClick={() => setEditPower(true)}
-                  className="font-medium text-primary"
-                >
-                  Change
-                </button>
-              </p>
-            ) : (
-              <>
-                <SectionLabel>What powers it?</SectionLabel>
-                <ChoiceTiles
-                  label="What powers it?"
-                  choices={FUEL_CHOICES}
-                  value={powertrain}
-                  onChange={setPowertrain}
-                  cols={4}
-                />
-                {car?.make && !powertrain ? (
-                  <p className="mt-1.5 px-4 text-[13px] font-medium text-amber-700 dark:text-amber-400">
-                    Pick one so the answers fit your car. Diesels have no spark plugs, and EVs have
-                    no engine.
+                {powerKnown ? (
+                  <p className="mt-1.5 px-4 text-[13px] text-muted-foreground">
+                    {POWERTRAIN_LABEL[powertrain!]} ·{" "}
+                    <button
+                      type="button"
+                      onClick={() => setEditPower(true)}
+                      className="font-medium text-primary"
+                    >
+                      Change
+                    </button>
                   </p>
                 ) : (
-                  <SectionNote>We skip questions that don't fit your car.</SectionNote>
-                )}
-              </>
-            )}
-
-            {powertrain !== "electric" && (
-              <>
-                <SectionLabel>Gearbox (optional)</SectionLabel>
-                <ChoiceTiles
-                  label="Gearbox"
-                  choices={GEARBOX_CHOICES}
-                  value={gearbox}
-                  onChange={setGearbox}
-                  cols={3}
-                />
-                <SectionNote>Not sure, or automatic but don't know the type? Skip it.</SectionNote>
-              </>
-            )}
-
-            <SectionLabel>Quickest: say what's wrong</SectionLabel>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                readTyped(typed);
-              }}
-              className="rounded-2xl bg-card p-3"
-            >
-              <div className="mb-2 flex items-center gap-2.5 px-1">
-                <Tile className="bg-primary">
-                  <MessageSquareText className="size-[18px]" />
-                </Tile>
-                <span className="text-[15px] font-semibold leading-tight">
-                  Type it like you'd tell a mate, or paste a fault code
-                </span>
-              </div>
-              <textarea
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                maxLength={600}
-                rows={2}
-                aria-label="Describe the problem or type a fault code"
-                placeholder="e.g. parking brake light on and it beeps, or P0420"
-                className="w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[16px] shadow-none! outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!typed.trim()}
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
-              >
-                <Search className="size-4" /> Find it
-              </button>
-            </form>
-            <SectionNote>
-              Nothing is posted. We'll skip the questions it already answers.
-            </SectionNote>
-            {readNote && (
-              <p className="mt-2 rounded-xl bg-amber-100 px-4 py-3 text-[15px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-                {readNote}
-              </p>
-            )}
-            {codes.length > 0 && <CodeCards codes={codes} powertrain={powertrain} />}
-
-            <SectionLabel>Or pick what's happening</SectionLabel>
-            <div className="grid grid-cols-2 gap-2">
-              {areasFor(powertrain).map((a) => (
-                <button key={a.id} type="button" onClick={() => startArea(a.id)} className={BOX}>
-                  <Tile className={AREA_TILE[a.id] ?? "bg-blue-500"}>
-                    {a.id === "warning_light" ? (
-                      <DashIcon symbol="engine" plain className="size-[22px]" />
+                  <>
+                    <SectionLabel>What powers it?</SectionLabel>
+                    <ChoiceTiles
+                      label="What powers it?"
+                      choices={FUEL_CHOICES}
+                      value={powertrain}
+                      onChange={setPowertrain}
+                      cols={4}
+                    />
+                    {car?.make && !powertrain ? (
+                      <p className="mt-1.5 px-4 text-[13px] font-medium text-amber-700 dark:text-amber-400">
+                        Pick one so the answers fit your car. Diesels have no spark plugs, and EVs
+                        have no engine.
+                      </p>
                     ) : (
-                      <EmojiIcon emoji={a.emoji} className="size-[18px]" />
+                      <SectionNote>We skip questions that don't fit your car.</SectionNote>
                     )}
-                  </Tile>
-                  <span className="text-[15px] font-semibold leading-tight">{a.label}</span>
-                </button>
-              ))}
-            </div>
+                  </>
+                )}
 
-            <SectionLabel>Other owners</SectionLabel>
+                {powertrain !== "electric" && (
+                  <>
+                    <SectionLabel>Gearbox (optional)</SectionLabel>
+                    <ChoiceTiles
+                      label="Gearbox"
+                      choices={GEARBOX_CHOICES}
+                      value={gearbox}
+                      onChange={setGearbox}
+                      cols={3}
+                    />
+                    <SectionNote>
+                      Not sure, or automatic but don't know the type? Skip it.
+                    </SectionNote>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setVehicleOpen(false)}
+                  className="mt-3 min-h-11 w-full rounded-xl bg-primary/10 text-sm font-semibold text-primary"
+                >
+                  Done
+                </button>
+              </div>
+            )}
+            <div className="mb-3 mt-5 flex items-center justify-between">
+              <h2 className="text-[19px] font-bold tracking-tight">What's happening?</h2>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                Step 1
+              </span>
+            </div>
+            <div
+              className="mb-4 grid grid-cols-2 gap-1 rounded-[16px] bg-muted p-1"
+              role="group"
+              aria-label="Choose how to diagnose"
+            >
+              <button
+                type="button"
+                aria-pressed={entry === "symptoms"}
+                onClick={() => setEntry("symptoms")}
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold transition-colors ${entry === "symptoms" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}
+              >
+                <ScanLine className="size-4" /> Pick a symptom
+              </button>
+              <button
+                type="button"
+                aria-pressed={entry === "describe"}
+                onClick={() => setEntry("describe")}
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold transition-colors ${entry === "describe" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`}
+              >
+                <MessageSquareText className="size-4" /> Describe it / code
+              </button>
+            </div>
+            {entry === "describe" && (
+              <div key="describe" className="fault-step">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    readTyped(typed);
+                  }}
+                  className="rounded-[22px] bg-card p-4 shadow-sm ring-1 ring-border/50"
+                >
+                  <div className="mb-2 flex items-center gap-2.5 px-1">
+                    <Tile className="bg-primary">
+                      <MessageSquareText className="size-[18px]" />
+                    </Tile>
+                    <span className="text-[15px] font-semibold leading-tight">
+                      Describe it or enter a fault code
+                    </span>
+                  </div>
+                  <textarea
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    maxLength={600}
+                    rows={3}
+                    aria-label="Describe the problem or type a fault code"
+                    placeholder="e.g. A knocking sound when I start the engine, then when idling…"
+                    className="w-full resize-none rounded-2xl bg-muted/70 px-3 py-3 text-[16px] shadow-none! outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!typed.trim()}
+                    className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    Start diagnosis <ArrowRight className="size-4" />
+                  </button>
+                </form>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Your description stays on this device unless you choose AI or share it.
+                </p>
+                {readNote && (
+                  <p className="mt-2 rounded-xl bg-amber-100 px-4 py-3 text-[15px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+                    {readNote}
+                  </p>
+                )}
+                {codes.length > 0 && <CodeCards codes={codes} powertrain={powertrain} />}
+              </div>
+            )}
+            {entry === "symptoms" && (
+              <div key="symptoms" className="fault-step">
+                <div className="grid grid-cols-2 gap-3">
+                  {areasFor(powertrain)
+                    .slice()
+                    .sort((a, b) => {
+                      const order = [
+                        "noise",
+                        "warning_light",
+                        "wont_start",
+                        "driving",
+                        "leak",
+                        "smoke",
+                        "overheating",
+                        "electrical",
+                        "gearbox",
+                        "brakes",
+                      ];
+                      return order.indexOf(a.id) - order.indexOf(b.id);
+                    })
+                    .map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => startArea(a.id)}
+                        className="group flex min-h-[98px] flex-col items-start gap-1.5 rounded-[19px] bg-card p-3 text-left shadow-sm ring-1 ring-border/50 transition-[transform,box-shadow] hover:shadow-md active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        <div className="flex w-full items-center justify-between">
+                          <Tile className={AREA_TILE[a.id] ?? "bg-blue-500"}>
+                            {a.id === "warning_light" ? (
+                              <DashIcon symbol="engine" plain className="size-[22px]" />
+                            ) : a.id === "noise" ? (
+                              <AudioLines className="size-[18px]" />
+                            ) : (
+                              <EmojiIcon emoji={a.emoji} className="size-[18px]" />
+                            )}
+                          </Tile>
+                          <ChevronRight className="size-4 text-muted-foreground/50" />
+                        </div>
+                        <span className="text-[15px] font-semibold leading-tight">{a.label}</span>
+                        <span className="text-[11px] leading-tight text-muted-foreground">
+                          {a.blurb}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+            <SectionLabel>Other ways to get help</SectionLabel>
             <div className="grid grid-cols-2 gap-2">
               <Link to="/issues" className={BOX}>
                 <Tile className="bg-emerald-500">
@@ -902,19 +1031,30 @@ function DiagnosePage() {
 
         {/* ---------- One question at a time ---------- */}
         {area && current && (
-          <section className="mt-3">
-            <div className="flex gap-1" aria-hidden>
-              {remaining.map((q, i) => (
-                <span
-                  key={q.id}
-                  className={`h-1 flex-1 rounded-full ${i < step ? "bg-primary" : "bg-muted"}`}
-                />
-              ))}
+          <section key={current.id} className="fault-step mt-5">
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <ScanLine className="size-4 text-primary" /> Narrowing it down
+              </span>
+              <span aria-live="polite">
+                Question {step} of {remaining.length}
+              </span>
             </div>
-            <p className="mt-3 text-[13px] font-medium text-muted-foreground">
-              Question {step} of {remaining.length}
-            </p>
-            <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-tight">
+            <div
+              role="progressbar"
+              aria-label="Diagnosis progress"
+              aria-valuenow={step}
+              aria-valuemin={0}
+              aria-valuemax={remaining.length}
+              className="h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="fault-progress h-full rounded-full bg-primary"
+                style={{ width: `${(step / remaining.length) * 100}%` }}
+              />
+            </div>
+            {earlyDangers.length > 0 && <DoNow urgency="stop" dangers={earlyDangers} />}
+            <h2 className="mt-6 text-[29px] font-bold leading-tight tracking-tight">
               {current.text}
             </h2>
             {current.help && (
@@ -952,6 +1092,41 @@ function DiagnosePage() {
               <Group>
                 {current.options
                   .filter((o) => !lightGrid.includes(o))
+                  .sort((a, b) => {
+                    if (area.id !== "noise" || current.id !== "when") return 0;
+                    const sound = answers.find((x) => x.questionId === "sound")?.optionId;
+                    const stationary = ["knock", "clunk", "squeal", "rattle", "tick"].includes(
+                      sound ?? "",
+                    );
+                    const order = stationary
+                      ? [
+                          "cold_start",
+                          "startup",
+                          "idle",
+                          "revving",
+                          "accelerating",
+                          "speed",
+                          "turning",
+                          "bumps",
+                          "braking",
+                          "low_speed",
+                          "not_sure",
+                        ]
+                      : [
+                          "accelerating",
+                          "speed",
+                          "low_speed",
+                          "turning",
+                          "braking",
+                          "bumps",
+                          "idle",
+                          "revving",
+                          "cold_start",
+                          "startup",
+                          "not_sure",
+                        ];
+                    return order.indexOf(a.id) - order.indexOf(b.id);
+                  })
                   .map((o) => (
                     <button
                       key={o.id}
@@ -978,13 +1153,12 @@ function DiagnosePage() {
 
         {/* ---------- Result ---------- */}
         {result && (
-          <section className="mt-3">
-            {doNow && !result.needClue && (
-              <DoNow urgency={doNow} dangers={dangers} firstCheck={causes[0]?.check ?? null} />
-            )}
-            {result.needClue && dangers.length > 0 && (
-              <DoNow urgency="stop" dangers={dangers} firstCheck={null} />
-            )}
+          <section className="fault-step mt-5">
+            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <CircleCheck className="size-5 text-primary" /> Your diagnosis guide
+            </div>
+            {doNow && !result.needClue && <DoNow urgency={doNow} dangers={dangers} />}
+            {result.needClue && dangers.length > 0 && <DoNow urgency="stop" dangers={dangers} />}
 
             {ai?.next_question ? (
               <>
@@ -1369,7 +1543,7 @@ function TopCause({
   car: CarChoice | null;
 }) {
   return (
-    <article className="rounded-2xl bg-card p-5">
+    <article className="rounded-[24px] bg-card p-5 shadow-sm ring-1 ring-border/50">
       <p className="flex items-center gap-1.5 text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
         {ai && <Sparkles className="size-3.5 text-violet-500" />}
         {unsure ? "One possibility" : "Fits your answers best"}
@@ -1384,7 +1558,8 @@ function TopCause({
           {URGENCY_SHORT[cause.urgency]}
         </span>
         <span className="rounded-full bg-muted px-2.5 py-1 font-medium">
-          Typically {cause.cost}
+          {cause.cost.startsWith("£") ? "Typically " : ""}
+          {cause.cost}
         </span>
       </div>
       <p className="mt-4 text-[15px] leading-relaxed">{cause.explain}</p>
@@ -1431,7 +1606,8 @@ function OtherCause({
               {URGENCY_SHORT[cause.urgency]}
             </span>
             <span className="rounded-full bg-muted px-2.5 py-1 font-medium">
-              Typically {cause.cost}
+              {cause.cost.startsWith("£") ? "Typically " : ""}
+              {cause.cost}
             </span>
           </div>
           <p className="mt-3 text-[15px] leading-relaxed">{cause.explain}</p>
@@ -1503,32 +1679,20 @@ const DO_NOW: Record<Urgency, { title: string; body: string; box: string }> = {
   },
   soon: {
     title: "Book it in soon",
-    body: "Usually OK to drive gently to a garage. If anything gets worse, stop when it's safe.",
+    body: "Arrange a garage check. This guide cannot confirm that the car is safe to drive. If anything gets worse, stop when safe.",
     box: "bg-amber-400 text-black",
   },
   monitor: {
     title: "Keep an eye on it",
-    body: "Nothing here says stop. If it changes or a warning comes on, check again.",
+    body: "No stop warning was identified from your answers. That is not a safety clearance; if the problem changes, get it checked.",
     box: "bg-emerald-600 text-white",
   },
 };
 
 /** What to do now. Comes from the safety rules first; nothing can make it less urgent. */
-function DoNow({
-  urgency,
-  dangers,
-  firstCheck,
-}: {
-  urgency: Urgency;
-  dangers: string[];
-  firstCheck: string | null;
-}) {
+function DoNow({ urgency, dangers }: { urgency: Urgency; dangers: string[] }) {
   const d = DO_NOW[urgency];
-  const lines = dangers.length
-    ? dangers
-    : urgency === "stop" && firstCheck
-      ? [firstCheck]
-      : [d.body];
+  const lines = dangers.length ? dangers : [d.body];
   return (
     <div className={`mb-4 flex gap-3 rounded-2xl p-4 ${d.box}`}>
       {urgency === "monitor" ? (

@@ -155,10 +155,8 @@ const ANSWER_RULES: Record<string, Record<string, Rule[]>> = {
     sound: [
       [/\b(squeal(ing)?|squeak(ing)?|screech(ing)?)\b/i, "squeal"],
       [/\bgrind(ing|s)?\b|\bscrap(e|ing)\b/i, "grind"],
-      [
-        /\bknock(ing|s)?\b|\bclunk(ing|s)?\b|\bbang(ing|s)?\b|\bclick(ing|s)? (when|on|at full lock|turning)\b/i,
-        "knock",
-      ],
+      [/\bknock(ing|s)?\b|\bbang(ing|s)?\b/i, "knock"],
+      [/\b(clunk(ing|s)?|click(ing|s)?)\b/i, "clunk"],
       [/\brattl(e|ing|es)\b/i, "rattle"],
       [/\b(turbo|whistl(e|es|ing)|whoosh(ing)?|siren|spool(ing)?)\b/i, "whistle"],
       [/\b(whin(e|ing|es))\b/i, "whine"],
@@ -169,10 +167,26 @@ const ANSWER_RULES: Record<string, Record<string, Rule[]>> = {
       [/\b(brak(e|es|ing)|when i stop|slowing down)\b/i, "braking"],
       [/\b(turn(ing|s)?|full lock|corner(ing|s)?|steering|parking)\b/i, "turning"],
       [/\b(bumps?|potholes?|speed humps?|rough roads?)\b/i, "bumps"],
-      [/\b(cold start|first start|when cold|in the morning|start-?up)\b/i, "cold_start"],
+      [/\b(cold start|first start|when cold|in the morning)\b/i, "cold_start"],
+      [/\b(at idle|while idling|idling|on idle|idle|tickover|tick-over)\b/i, "idle"],
+      [
+        /\b(on start|on startup|start-?up|when (i |you )?start(s|ing)?( it| the (car|engine))?|on ignition|shut(ting)? (it )?off|switch(ing)? off)\b/i,
+        "startup",
+      ],
+      [/\b(accelerat(e|es|ing|ion)|under load|put my foot down|pulling away)\b/i, "accelerating"],
       [/\b(at speed|motorway|\d{2} ?mph|faster i go|gets louder)\b/i, "speed"],
-      [/\b(rev(s|ving)?|accelerat(e|ing))\b/i, "revving"],
+      [
+        /\b(rev(s|ving)?|engine speed|rpm)\b.{0,35}\b(parked|stationary|in neutral)\b|\b(parked|stationary|in neutral)\b.{0,35}\b(rev(s|ving)?|engine speed|rpm)\b/i,
+        "revving",
+      ],
       [/\b(low speed|slow speed|walking pace)\b/i, "low_speed"],
+    ],
+    severity: [
+      [/\b(red oil pressure (light|warning)|oil pressure warning while running)\b/i, "oil_warning"],
+      [
+        /\b(heavy|persistent|severe|loud|worsening) (engine )?(knock(ing)?|clunk(ing)?)\b|\bknock(ing)?\b.{0,22}\b(getting worse|won't stop|does not stop|persistent)\b/i,
+        "heavy_knock",
+      ],
     ],
     where: [
       [/\b(wheel|corner)\b/i, "wheel"],
@@ -395,7 +409,17 @@ export function readDescription(
     for (const q of area.questions) {
       if (answers.some((a) => a.questionId === q.id)) continue;
       const fromCode = codes.find((c) => c.start?.area === area!.id)?.start?.answers[q.id];
-      const hit = (rules[q.id] ?? []).find(([re]) => re.test(t))?.[1] ?? fromCode;
+      const matchText =
+        area.id === "noise" && q.id === "where" ? t.replace(/\bsteering wheel\b/gi, "steering") : t;
+      const matches = (rules[q.id] ?? []).filter(([re]) => re.test(matchText));
+      // A noise described in multiple situations, or with negation, is ambiguous.
+      // Leave timing for the driver to choose rather than silently picking one.
+      const ambiguousNoiseAnswer =
+        area.id === "noise" &&
+        ["when", "sound", "severity", "where"].includes(q.id) &&
+        (new Set(matches.map(([, id]) => id)).size > 1 ||
+          /\b(not|never|doesn't|does not|isn't|is not|no longer)\b/i.test(t));
+      const hit = ambiguousNoiseAnswer ? undefined : (matches[0]?.[1] ?? fromCode);
       const opt = hit ? q.options.find((o) => o.id === hit) : undefined;
       if (!opt) continue;
       answers.push({ questionId: q.id, optionId: opt.id });

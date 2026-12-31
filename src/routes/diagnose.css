@@ -1,0 +1,54 @@
+/* Scoped motion and decorative treatment. No layout shifts or infinite animation. */
+.fault-finder .fault-hero {
+  background: linear-gradient(118deg, #101827 0%, #172d43 62%, #234e65 100%);
+}
+.fault-finder .fault-hero-orbit {
+  position: absolute;
+  z-index: -1;
+  top: -30px;
+  right: -65px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(161, 216, 238, 0.17);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 18px rgba(161, 216, 238, 0.06),
+    0 0 0 38px rgba(161, 216, 238, 0.04),
+    inset 0 0 48px rgba(79, 174, 216, 0.12);
+  transform: rotate(-22deg);
+}
+.fault-finder .fault-step {
+  animation: fault-enter 230ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+.fault-finder .fault-progress {
+  transform-origin: left;
+  animation: fault-progress-in 300ms ease-out both;
+}
+@keyframes fault-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fault-progress-in {
+  from {
+    opacity: 0.5;
+    transform: scaleX(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fault-finder *,
+  .fault-finder *::before,
+  .fault-finder *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

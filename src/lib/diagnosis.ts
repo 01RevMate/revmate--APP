@@ -1009,6 +1009,7 @@ export const AREAS: Area[] = [
     emoji: "🔊",
     blurb: "Squeals, knocks, grinding or rattles",
     system: "suspension",
+    clue: "Tell us the sound, whether the car was stationary or moving, and whether it is new or getting worse.",
     causes: [
       {
         id: "brake_pads",
@@ -1030,7 +1031,7 @@ export const AREAS: Area[] = [
         explain:
           "A clicking or knocking when turning at low speed, especially on full lock, is the classic CV joint sign.",
         check:
-          "Turn full lock in a car park and drive slowly in a circle. Look for a split rubber boot behind the wheel.",
+          "Tell the garage if the clicking happens on turns. Have the driveshaft and rubber boots inspected.",
         prior: 1,
       },
       {
@@ -1045,6 +1046,32 @@ export const AREAS: Area[] = [
         prior: 2,
       },
       {
+        id: "engine_knock",
+        fits: ICE,
+        name: "Possible engine mechanical or lubrication fault",
+        system: "engine",
+        urgency: "stop",
+        cost: "Inspection needed before quoting",
+        explain:
+          "A new knock from a running engine is different from a belt squeal. Several mechanical, lubrication and combustion faults can sound similar. The description alone cannot identify the part.",
+        check:
+          "If the knock is heavy, persistent or new, switch off when safely parked and arrange professional inspection. Don't run or rev the engine to reproduce it.",
+        prior: 0,
+      },
+      {
+        id: "start_clunk",
+        fits: ICE,
+        name: "Possible starter, mount or drivetrain movement",
+        system: "engine",
+        urgency: "soon",
+        cost: "Inspection needed before quoting",
+        explain:
+          "A single clunk as an engine starts or shuts off can have a different cause from a continuous rhythmic engine knock. A description is not enough to confirm which component.",
+        check:
+          "Tell the garage whether it was a single clunk or continued while running. Do not repeat a concerning noise to test it.",
+        prior: 0,
+      },
+      {
         id: "aux_belt",
         fits: ICE,
         name: "Slipping auxiliary (fan) belt",
@@ -1054,7 +1081,7 @@ export const AREAS: Area[] = [
         explain:
           "A squeal on cold starts or when revving is often the belt that drives the alternator and air-con.",
         check:
-          "Look at the belt for cracks or shine. The squeal may get worse with lights and air-con on.",
+          "Have the belt and pulleys inspected with the engine off. Do not reach near moving belts.",
         prior: 1.5,
       },
       {
@@ -1065,7 +1092,8 @@ export const AREAS: Area[] = [
         cost: "£120–£300",
         explain:
           "A droning or roaring hum that rises with speed and changes when you steer left or right.",
-        check: "Does the noise change when you weave gently at speed? That points to a bearing.",
+        check:
+          "Tell the garage whether the noise changed with road speed or on normal bends. Do not deliberately swerve to test it.",
         prior: 1,
       },
       {
@@ -1088,7 +1116,8 @@ export const AREAS: Area[] = [
         cost: "£500–£1,500",
         explain:
           "A rattle for a few seconds on a cold start can be a stretched timing chain. If it fails, the engine can be badly damaged.",
-        check: "Listen right after a cold start. Get it checked before it gets worse.",
+        check:
+          "Describe the cold-start rattle to a garage. Avoid repeated starts to reproduce a concerning noise.",
         prior: 0.5,
       },
       {
@@ -1099,7 +1128,8 @@ export const AREAS: Area[] = [
         urgency: "soon",
         cost: "£10–£400",
         explain: "A ticking from the top of the engine that speeds up with revs.",
-        check: "Check the oil level first; topping up often quietens it.",
+        check:
+          "With the vehicle safely parked and engine off, follow the handbook for checking oil level. A warning or persistent noise needs professional inspection.",
         prior: 1,
       },
       {
@@ -1156,77 +1186,165 @@ export const AREAS: Area[] = [
       {
         id: "sound",
         text: "What does it sound like?",
+        key: true,
+        help: "Choose the closest sound. A deep knock is not the same as a high-pitched squeal.",
         options: [
           {
             id: "squeal",
             label: "Squeal or screech",
             emoji: "📢",
-            weights: { brake_pads: 3, aux_belt: 3 },
+            weights: { brake_pads: 3, aux_belt: 6 },
+            excludes: ["engine_knock", "start_clunk", "timing_chain"],
           },
           {
             id: "grind",
             label: "Grinding",
             emoji: "⚙️",
             weights: { brake_pads: 5, wheel_bearing: 1 },
+            excludes: ["aux_belt"],
           },
           {
             id: "knock",
-            label: "Knock, clunk or click",
+            label: "Deep or rhythmic knock",
             emoji: "🔨",
-            weights: { suspension: 3, cv_joint: 3 },
+            weights: { engine_knock: 5, suspension: 3, cv_joint: 3 },
+            excludes: ["aux_belt", "turbo_noise", "ev_sound", "heat_shield"],
+          },
+          {
+            id: "clunk",
+            label: "Single clunk or click",
+            emoji: "🔧",
+            weights: { start_clunk: 4, suspension: 4, cv_joint: 4 },
+            excludes: ["aux_belt", "turbo_noise", "ev_sound"],
           },
           {
             id: "rattle",
             label: "Rattle",
             emoji: "🥫",
-            weights: { heat_shield: 4, timing_chain: 2 },
+            weights: { heat_shield: 4, timing_chain: 4 },
+            excludes: ["aux_belt"],
           },
           {
             id: "hum",
             label: "Hum, drone or roar",
             emoji: "🐝",
             weights: { wheel_bearing: 5, gearbox_whine: 1, ev_motor: 3 },
+            excludes: ["aux_belt", "engine_knock", "timing_chain"],
           },
           {
             id: "whine",
             label: "Whine",
             emoji: "🎵",
-            weights: { gearbox_whine: 4, aux_belt: 1, turbo_noise: 2 },
+            weights: { gearbox_whine: 4, turbo_noise: 2 },
+            excludes: ["aux_belt", "engine_knock"],
           },
           {
             id: "whistle",
             fits: ICE,
-            label: "Whistle, whoosh or siren as I accelerate",
+            label: "Whistle, whoosh or siren",
             emoji: "🌬️",
             weights: { turbo_noise: 7 },
+            excludes: ["aux_belt", "engine_knock", "timing_chain"],
           },
-          { id: "tick", fits: ICE, label: "Ticking", emoji: "⏱️", weights: { low_oil_tick: 5 } },
+          {
+            id: "tick",
+            fits: ICE,
+            label: "Ticking or tapping",
+            emoji: "⏱️",
+            weights: { low_oil_tick: 5 },
+            excludes: ["aux_belt"],
+          },
           NOT_SURE,
         ],
       },
       {
         id: "when",
-        text: "When does it happen?",
+        text: "When do you hear it?",
+        help: "Think about what you already noticed. Don't start, rev or drive the car just to test a noise.",
         options: [
-          { id: "braking", label: "When braking", weights: { brake_pads: 6 } },
-          { id: "turning", label: "When turning", weights: { cv_joint: 5, wheel_bearing: 1 } },
-          { id: "bumps", label: "Over bumps", weights: { suspension: 5, heat_shield: 2 } },
+          {
+            id: "braking",
+            label: "When braking",
+            weights: { brake_pads: 6 },
+            excludes: ["start_clunk"],
+          },
+          {
+            id: "turning",
+            label: "When turning",
+            weights: { cv_joint: 5, wheel_bearing: 1 },
+            excludes: ["start_clunk"],
+          },
+          {
+            id: "bumps",
+            label: "Over bumps",
+            weights: { suspension: 5, heat_shield: 2 },
+            excludes: ["start_clunk"],
+          },
           {
             id: "cold_start",
             fits: ICE,
-            label: "Just after a cold start",
-            weights: { timing_chain: 4, aux_belt: 3, low_oil_tick: 1 },
+            label: "Cold start / first few seconds",
+            weights: {
+              timing_chain: 5,
+              aux_belt: 2,
+              low_oil_tick: 2,
+              engine_knock: 3,
+              start_clunk: 2,
+            },
+            excludes: ["wheel_bearing", "cv_joint", "suspension", "brake_pads", "ev_sound"],
+          },
+          {
+            id: "startup",
+            fits: ICE,
+            label: "Starting or switching off",
+            weights: { start_clunk: 5, engine_knock: 3, timing_chain: 2, aux_belt: 1 },
+            excludes: ["wheel_bearing", "cv_joint", "suspension", "brake_pads", "ev_sound"],
+          },
+          {
+            id: "idle",
+            fits: ICE,
+            label: "Idling while parked",
+            weights: { engine_knock: 5, low_oil_tick: 3, timing_chain: 2, heat_shield: 2 },
+            excludes: [
+              "wheel_bearing",
+              "cv_joint",
+              "suspension",
+              "brake_pads",
+              "ev_sound",
+              "start_clunk",
+            ],
           },
           {
             id: "speed",
             label: "At speed, getting louder",
             weights: { wheel_bearing: 4, gearbox_whine: 2, ev_motor: 3 },
+            excludes: ["start_clunk"],
           },
           {
             id: "revving",
             fits: ICE,
-            label: "When revving or accelerating",
-            weights: { aux_belt: 2, heat_shield: 2, low_oil_tick: 2, turbo_noise: 2 },
+            label: "Revving while stationary",
+            weights: {
+              aux_belt: 2,
+              heat_shield: 2,
+              low_oil_tick: 2,
+              engine_knock: 4,
+              turbo_noise: 1,
+            },
+            excludes: [
+              "wheel_bearing",
+              "cv_joint",
+              "suspension",
+              "brake_pads",
+              "ev_sound",
+              "start_clunk",
+            ],
+          },
+          {
+            id: "accelerating",
+            label: "Accelerating / under load",
+            weights: { turbo_noise: 5, engine_knock: 2, gearbox_whine: 2, ev_motor: 2 },
+            excludes: ["start_clunk"],
           },
           {
             id: "low_speed",
@@ -1250,7 +1368,14 @@ export const AREAS: Area[] = [
             id: "engine_bay",
             fits: ICE,
             label: "The engine",
-            weights: { aux_belt: 2, timing_chain: 2, low_oil_tick: 2, turbo_noise: 1 },
+            weights: {
+              aux_belt: 1,
+              timing_chain: 2,
+              low_oil_tick: 2,
+              turbo_noise: 1,
+              engine_knock: 2,
+              start_clunk: 1,
+            },
           },
           { id: "underneath", label: "Underneath", weights: { heat_shield: 3, gearbox_whine: 1 } },
           {
@@ -1259,6 +1384,35 @@ export const AREAS: Area[] = [
             label: "Front, under the bonnet",
             weights: { ev_motor: 3, gearbox_whine: 1 },
           },
+          NOT_SURE,
+        ],
+      },
+      {
+        id: "severity",
+        text: "Any of these warning signs?",
+        help: "Select the most serious one you've already noticed. If you're unsure, don't assume it's safe.",
+        options: [
+          {
+            id: "oil_warning",
+            fits: ICE,
+            label: "Red oil pressure warning while running",
+            dash: "oil",
+            danger:
+              "Stop safely and switch off the engine. Do not restart until the oil-pressure fault is checked.",
+          },
+          {
+            id: "heavy_knock",
+            label: "Heavy, persistent or suddenly worse knocking",
+            danger:
+              "Stop safely, switch off and arrange professional help. Don't continue driving or reproduce the noise.",
+          },
+          {
+            id: "warning_power",
+            label: "Warning light, smoke, overheating or loss of power",
+            danger: "Stop when safe and get professional advice before continuing.",
+          },
+          { id: "brief", label: "Brief noise, then it goes away", weights: { start_clunk: 1 } },
+          { id: "none", label: "None of these" },
           NOT_SURE,
         ],
       },
@@ -2985,6 +3139,21 @@ export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
     for (const p of picks) if (p.opt.danger) dangers.push(p.opt.danger);
     if (picks.some((p) => p.opt.danger)) urgency = "stop";
   }
+  const noiseSound = area.id === "noise" ? picks.find((p) => p.q.id === "sound")?.opt.id : null;
+  const noiseWhen = area.id === "noise" ? picks.find((p) => p.q.id === "when")?.opt.id : null;
+  const noiseWhere = area.id === "noise" ? picks.find((p) => p.q.id === "where")?.opt.id : null;
+  const engineKnockPossible =
+    noiseSound === "knock" &&
+    area.causes.some((c) => c.id === "engine_knock") &&
+    (noiseWhere === "engine_bay" ||
+      (["cold_start", "startup", "idle", "revving"].includes(noiseWhen ?? "") &&
+        noiseWhere !== "wheel"));
+  if (engineKnockPossible) {
+    dangers.push(
+      "A new engine knock can be serious. Stop safely and switch off; arrange an inspection before driving or restarting.",
+    );
+    urgency = "stop";
+  }
 
   // 2. Rule out what the answers make impossible.
   const out = new Set(picks.flatMap((p) => p.opt.excludes ?? []));
@@ -2994,7 +3163,24 @@ export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
     else if (q.narrows && opt.weights && Object.keys(opt.weights).length)
       keeps.push(new Set([...Object.keys(opt.weights), ...(opt.also ?? []), "info_light"]));
   }
-  const allowed = (id: string) => !out.has(id) && keeps.every((k) => k.has(id));
+  // A generic location or timing alone cannot establish a belt, timing chain or engine knock.
+  const soundSpecific: Record<string, string[]> = {
+    aux_belt: ["squeal"],
+    timing_chain: ["rattle"],
+    engine_knock: ["knock"],
+    start_clunk: ["clunk"],
+    low_oil_tick: ["tick", "rattle"],
+    turbo_noise: ["whistle", "whine"],
+  };
+  const allowed = (id: string) =>
+    !out.has(id) &&
+    keeps.every((k) => k.has(id)) &&
+    (area.id !== "noise" || !soundSpecific[id] || soundSpecific[id]!.includes(noiseSound ?? "")) &&
+    !(id === "engine_knock" && noiseWhere === "wheel") &&
+    !(
+      engineKnockPossible &&
+      ["suspension", "cv_joint", "wheel_bearing", "brake_pads", "gearbox_whine"].includes(id)
+    );
 
   // 3. Score what's left.
   const scores = new Map(area.causes.map((c) => [c.id, c.prior ?? 1]));
@@ -3022,7 +3208,16 @@ export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
   const strongClue = picks.some(
     (p) => !p.q.key && Math.max(0, ...Object.values(p.opt.weights ?? {})) >= 3,
   );
-  const needClue = !onlyPick && (informative === 0 || (keyUnsure && !strongClue));
+  const needClue =
+    !onlyPick &&
+    (informative === 0 ||
+      (keyUnsure && !strongClue) ||
+      (area.id === "noise" &&
+        (!noiseSound ||
+          noiseSound === NOT_SURE.id ||
+          !noiseWhen ||
+          noiseWhen === NOT_SURE.id ||
+          !ranked.some((r) => r.score > 0 && why.has(r.cause.id)))));
 
   const top = needClue ? [] : ranked.slice(0, 3).filter((r) => r.score > 0 && why.has(r.cause.id));
   const causes = top.map((r) => ({
@@ -3034,6 +3229,10 @@ export function diagnose(area: Area, answers: Answer[]): DiagnosisResult {
   const share = causes[0]?.likelihood ?? 0;
   const confidence = tied ? 0 : Math.round(share * Math.min(1, 0.5 + informative * 0.25));
   urgency = worse(urgency, causes[0]?.urgency ?? null);
+  // Equal evidence must not hide a dangerous alternative merely because it was listed second.
+  if (tied)
+    for (const r of top.filter((r) => r.score === top[0]!.score))
+      urgency = worse(urgency, r.cause.urgency);
   return { area, causes, confidence, dangers, answeredText, urgency, needClue, tied };
 }
 
