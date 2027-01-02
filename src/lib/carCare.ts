@@ -1,3 +1,4 @@
+import { allDayDates, calendarLines, escapeCalendarText } from "@/lib/calendarText";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -50,11 +51,10 @@ export async function saveCarDates(
 }
 
 /** An all-day calendar event, so the date sits in the phone's calendar too. */
-export function reminderCalendarFile(title: string, isoDate: string): string {
-  const day = isoDate.replace(/-/g, "");
-  const next = new Date(`${isoDate}T12:00:00`);
-  next.setDate(next.getDate() + 1);
-  const end = next.toISOString().slice(0, 10).replace(/-/g, "");
+export function reminderCalendarFile(title: string, isoDate: string): string | null {
+  const dates=allDayDates(isoDate);
+  if(!dates)return null;
+  const safeTitle=escapeCalendarText(title);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -62,16 +62,16 @@ export function reminderCalendarFile(title: string, isoDate: string): string {
     "BEGIN:VEVENT",
     `UID:${crypto.randomUUID()}@revmate`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
-    `DTSTART;VALUE=DATE:${day}`,
-    `DTEND;VALUE=DATE:${end}`,
-    `SUMMARY:${title.replace(/[,;\\]/g, " ")}`,
+    `DTSTART;VALUE=DATE:${dates.day}`,
+    `DTEND;VALUE=DATE:${dates.end}`,
+    `SUMMARY:${safeTitle}`,
     "BEGIN:VALARM",
     "TRIGGER:-P7D",
     "ACTION:DISPLAY",
-    `DESCRIPTION:${title.replace(/[,;\\]/g, " ")}`,
+    `DESCRIPTION:${safeTitle}`,
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
   ];
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`;
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarLines(lines))}`;
 }

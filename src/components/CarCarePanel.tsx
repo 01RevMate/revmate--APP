@@ -100,10 +100,12 @@ export function CarCarePanel({
         </label>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        We'll remind you 30, 7 and 1 day before anything's due.
+        In-app reminders are designed for 30, 7 and 1 day before a due date. You can also add a date to your phone's calendar.
       </p>
       <ul className="mt-3 space-y-3">
-        {rows.map((row) => (
+        {rows.map((row) => {
+          const calendar = row.value ? reminderCalendarFile(`${name} ${row.label} due`, row.value) : null;
+          return (
           <li key={row.key} className="rounded-lg border border-border p-3">
             <div className="flex flex-wrap items-center gap-2">
               <row.icon className="size-5 text-muted-foreground" strokeWidth={1.75} />
@@ -138,9 +140,9 @@ export function CarCarePanel({
                   {link.text} <ExternalLink className="size-3" />
                 </a>
               ))}
-              {row.value && (
+              {calendar && (
                 <a
-                  href={reminderCalendarFile(`${name} ${row.label} due`, row.value)}
+                  href={calendar}
                   download={`${row.label.toLowerCase().replace(/ /g, "-")}-due.ics`}
                   className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
@@ -149,7 +151,7 @@ export function CarCarePanel({
               )}
             </div>
           </li>
-        ))}
+        );})}
       </ul>
       {!car.mot_due && !car.tax_due && (
         <p className="mt-3 text-xs text-muted-foreground">

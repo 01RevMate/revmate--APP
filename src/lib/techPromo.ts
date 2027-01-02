@@ -20,7 +20,7 @@ export function techGroupPost(target:string,makeValue:unknown,channel:PromoChann
   const url=promoUrl(techPromoPath(target,make),channel);
   const link=channel==="instagram"||channel==="tiktok"?"Link in bio (or the story link)":url;
   const body=target==="costs"
-    ?`For anyone comparing ${make?make+" ":""}cars or wondering what a journey costs: RevMate has a free fuel and charging cost calculator. Enter your real MPG or miles/kWh, price and mileage; compare two cars and see the monthly and annual energy cost. No sign-up needed. What MPG or efficiency are you actually getting?`
+    ?`For anyone comparing ${make?make+" ":""}cars or wondering what a journey costs: RevMate has a free fuel and charging cost calculator. Enter your real MPG or miles/kWh, price and mileage; compare two cars and see the monthly and annual energy cost, or split a road-trip cost between people. No sign-up needed. What MPG or efficiency are you actually getting?`
     :resource
       ?`For anyone looking into ${resource.title}: we've put the original source, documented compatibility and limitations together on RevMate. Free to read. Has anyone tried it on their exact model and year? Share what worked (or didn't). Check the publisher before buying or installing.`
       :`Handy for ${make?make+" owners":"car owners"}: RevMate has free vehicle tech resources, app and source-project reviews, compatibility checklists, plus a free fuel and charging calculator. No sign-up needed to browse. What other tools have actually helped with your car?`;

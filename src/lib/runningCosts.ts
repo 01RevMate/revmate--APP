@@ -19,3 +19,14 @@ export function calculateEnergyCost(input: CostInputs, distance: string, annualM
   const perMile = unitPerMile * price / 100;
   return {perMile, journey:perMile*miles, annual:perMile*yearlyMiles, monthly:perMile*yearlyMiles/12, units:unitPerMile*miles};
 }
+
+/** Split the rounded penny total, so shares sum to the displayed estimate. */
+export type JourneySplit = {totalPence:number;lowPence:number;highPence:number;lowCount:number;highCount:number};
+export function splitJourneyCost(total: number, people: string): JourneySplit | null {
+  const count=boundedNumber(people,1,20);
+  if(count===null||!Number.isInteger(count)||!Number.isFinite(total)||total<0)return null;
+  const totalPence=Math.round((total+Number.EPSILON)*100);
+  if(!Number.isSafeInteger(totalPence))return null;
+  const lowPence=Math.floor(totalPence/count),highCount=totalPence%count;
+  return {totalPence,lowPence,highPence:lowPence+(highCount?1:0),lowCount:count-highCount,highCount};
+}

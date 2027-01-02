@@ -5,6 +5,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
+  Calculator,
   Camera,
   CalendarDays,
   CalendarPlus,
@@ -158,13 +159,15 @@ function MeetPage() {
   }
 
   function downloadCalendar() {
-    const blob = new Blob([meetCalendarFile(meet!, pageUrl)], { type: "text/calendar" });
+    let contents: string;
+    try { contents = meetCalendarFile(meet!); } catch { toast.error("Could not export this meet date."); return; }
+    const blob = new Blob([contents], { type: "text/calendar" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `${meet!.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -254,7 +257,7 @@ function MeetPage() {
           )}
           {myStatus && !meet.cancelled_at && !finished && (
             <p className="-mt-2 text-xs text-muted-foreground">
-              We'll remind you the day before. Tap again to change your mind.
+              Look for a reminder in RevMate the day before. Tap again to change your mind.
             </p>
           )}
 
@@ -276,6 +279,7 @@ function MeetPage() {
               <CalendarPlus className="size-3.5" />
               Add to calendar
             </button>
+            {!meet.cancelled_at && !finished && <Link to="/tech" search={{tool:"running-costs"}} className="flex min-h-11 items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-accent"><Calculator className="size-3.5" aria-hidden/>Plan journey costs</Link>}
             <button
               type="button"
               onClick={handleShare}

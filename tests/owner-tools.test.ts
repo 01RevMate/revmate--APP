@@ -46,3 +46,14 @@ describe("group promotion",()=>{
   expect(techGroupPost("nbt-aacp","BMW","facebook").text).toContain("Check the publisher");
  });
 });
+
+import {splitJourneyCost} from "../src/lib/runningCosts";
+test("equal trip split validates people; no division by zero or non-integer",()=>{
+ expect(splitJourneyCost(27.28,"4")).toEqual({totalPence:2728,lowPence:682,highPence:682,lowCount:4,highCount:0});
+ expect(splitJourneyCost(12.50,"4")).toEqual({totalPence:1250,lowPence:312,highPence:313,lowCount:2,highCount:2});
+ for(let n=1;n<=20;n++){const split=splitJourneyCost(15.15,String(n))!;expect(split.lowCount*split.lowPence+split.highCount*split.highPence).toBe(split.totalPence);expect(split.lowCount+split.highCount).toBe(n);}
+ expect(splitJourneyCost(0,"1")?.totalPence).toBe(0);
+ for(const v of ["0","21","-1","1.5","NaN",""])expect(splitJourneyCost(10,v)).toBeNull();
+ expect(splitJourneyCost(Infinity,"2")).toBeNull();
+ expect(splitJourneyCost(-5,"2")).toBeNull();
+});

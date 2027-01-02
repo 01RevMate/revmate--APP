@@ -1,3 +1,5 @@
+import { calendarLines, escapeCalendarText } from "@/lib/calendarText";
+import { PRIMARY_ORIGIN } from "@/lib/siteDomains";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -152,7 +154,9 @@ export function mapsEmbedUrl(meet: Pick<CarMeet, "location_name" | "address">) {
 }
 
 /** An .ics file so people can drop the meet into their phone calendar. */
-export function meetCalendarFile(meet: CarMeet, url: string): string {
+export function meetCalendarFile(meet: CarMeet): string {
+  if (!/^[a-z0-9-]{1,80}$/i.test(meet.id)) throw new Error("Invalid meet identifier");
+  const url = new URL("/meets/" + encodeURIComponent(meet.id), PRIMARY_ORIGIN).toString();
   const stamp = (iso: string) =>
     new Date(iso)
       .toISOString()
@@ -160,13 +164,13 @@ export function meetCalendarFile(meet: CarMeet, url: string): string {
       .replace(/\.\d{3}/, "");
   const end =
     meet.ends_at ?? new Date(new Date(meet.starts_at).getTime() + 3 * 60 * 60 * 1000).toISOString();
-  const escape = (text: string) => text.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-  return [
+  const escape = escapeCalendarText;
+  return calendarLines([
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//RevMate//Car Meets//EN",
     "BEGIN:VEVENT",
-    `UID:${meet.id}@revmate`,
+    `UID:${encodeURIComponent(meet.id)}@revmate`,
     `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(meet.starts_at)}`,
     `DTEND:${stamp(end)}`,
@@ -176,5 +180,5 @@ export function meetCalendarFile(meet: CarMeet, url: string): string {
     `URL:${url}`,
     "END:VEVENT",
     "END:VCALENDAR",
-  ].join("\r\n");
+  ]);
 }

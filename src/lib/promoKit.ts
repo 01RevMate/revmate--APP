@@ -267,7 +267,7 @@ export const PROMO_POSTS: PromoPost[] = [
     group: "Tech & owner tools",
     title: "Free running-cost comparison",
     linkId: "tech-costs",
-    text: "What does your car actually cost in fuel or charging? RevMate has a free calculator. Enter your own prices and efficiency, compare two cars and see the cost per journey, month and year. No sign-up needed.\n\n{link}",
+    text: "What does your car actually cost in fuel or charging? RevMate has a free calculator. Enter your own prices and efficiency, compare two cars and see the cost per journey, month and year, or split the journey cost between friends. No sign-up needed.\n\n{link}",
   },
   {
     id: "showcase-post",
