@@ -5,6 +5,7 @@ import { BATTLES_ENABLED } from "@/lib/features";
 import {
   Home,
   Stethoscope,
+  BookOpen,
   Car,
   Warehouse,
   Users,
@@ -145,6 +146,7 @@ export function Sidebar() {
         <NavLink to="/" icon={Home} label="Home" collapsed={collapsed} exact />
         <NavLink to="/cars" icon={Car} label="Browse Cars" collapsed={collapsed} />
         <NavLink to="/essentials" icon={Wrench} label="Essentials" collapsed={collapsed} />
+        <NavLink to="/tech" icon={BookOpen} label="Tech & resources" collapsed={collapsed} />
         <NavLink
           to="/ev-chargers/community"
           icon={CommunityChargerMark as unknown as typeof Home}

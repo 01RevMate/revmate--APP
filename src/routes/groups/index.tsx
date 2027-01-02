@@ -31,8 +31,10 @@ import { useMinSkeleton } from "@/hooks/useMinSkeleton";
 
 export const Route = createFileRoute("/groups/")({
   // ?create=true opens the new-group form (used by revmate.co.uk/go/groups).
-  validateSearch: (search: Record<string, unknown>): { create?: true } =>
-    search["create"] === true || search["create"] === "true" ? { create: true } : {},
+  validateSearch: (search: Record<string, unknown>): { create?: true; q?: string } => ({
+    ...(search["create"] === true || search["create"] === "true" ? { create: true as const } : {}),
+    ...(typeof search["q"] === "string" && search["q"].trim() ? { q: search["q"].trim().slice(0,80) } : {}),
+  }),
   head: () =>
     seo({
       title: "Car clubs & owners groups — RevMate",
@@ -49,10 +51,11 @@ function GroupsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const [search, setSearch] = useState("");
+  const { create, q } = Route.useSearch();
+  const [search, setSearch] = useState(q ?? "");
+  useEffect(() => { setSearch(q ?? ""); }, [q]);
   const [tab, setTab] = useState("discover");
   const [creating, setCreating] = useState(false);
-  const { create } = Route.useSearch();
   // Arrived from a "Start a group" link: open the form once they're signed in.
   useEffect(() => {
     if (create && user) setCreating(true);

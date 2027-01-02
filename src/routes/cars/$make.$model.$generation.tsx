@@ -1,6 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, ThumbsDown, Users } from "lucide-react";
+import { normaliseResourceMake } from "@/lib/techResources";
+import { BookOpen } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { carLabel, engineOptions, fetchCarBySlug, fetchCarFaults, yearRange } from "@/lib/cars";
 import { loadForSsr } from "@/lib/ssrLoad";
@@ -128,6 +130,8 @@ function CarPage() {
           Source
         </a>
       )}
+
+      <Link to="/tech" search={normaliseResourceMake(car.make)?{make:normaliseResourceMake(car.make)!}:{}} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold text-primary"><BookOpen className="size-4" aria-hidden /> Tech & resources for your car</Link>
 
       <Section title="Specs">
         <dl className="grid gap-2 text-sm sm:grid-cols-2">

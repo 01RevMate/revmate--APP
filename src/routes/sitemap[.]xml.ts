@@ -4,6 +4,7 @@ import { absoluteUrl, pickShareImage } from "@/lib/seo";
 import { carPath, type Car } from "@/lib/cars";
 import { looseRpc } from "@/lib/publicProfiles";
 import { fetchForSalePaths } from "@/lib/makeModelPages";
+import { TECH_RESOURCES } from "@/lib/techResources";
 
 // Pages anyone can open without an account: static pages, every live
 // listing (with photos, for Google Images), car research pages, upcoming
@@ -16,6 +17,8 @@ const STATIC_PAGES: { path: string; changefreq: string; priority: string }[] = [
   { path: "/cars", changefreq: "weekly", priority: "0.8" },
   { path: "/issues", changefreq: "daily", priority: "0.7" },
   { path: "/diagnose", changefreq: "weekly", priority: "0.8" },
+  { path: "/tech", changefreq: "weekly", priority: "0.7" },
+  ...TECH_RESOURCES.map(resource => ({path: "/tech/" + resource.id, changefreq: "monthly", priority: "0.6"})),
   { path: "/shops", changefreq: "daily", priority: "0.6" },
   { path: "/meets", changefreq: "daily", priority: "0.7" },
   { path: "/ev-chargers", changefreq: "weekly", priority: "0.7" },

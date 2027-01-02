@@ -47,6 +47,7 @@ type LinkTarget =
         | "/ev-help"
         | "/ask"
         | "/cars"
+        | "/tech"
         | "/garage"
         | "/meets"
         | "/issues"
@@ -396,6 +397,7 @@ export function EssentialsHome() {
         <PersonaliseEssentials preferences={preferences} onSave={save} />
       </div>
       <FoundingSpotsBanner />
+      <Link to="/tech" className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm hover:bg-accent/40"><AppIcon icon={BookOpen} colour="bg-[#5856d6]" size="lg" /><span className="min-w-0 flex-1"><span className="block font-semibold">Tech & resources</span><span className="block text-sm text-muted-foreground">Apps, repositories, upgrades and trusted information</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link>
       {(ownsEv
         ? ["community", ...preferences.sections.filter((id) => id !== "community")]
         : preferences.sections

@@ -82,6 +82,8 @@ import { Route as ShopsNewRouteImport } from './routes/shops/new'
 import { Route as StoreIndexRouteImport } from './routes/store/index'
 import { Route as StoreSlugRouteImport } from './routes/store/$slug'
 import { Route as TagsTagRouteImport } from './routes/tags.$tag'
+import { Route as TechIndexRouteImport } from './routes/tech/index'
+import { Route as TechResourceIdRouteImport } from './routes/tech/$resourceId'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as BusinessesBusinessIdBadgeDotsvgRouteImport } from './routes/businesses/$businessId_.badge[.]svg'
 import { Route as CarsForSaleMakeIndexRouteImport } from './routes/cars-for-sale.$make.index'
@@ -456,6 +458,16 @@ const TagsTagRoute = TagsTagRouteImport.update({
   path: '/tags/$tag',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TechIndexRoute = TechIndexRouteImport.update({
+  id: '/tech/',
+  path: '/tech/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TechResourceIdRoute = TechResourceIdRouteImport.update({
+  id: '/tech/$resourceId',
+  path: '/tech/$resourceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -561,6 +573,7 @@ export interface FileRoutesByFullPath {
   '/shops/new': typeof ShopsNewRoute
   '/store/$slug': typeof StoreSlugRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/tech/$resourceId': typeof TechResourceIdRoute
   '/u/$username': typeof UUsernameRoute
   '/businesses/': typeof BusinessesIndexRoute
   '/cars/': typeof CarsIndexRoute
@@ -569,6 +582,7 @@ export interface FileRoutesByFullPath {
   '/meets/': typeof MeetsIndexRoute
   '/shops/': typeof ShopsIndexRoute
   '/store/': typeof StoreIndexRoute
+  '/tech/': typeof TechIndexRoute
   '/businesses/$businessId/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
   '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId/edit': typeof MarketplaceListingIdEditRoute
@@ -643,6 +657,7 @@ export interface FileRoutesByTo {
   '/shops/new': typeof ShopsNewRoute
   '/store/$slug': typeof StoreSlugRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/tech/$resourceId': typeof TechResourceIdRoute
   '/u/$username': typeof UUsernameRoute
   '/businesses': typeof BusinessesIndexRoute
   '/cars': typeof CarsIndexRoute
@@ -651,6 +666,7 @@ export interface FileRoutesByTo {
   '/meets': typeof MeetsIndexRoute
   '/shops': typeof ShopsIndexRoute
   '/store': typeof StoreIndexRoute
+  '/tech': typeof TechIndexRoute
   '/businesses/$businessId/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
   '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId/edit': typeof MarketplaceListingIdEditRoute
@@ -726,6 +742,7 @@ export interface FileRoutesById {
   '/shops/new': typeof ShopsNewRoute
   '/store/$slug': typeof StoreSlugRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/tech/$resourceId': typeof TechResourceIdRoute
   '/u/$username': typeof UUsernameRoute
   '/businesses/': typeof BusinessesIndexRoute
   '/cars/': typeof CarsIndexRoute
@@ -734,6 +751,7 @@ export interface FileRoutesById {
   '/meets/': typeof MeetsIndexRoute
   '/shops/': typeof ShopsIndexRoute
   '/store/': typeof StoreIndexRoute
+  '/tech/': typeof TechIndexRoute
   '/businesses/$businessId_/badge.svg': typeof BusinessesBusinessIdBadgeDotsvgRoute
   '/cars-for-sale/$make/$model': typeof CarsForSaleMakeModelRoute
   '/marketplace/$listingId_/edit': typeof MarketplaceListingIdEditRoute
@@ -810,6 +828,7 @@ export interface FileRouteTypes {
     | '/shops/new'
     | '/store/$slug'
     | '/tags/$tag'
+    | '/tech/$resourceId'
     | '/u/$username'
     | '/businesses/'
     | '/cars/'
@@ -818,6 +837,7 @@ export interface FileRouteTypes {
     | '/meets/'
     | '/shops/'
     | '/store/'
+    | '/tech/'
     | '/businesses/$businessId/badge.svg'
     | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId/edit'
@@ -892,6 +912,7 @@ export interface FileRouteTypes {
     | '/shops/new'
     | '/store/$slug'
     | '/tags/$tag'
+    | '/tech/$resourceId'
     | '/u/$username'
     | '/businesses'
     | '/cars'
@@ -900,6 +921,7 @@ export interface FileRouteTypes {
     | '/meets'
     | '/shops'
     | '/store'
+    | '/tech'
     | '/businesses/$businessId/badge.svg'
     | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId/edit'
@@ -974,6 +996,7 @@ export interface FileRouteTypes {
     | '/shops/new'
     | '/store/$slug'
     | '/tags/$tag'
+    | '/tech/$resourceId'
     | '/u/$username'
     | '/businesses/'
     | '/cars/'
@@ -982,6 +1005,7 @@ export interface FileRouteTypes {
     | '/meets/'
     | '/shops/'
     | '/store/'
+    | '/tech/'
     | '/businesses/$businessId_/badge.svg'
     | '/cars-for-sale/$make/$model'
     | '/marketplace/$listingId_/edit'
@@ -1054,6 +1078,7 @@ export interface RootRouteChildren {
   ShopsNewRoute: typeof ShopsNewRoute
   StoreSlugRoute: typeof StoreSlugRoute
   TagsTagRoute: typeof TagsTagRoute
+  TechResourceIdRoute: typeof TechResourceIdRoute
   UUsernameRoute: typeof UUsernameRoute
   BusinessesIndexRoute: typeof BusinessesIndexRoute
   CarsIndexRoute: typeof CarsIndexRoute
@@ -1062,6 +1087,7 @@ export interface RootRouteChildren {
   MeetsIndexRoute: typeof MeetsIndexRoute
   ShopsIndexRoute: typeof ShopsIndexRoute
   StoreIndexRoute: typeof StoreIndexRoute
+  TechIndexRoute: typeof TechIndexRoute
   BusinessesBusinessIdBadgeDotsvgRoute: typeof BusinessesBusinessIdBadgeDotsvgRoute
   CarsForSaleMakeModelRoute: typeof CarsForSaleMakeModelRoute
   MarketplaceListingIdEditRoute: typeof MarketplaceListingIdEditRoute
@@ -1583,6 +1609,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TagsTagRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tech/': {
+      id: '/tech/'
+      path: '/tech'
+      fullPath: '/tech/'
+      preLoaderRoute: typeof TechIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tech/$resourceId': {
+      id: '/tech/$resourceId'
+      path: '/tech/$resourceId'
+      fullPath: '/tech/$resourceId'
+      preLoaderRoute: typeof TechResourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -1723,6 +1763,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopsNewRoute: ShopsNewRoute,
   StoreSlugRoute: StoreSlugRoute,
   TagsTagRoute: TagsTagRoute,
+  TechResourceIdRoute: TechResourceIdRoute,
   UUsernameRoute: UUsernameRoute,
   BusinessesIndexRoute: BusinessesIndexRoute,
   CarsIndexRoute: CarsIndexRoute,
@@ -1731,6 +1772,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeetsIndexRoute: MeetsIndexRoute,
   ShopsIndexRoute: ShopsIndexRoute,
   StoreIndexRoute: StoreIndexRoute,
+  TechIndexRoute: TechIndexRoute,
   BusinessesBusinessIdBadgeDotsvgRoute: BusinessesBusinessIdBadgeDotsvgRoute,
   CarsForSaleMakeModelRoute: CarsForSaleMakeModelRoute,
   MarketplaceListingIdEditRoute: MarketplaceListingIdEditRoute,

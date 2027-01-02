@@ -152,6 +152,7 @@ const AREA_NAMES: Record<string, string> = {
   groups: "Groups",
   "fix-a-problem": "Fix a problem",
   ev: "EV & charging",
+  tech: "Tech & resources",
   landing: "Campaign page",
   challenge: "Challenge page",
   invite: "Invite link",

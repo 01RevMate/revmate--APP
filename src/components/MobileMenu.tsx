@@ -14,6 +14,7 @@ import {
   Menu,
   Home,
   Stethoscope,
+  BookOpen,
   Car,
   Users,
   Settings,
@@ -192,6 +193,7 @@ export function MobileMenu() {
             <MenuLink to="/revs" icon={Clapperboard} label="Revs" onNavigate={close} />
             <MenuLink to="/ask" icon={Stethoscope} label="Ask for help" onNavigate={close} />
             <MenuLink to="/cars" icon={Car} label="Car specs & faults" onNavigate={close} />
+            <MenuLink to="/tech" icon={BookOpen} label="Tech & resources" onNavigate={close} />
             <MenuLink
               to="/businesses"
               icon={Building2}

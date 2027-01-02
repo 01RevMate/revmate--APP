@@ -40,6 +40,8 @@ export function pageArea(pathname: string): string {
     case "diagnose":
     case "ask":
       return "fix-a-problem";
+    case "tech":
+      return "tech";
     case "ev-chargers":
     case "ev-help":
       return "ev";
