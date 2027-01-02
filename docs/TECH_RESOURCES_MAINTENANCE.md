@@ -53,3 +53,14 @@ Campaign names are derived from known resource IDs or makes only. Never encode
 private group names, owner inputs, vehicle registrations, member IDs or enquiry
 contents in URLs or campaign labels. Track visits/signups with existing consent
 and attribution only; never imply clicks are actual tool use. Do not auto-post.
+
+## Build planner assets and boundaries
+The three generic side-profile SVG body paths, wheel spokes, accents and colour
+palette are original artwork authored for RevMate in BuildPlanner.tsx. No brand
+marks, model meshes, stock images or third-party assets used; no external API.
+The 2D concept is illustrative only, never a real vehicle or a fitment/safety
+guide. Do not claim true 3D or actual sizing. Share code is a versioned allowlist
+of design choices only; no budget data, plates, identity, photos or location.
+Optional budget inputs remain in local component state and can be copied only by
+explicit user action; they are not quotes or saved garage records. Admin links
+use existing channel/campaign attribution, excluding design and cost data.

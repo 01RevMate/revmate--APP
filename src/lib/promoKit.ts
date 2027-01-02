@@ -123,6 +123,13 @@ export const PROMO_LINKS: PromoLink[] = [
     image: "/og-tech.png",
   },
   {
+    id: "tech-build",
+    label: "Free car build planner",
+    hint: "Original 2D concept and personal budget",
+    path: "/tech?tool=build-planner",
+    image: "/og-tech.png",
+  },
+  {
     id: "join",
     label: "Join RevMate",
     hint: "Sign-up page",
@@ -321,7 +328,8 @@ export type AdDestinationId =
   | "breaking"
   | "bio"
   | "tech"
-  | "tech-costs";
+  | "tech-costs"
+  | "tech-build";
 
 export type AdDestination = {
   id: AdDestinationId;
@@ -395,6 +403,13 @@ export const AD_DESTINATIONS: AdDestination[] = [
     hint: "Fuel and charging energy costs",
     group: "Free owner tools",
     path: "/tech?tool=running-costs",
+  },
+  {
+    id: "tech-build",
+    label: "Free build planner",
+    hint: "Visual concepts and budget estimates",
+    group: "Free owner tools",
+    path: "/tech?tool=build-planner",
   },
   {
     id: "bio",
