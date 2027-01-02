@@ -1,3 +1,4 @@
+import {findTechResource,normaliseResourceMake} from "@/lib/techResources";
 // The campaign name a ?via= share link is reported under in Admin → Marketing.
 // Pure, so Admin → Promote can show exactly what a link will count as.
 //   /marketplace?type=car&swaps=true → browse-swaps
@@ -26,6 +27,15 @@ export function linkCampaign(pathname: string, search: URLSearchParams): string 
       if (yes("swaps")) return "browse-swaps";
       if (yes("sale")) return "browse-sale";
       if (yes("breaking")) return "browse-breaking";
+    }
+  }
+  if (parts[0] === "tech") {
+    if (parts.length === 2 && findTechResource(parts[1])) return clean("tech-"+parts[1]) ?? "tech";
+    if (parts.length === 1) {
+      const make=normaliseResourceMake(search.get("make"));
+      const slug=make?.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+      const prefix=search.get("tool")==="running-costs"?"tech-costs":"tech";
+      return slug?clean(prefix+"-"+slug)??prefix:prefix;
     }
   }
   // Challenge links: /c/stancesunday → ch-stancesunday

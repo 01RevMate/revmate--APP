@@ -89,6 +89,10 @@ describe("ad links", () => {
       "swap-free/instagram": "https://revmate.co.uk/swap-free?via=ig",
       "breaking/tiktok": "https://revmate.co.uk/go/breaking?via=tt",
       "breaking/instagram": "https://revmate.co.uk/go/breaking?via=ig",
+      "tech/tiktok": "https://revmate.co.uk/tech?via=tt",
+      "tech/instagram": "https://revmate.co.uk/tech?via=ig",
+      "tech-costs/tiktok": "https://revmate.co.uk/tech?tool=running-costs&via=tt",
+      "tech-costs/instagram": "https://revmate.co.uk/tech?tool=running-costs&via=ig",
       "bio/tiktok": "https://revmate.co.uk/go/tiktok",
       "bio/instagram": "https://revmate.co.uk?via=ig",
     });

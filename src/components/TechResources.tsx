@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Code2, ExternalLink, Globe2, Info, PlugZap, Search, Share2, Smartphone, Wrench, Scale, Handshake, Stethoscope, ListChecks, CarFront, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Code2, ExternalLink, Globe2, Info, PlugZap, Search, Share2, Smartphone, Wrench, Scale, Handshake, Stethoscope, ListChecks, CarFront, Calculator, Fuel, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { filterTechResources, RESOURCE_CATEGORIES, RESOURCE_MAKES, TECH_RESOURCES, techResourceUrl, getFitmentChecklist, toggleComparison, type ResourceCategory, type TechResource } from "@/lib/techResources";
@@ -68,6 +68,7 @@ export function TechResourcesHome({initialMake="all"}:{initialMake?:string}) {
       <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-primary">RevMate • Discover</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Tech & resources</h1><p className="mt-1 text-sm text-muted-foreground">Find the right tech for your car.</p></div>
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Globe2 className="size-6" aria-hidden/></span>
     </header>
+    <Link to="/tech" search={{tool:"running-costs",...(make!=="all"?{make}:{})}} className="mt-4 flex min-h-16 items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 p-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Calculator className="size-5" aria-hidden/></span><span className="min-w-0 flex-1"><span className="block font-semibold">Free fuel & charging cost calculator</span><span className="block text-xs text-muted-foreground">Compare two cars · per journey, month and year</span></span><ChevronRight className="size-5 shrink-0 text-primary" aria-hidden/></Link>
     <section aria-label="Find a resource" className="mt-4">
       <div className="flex gap-2">
         <label className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3">
@@ -82,12 +83,14 @@ export function TechResourcesHome({initialMake="all"}:{initialMake?:string}) {
       </div>
     </section>
     <section aria-label="RevMate tools" className="mt-5"><div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">Built-in tools</h2><span className="text-xs text-muted-foreground">Use RevMate</span></div>
-      <div className="mt-2 grid grid-cols-3 divide-x divide-border rounded-xl border border-border bg-card">
-        <Link to="/diagnose" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold hover:bg-accent/40"><Stethoscope className="size-5 text-primary" aria-hidden/>Fault Finder</Link>
-        <Link to="/ev-chargers" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold hover:bg-accent/40"><PlugZap className="size-5 text-primary" aria-hidden/>EV chargers</Link>
-        <Link to="/businesses" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold hover:bg-accent/40"><Wrench className="size-5 text-primary" aria-hidden/>Specialists</Link>
+      <div className="mt-2 grid grid-cols-2 gap-px overflow-hidden bg-border sm:grid-cols-4 rounded-xl border border-border bg-card">
+        <Link to="/diagnose" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold bg-card hover:bg-accent/40"><Stethoscope className="size-5 text-primary" aria-hidden/>Fault Finder</Link>
+        <Link to="/fuel-prices" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold bg-card hover:bg-accent/40"><Fuel className="size-5 text-primary" aria-hidden/>Fuel prices</Link>
+        <Link to="/ev-chargers" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold bg-card hover:bg-accent/40"><PlugZap className="size-5 text-primary" aria-hidden/>EV chargers</Link>
+        <Link to="/businesses" className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center text-xs font-semibold bg-card hover:bg-accent/40"><Wrench className="size-5 text-primary" aria-hidden/>Specialists</Link>
       </div>
     </section>
+    <Link to="/tech/$resourceId" params={{resourceId:"mot-history"}} className="mt-2 flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold"><span className="flex min-w-0 items-center gap-2"><BookOpen className="size-4 shrink-0 text-primary" aria-hidden/>Official MOT & recall checks</span><ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden/></Link>
     <Collaboration onClick={()=>setFeedback("collaboration")}/>
     {comparing&&<div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-card px-3 py-1"><span className="text-sm font-semibold">{compare.length}/3 selected</span><button aria-expanded={showCompare} type="button" className="min-h-11 text-sm font-semibold text-primary" onClick={()=>setShowCompare(v=>!v)}>{showCompare?"Hide comparison":"View comparison"}</button></div>}
     {showCompare&&<div id="tech-comparison" className="scroll-mt-24"><Comparison ids={compare} onRemove={id=>setCompare(prev=>prev.filter(x=>x!==id))} onClear={()=>{setCompare([]);setShowCompare(false)}}/></div>}

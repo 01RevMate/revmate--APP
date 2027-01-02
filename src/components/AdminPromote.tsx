@@ -7,6 +7,7 @@ import { AdminTopInviters } from "@/components/AdminTopInviters";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminShareAdverts } from "@/components/AdminShareAdverts";
+import { AdminTechPromote } from "@/components/AdminTechPromote";
 import { AdminAdLinks } from "@/components/AdminAdLinks";
 import {
   cleanUrl,
@@ -116,6 +117,8 @@ export function AdminPromote() {
           </button>
         </div>
       )}
+
+      <AdminTechPromote channel={channel} copied={copied} onCopy={copyAndMark} onShare={shareText} />
 
       <div>
         <h3 className="font-semibold">Links to post</h3>

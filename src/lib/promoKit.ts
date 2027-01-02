@@ -109,6 +109,20 @@ export const PROMO_LINKS: PromoLink[] = [
     image: "/og-diagnose.png",
   },
   {
+    id: "tech",
+    label: "Tech & free owner tools",
+    hint: "Apps, code projects, support and compatibility",
+    path: "/tech",
+    image: "/og-tech.png",
+  },
+  {
+    id: "tech-costs",
+    label: "Free fuel & charging calculator",
+    hint: "Compare two cars using your own prices",
+    path: "/tech?tool=running-costs",
+    image: "/og-tech.png",
+  },
+  {
     id: "join",
     label: "Join RevMate",
     hint: "Sign-up page",
@@ -249,6 +263,13 @@ export const PROMO_POSTS: PromoPost[] = [
     text: "If your car's playing up, describe the problem on RevMate and it gives you the likely causes and what to check first: {link}",
   },
   {
+    id: "tech-free-tools",
+    group: "Tech & owner tools",
+    title: "Free running-cost comparison",
+    linkId: "tech-costs",
+    text: "What does your car actually cost in fuel or charging? RevMate has a free calculator. Enter your own prices and efficiency, compare two cars and see the cost per journey, month and year. No sign-up needed.\n\n{link}",
+  },
+  {
     id: "showcase-post",
     group: "Community",
     title: "Show off your car",
@@ -298,13 +319,15 @@ export type AdDestinationId =
   | "sell-free"
   | "swap-free"
   | "breaking"
-  | "bio";
+  | "bio"
+  | "tech"
+  | "tech-costs";
 
 export type AdDestination = {
   id: AdDestinationId;
   label: string;
   hint: string;
-  group: "Browse" | "Create a listing" | "General";
+  group: "Browse" | "Create a listing" | "Free owner tools" | "General";
   /** Where it opens (one-car picks a live advert instead). */
   path: string | null;
 };
@@ -358,6 +381,20 @@ export const AD_DESTINATIONS: AdDestination[] = [
     hint: "The /go/breaking page",
     group: "Create a listing",
     path: "/go/breaking",
+  },
+  {
+    id: "tech",
+    label: "Car tech & resources",
+    hint: "Apps, developer projects and owner tools",
+    group: "Free owner tools",
+    path: "/tech",
+  },
+  {
+    id: "tech-costs",
+    label: "Free cost calculator",
+    hint: "Fuel and charging energy costs",
+    group: "Free owner tools",
+    path: "/tech?tool=running-costs",
   },
   {
     id: "bio",

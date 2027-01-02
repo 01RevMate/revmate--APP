@@ -37,3 +37,19 @@ feedback channel; the enquiry is labelled, not public, and no external party is
 contacted. Submission does not confer endorsement, paid placement, or a partner
 badge. Only publish an agreed collaboration after the developer confirms it and
 RevMate approves disclosure; use genuine reciprocal links and owner education.
+
+## Free owner utility and promotion
+Energy-cost calculator is public and uses manually entered figures in component
+state only. It produces arithmetic estimates, not live tariff or vehicle data.
+Fuel uses 4.54609 litres per UK imperial gallon (UK Government standard conversion
+factors: https://assets.publishing.service.gov.uk/media/5a81f62fed915d74e3400fd0/Tables.pdf).
+EV energy cost uses miles / miles-per-kWh × pence-per-kWh / 100; losses excluded
+unless reflected in input efficiency. Compare the same trip and yearly mileage;
+insurance, servicing, tax, depreciation and charger fees excluded.
+Official public MOT/recall checks remain source links; no scraping or API.
+Admin Promote includes a make-specific selection of the catalogue and cost tool
+plus each curated resource, manual copy/share and existing via campaign labels.
+Campaign names are derived from known resource IDs or makes only. Never encode
+private group names, owner inputs, vehicle registrations, member IDs or enquiry
+contents in URLs or campaign labels. Track visits/signups with existing consent
+and attribution only; never imply clicks are actual tool use. Do not auto-post.
