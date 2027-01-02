@@ -93,8 +93,6 @@ describe("ad links", () => {
       "tech/instagram": "https://revmate.co.uk/tech?via=ig",
       "tech-costs/tiktok": "https://revmate.co.uk/tech?tool=running-costs&via=tt",
       "tech-costs/instagram": "https://revmate.co.uk/tech?tool=running-costs&via=ig",
-      "tech-build/tiktok": "https://revmate.co.uk/tech?tool=build-planner&via=tt",
-      "tech-build/instagram": "https://revmate.co.uk/tech?tool=build-planner&via=ig",
       "bio/tiktok": "https://revmate.co.uk/go/tiktok",
       "bio/instagram": "https://revmate.co.uk?via=ig",
     });

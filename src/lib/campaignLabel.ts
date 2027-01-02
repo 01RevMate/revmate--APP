@@ -34,7 +34,7 @@ export function linkCampaign(pathname: string, search: URLSearchParams): string 
     if (parts.length === 1) {
       const make=normaliseResourceMake(search.get("make"));
       const slug=make?.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-      const prefix=search.get("tool")==="running-costs"?"tech-costs":search.get("tool")==="build-planner"?"tech-build":"tech";
+      const prefix=search.get("tool")==="running-costs"?"tech-costs":"tech";
       return slug?clean(prefix+"-"+slug)??prefix:prefix;
     }
   }
