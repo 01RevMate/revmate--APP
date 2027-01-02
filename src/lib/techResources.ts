@@ -135,3 +135,20 @@ export function filterTechResources(query: string, category: ResourceCategory | 
 export function techResourceUrl(id: string) {
   return findTechResource(id) ? `https://revmate.co.uk/tech/${encodeURIComponent(id)}` : "https://revmate.co.uk/tech";
 }
+
+/** Session-only comparison, no personal data or network. */
+export function toggleComparison(current: readonly string[], id: string): string[] {
+  const valid = [...new Set(current.filter(value => !!findTechResource(value)))].slice(0, 3);
+  if (valid.includes(id)) return valid.filter(value => value !== id);
+  return findTechResource(id) && valid.length < 3 ? [...valid, id] : valid;
+}
+const FITMENT_CHECKLISTS: Record<ResourceCategory, readonly string[]> = {
+  repositories: ["Read the release notes for my exact hardware", "Check licence and whether the release is experimental", "Confirm supported versions with the maintainer", "Arrange a recovery plan and qualified help if needed"],
+  apps: ["Check my exact make, model and year", "Check required adapter and phone support", "Confirm costs and subscription requirements", "Read the publisher's compatibility and privacy guidance"],
+  retrofits: ["Identify my exact head unit and version", "Check the original equipment and retained functions", "Confirm the kit or app supports my hardware", "Check support and recovery options before changes"],
+  ownership: ["Check the vehicle identity against official documents", "Check the date and coverage of official records", "Follow up any unresolved advisories or recalls"],
+  ev: ["Check exact vehicle and connector or test method", "Confirm coverage, cost and data-sharing terms", "Check qualifications for vehicle or high-voltage work"],
+};
+export function getFitmentChecklist(category: ResourceCategory): readonly string[] {
+  return FITMENT_CHECKLISTS[category];
+}

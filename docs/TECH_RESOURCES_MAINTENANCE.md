@@ -27,3 +27,13 @@ The existing aggregate page area is `tech`; no new click-level or device-level t
 Do not treat visits as enquiries, reviews or completed installations. App Store updates
 still require separate release and device QA. A planned API integration requires its own
 permission, licence, privacy and security review.
+
+## Owner tools and collaboration
+The compact intent-based catalogue uses existing RevMate Fault Finder, EV charger
+and specialist routes. Comparison and checklist selections are session-only,
+not compatibility calculations or stored personal/vehicle data. A developer or
+creator can explicitly submit an enquiry via the existing signed-in admin
+feedback channel; the enquiry is labelled, not public, and no external party is
+contacted. Submission does not confer endorsement, paid placement, or a partner
+badge. Only publish an agreed collaboration after the developer confirms it and
+RevMate approves disclosure; use genuine reciprocal links and owner education.

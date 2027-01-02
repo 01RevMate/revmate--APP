@@ -12,24 +12,31 @@ import { FEEDBACK_KINDS, sendFeedback, type FeedbackKind } from "@/lib/launch";
 export function FeedbackDialog({
   open,
   onOpenChange,
+  purpose,
+  resourceTitle,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  purpose?: "resource" | "collaboration" | "correction";
+  resourceTitle?: string;
 }) {
   const { user } = useAuth();
-  const [kind, setKind] = useState<FeedbackKind>("idea");
+  const [kind, setKind] = useState<FeedbackKind>(purpose === "collaboration" ? "other" : purpose === "correction" ? "bug" : "idea");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const context = purpose ? (purpose === "collaboration" ? "Developer collaboration enquiry" : purpose === "correction" ? "Tech resource correction" : "Tech resource suggestion") + (resourceTitle ? ": " + resourceTitle : "") : "";
+  const limit = 2000 - (context ? context.length + 2 : 0);
+  const title = purpose === "collaboration" ? "Work with RevMate" : purpose === "correction" ? "Report resource information" : purpose === "resource" ? "Suggest a resource" : "Send feedback";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (message.trim().length < 3) return;
+    if (sending || message.trim().length < 3 || message.length > limit) return;
     setSending(true);
     try {
-      await sendFeedback(kind, message, window.location.pathname);
+      await sendFeedback(kind, context ? context + "\n\n" + message.trim() : message, window.location.pathname);
       toast.success("Thanks! We read every message.");
       setMessage("");
-      setKind("idea");
+      setKind(purpose === "collaboration" ? "other" : purpose === "correction" ? "bug" : "idea");
       onOpenChange(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't send that. Try again.");
@@ -40,17 +47,17 @@ export function FeedbackDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogTitle className="flex items-center gap-2">
-          <MessageSquareHeart className="size-5 text-primary" /> Send feedback
+      <DialogContent className={purpose ? "max-w-md max-h-[85dvh] overflow-y-auto bg-card dark:bg-card" : "max-w-md"}>
+        <DialogTitle className={purpose ? "flex items-center gap-2 pr-8" : "flex items-center gap-2"}>
+          <MessageSquareHeart className="size-5 text-primary" /> {title}
         </DialogTitle>
         <DialogDescription>
-          Found a bug or got an idea? It goes straight to the people building RevMate.
+          {purpose === "collaboration" ? "Tell the RevMate team who you are, your official project link, and how we could promote each other or help owners. This is a private enquiry, not an agreed partnership." : purpose === "correction" ? "Tell us what changed and include an official source if you can." : purpose === "resource" ? "Tell us the project name, official source and what it helps car owners do." : "Found a bug or got an idea? It goes straight to the people building RevMate."}
         </DialogDescription>
 
         {user ? (
           <form onSubmit={submit} className="space-y-3">
-            <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
+            {!purpose && <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
               {FEEDBACK_KINDS.map((k) => (
                 <button
                   key={k.value}
@@ -67,14 +74,14 @@ export function FeedbackDialog({
                   {k.label}
                 </button>
               ))}
-            </div>
+            </div>}
             <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              maxLength={2000}
+              maxLength={limit}
               rows={5}
               placeholder={
-                kind === "bug"
+                purpose === "collaboration" ? "Project / company, official link, proposed collaboration…" : purpose === "resource" ? "Project and official link…" : kind === "bug"
                   ? "What happened, and what did you expect?"
                   : "Tell us what you'd like to see…"
               }
@@ -91,7 +98,7 @@ export function FeedbackDialog({
           </form>
         ) : (
           <Button asChild className="w-full">
-            <Link to="/login" onClick={() => onOpenChange(false)}>
+            <Link to="/login" search={purpose ? { redirect: "/tech" } : {}} onClick={() => onOpenChange(false)}>
               Log in to send feedback
             </Link>
           </Button>
