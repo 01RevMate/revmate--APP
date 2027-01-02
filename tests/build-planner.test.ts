@@ -13,8 +13,8 @@ test("all 216 original design combinations round-trip, no untrusted URLs or owne
  expect(parseBuildCode(buildCode(DEFAULT_BUILD))).toEqual(DEFAULT_BUILD);
 });
 test("budget is exact pennies, empty allowed, decimals and invalid input bounded",()=>{
- expect(budgetPence("120.99")).toBe(12099);expect(budgetPence("0.1")).toBe(10);expect(budgetPence("")).toBe(0);
- for(const bad of ["-1","1.001","Infinity","1e3","9999999","NaN","0x10","1,000"])expect(budgetPence(bad)).toBeNull();
+ expect(budgetPence("120.99")).toBe(12099);expect(budgetPence("0.1")).toBe(10);expect(budgetPence("1,200")).toBe(120000);expect(budgetPence("999,999.99")).toBe(99999999);expect(budgetPence("1,200.50")).toBe(120050);expect(budgetPence("")).toBe(0);
+ for(const bad of ["-1","1.001","Infinity","1e3","9999999","NaN","0x10","1,00","12,34","1,000,000",",100","1,200.001"])expect(budgetPence(bad)).toBeNull();
  expect(totalBudget({...emptyBudget(),paint:"250.50",wheels:"400.49",labour:"100.01"})).toBe(75100);
  expect(totalBudget({...emptyBudget(),trim:"-20"})).toBeNull();
 });

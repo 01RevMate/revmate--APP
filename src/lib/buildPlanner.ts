@@ -26,8 +26,8 @@ export const emptyBudget=():BuildBudget=>({paint:"",wheels:"",trim:"",labour:"",
 export function budgetPence(value:string):number|null {
  const v=value.trim();
  if(v==="")return 0;
- if(!/^\d{1,6}(?:\.\d{1,2})?$/.test(v))return null;
- const [whole,decimal=""]=v.split(".");
+ if(!/^(?:\d{1,6}|\d{1,3},\d{3})(?:\.\d{1,2})?$/.test(v))return null;
+ const [whole,decimal=""]=v.replace(/,/g,"").split(".");
  return Number(whole)*100+Number(decimal.padEnd(2,"0"));
 }
 export function totalBudget(b:BuildBudget):number|null {
